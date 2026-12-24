@@ -2,6 +2,8 @@ package fr.courtillon.onimobile.shots
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ComposeView
+import app.cash.paparazzi.DeviceConfig
 import com.android.resources.Density
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
@@ -89,7 +91,7 @@ class SideTest {
     @Test
     fun cutout() = paparazzi.snapshot("side_cutout") { Screen { Cutout { EditorScreen(m) } } }
 
-    /** The dust's tool on its side: its key with the others at the column's head, its row under the photo. */
+    /** The dust's tool on its side: its key with the others right of its row, under the photo. */
     @Test
     fun dust() {
         dusted(m)
@@ -129,6 +131,12 @@ class SideTest {
         assertTrue("rail left of the stage", rail.right <= stage.left + 0.5f)
         assertTrue("stage over the row", stage.bottom <= row.top + 0.5f)
         assertTrue("row left of the effects", row.right <= carousel.left + 0.5f)
+        // The tools on the photo end the line of its control (owner), the whole column left to the effects.
+        val tools = first.getValue("toolbar")
+        assertTrue("tools at the line's end", row.contains(tools.topLeft) && tools.right <= row.right + 0.5f && tools.left > row.center.x)
+        // A photo offering one more tool grows them toward the control, off the same end.
+        for (rects in laid) assertEquals(tools.right, rects.getValue("toolbar").right, 0.5f)
+        assertTrue("effects from the head", carousel.top <= stage.top + 0.5f)
         // No strip (r24): the effects stand at the window's end, nothing right of them.
         assertTrue("effects at the end", first.values.all { it.right <= carousel.right + 0.5f })
         first["plate"]?.let { plate ->
@@ -141,6 +149,52 @@ class SideTest {
         assertTrue("slider clear of the right edge", carousel.right - row.right >= 64f * dp - 0.5f)
     }
 }
+
+/** The line under the photo at its fullest: every tool a scan has, right of whatever is open. */
+abstract class SideLineShots(private val name: String, device: DeviceConfig) {
+    @get:Rule
+    val paparazzi = paparazzi("fr", device)
+
+    @After
+    fun after() = done()
+
+    private fun scan() = model(paparazzi.context).apply {
+        photo = photo!!.negative(true).copy(window = Window(0.05, 0.07, 0.9, 0.86))
+        blocks = blocks(true) + laboratoryBlock(true, "b")
+        val c = laboratory!!.recipes
+        tried.lay(c, c.options.withIndex().associate { (i, o) -> o.key to scene(384, 256, 5, muted = i % 2 == 1) })
+        pictures()
+    }
+
+    private fun shot(state: String, m: RollModel, tool: Effect? = null) =
+        paparazzi.gif(ComposeView(paparazzi.context).apply { setContent { Screen { EditorScreen(m, tool = tool, raised = tool != null) } } }, "side_line_${name}_$state", 0, 900L, 20)
+
+    @Test
+    fun slider() = shot("slider", scan().apply { pick("exposure") })
+
+    @Test
+    fun plain() = shot("plain", scan().apply { pick("saturation") })
+
+    /** A look held: its key ends the line, the control making room. */
+    @Test
+    fun look() = shot("look", held(scan().apply { pick("exposure") }, 5))
+
+    @Test
+    fun base() = shot("base", scan().apply { photo = photo?.copy(awaitingBase = true) }, Effect.Base)
+
+    @Test
+    fun conversions() = shot("conversions", scan(), Effect.Conversion)
+
+    @Test
+    fun letters() = shot("letters", scan(), Effect.Lab)
+
+    @Test
+    fun dust() = shot("dust", scan().also(::dusted), Effect.Dust)
+}
+
+class SideLineTest : SideLineShots("phone", phoneOnItsSide("fr"))
+
+class SideLineSmallTest : SideLineShots("small", phoneOnItsSide("fr").copy(screenWidth = 1680, screenHeight = 945))
 
 /** On its side on a small phone, 640 by 360: compact, the capsule tight only with the lock. */
 class SideSmallTest {

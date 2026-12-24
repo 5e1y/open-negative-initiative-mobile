@@ -11,19 +11,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -71,7 +68,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import android.os.SystemClock
 import androidx.compose.runtime.SideEffect
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.Curve
@@ -79,7 +75,6 @@ import fr.courtillon.onimobile.ds.easeTo
 import fr.courtillon.onimobile.ds.paced
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.roll.Effect
-import fr.courtillon.onimobile.roll.Work
 import fr.courtillon.onimobile.roll.signal
 import fr.courtillon.onimobile.ds.Overlay
 import fr.courtillon.onimobile.ds.SheetKind
@@ -87,7 +82,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.max
 import fr.courtillon.onimobile.ds.sidePaneOf
 import fr.courtillon.onimobile.ds.sideBySide
 import androidx.compose.ui.viewinterop.AndroidView
@@ -101,9 +95,7 @@ import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.DevelopStyle
-import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.Spinner
-import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightChrome
 import fr.courtillon.onimobile.ds.flightHidden
@@ -124,7 +116,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Bands
-import uniffi.oni_mobile_ffi.Block
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
@@ -266,9 +257,7 @@ internal fun EditorScreen(
             val across = ToolsStyle.sideColumn(fontScale)
             val ends = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
             val direction = LocalLayoutDirection.current
-            val left = maxWidth - ends.calculateStartPadding(direction) - ends.calculateEndPadding(direction) - e.rail - across - e.tierAir
             var stageAt by remember { mutableStateOf<Rect?>(null) }
-            var rowAt by remember { mutableStateOf<Rect?>(null) }
             val density = LocalDensity.current
             // The photo in the window: the engine's fitted photo, else its picture fitted in the stage as the stage lays it.
             val photoAt by remember(density) {
@@ -279,10 +268,7 @@ internal fun EditorScreen(
                         ?: picture?.let { b -> stageAt?.takeUnless { it.isEmpty }?.let { fitted(it.deflate(inset), b.width.toFloat() / b.height) } }
                 }
             }
-            // The control's band spans the photo, centred under it, so the side sheet beside the photo never covers it.
-            val band = photoAt?.let { p -> rowAt?.let { r -> with(density) { max((p.left - r.left).toDp(), DS.Space.none) to max((r.right - p.right).toDp(), DS.Space.none) } } }
-            val bandWide = photoAt?.let { with(density) { it.width.toDp() } - ToolsStyle.sideRowGutter * 2 } ?: (left - DS.Rhythm.gutterWide * 2)
-            val logic = rememberToolsLogic(m, tools, min(bandWide, ToolsStyle.sideRowMost), side = true)
+            val logic = rememberToolsLogic(m, tools, side = true)
             // The square stands beside the photo, in the effects' own column grown to it; the line under the photo gives it its height.
             val squared = logic.up && logic.open?.field != null
             BackHandler(shown && squared && !sheeted) { logic.back() }
@@ -290,16 +276,14 @@ internal fun EditorScreen(
             val tier = rememberTier(logic.open.takeIf { squared }, false)
             val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
             LaunchedEffect(travels) { staged.moving = travels }
-            // Left to right: the rail, the photo over its open control, the effects standing; TalkBack reads them so.
+            // Left to right: the rail, the photo over its open control and the tools, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
                 Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools)
                     }
-                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").sinks { tier.wide }.then(if (shown) Modifier.noticeFloor() else Modifier)
-                        .onGloballyPositioned { rowAt = it.boundsInWindow() }
-                        .absolutePadding(left = band?.first ?: DS.Space.none, right = band?.second ?: DS.Space.none)) }
+                    CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").sinks { tier.wide }.then(if (shown) Modifier.noticeFloor() else Modifier)) }
                 }
                 SideDeck(m, logic, tools, tier, ToolsStyle.sized(false, fontScale), across, square, asks, end.then(faded).padding(start = e.tierAir).fillMaxHeight()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).semantics { isTraversalGroup = true; traversalIndex = 2f })
