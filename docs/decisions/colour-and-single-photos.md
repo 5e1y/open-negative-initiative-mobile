@@ -12,6 +12,12 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
   information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
   key. No title, no explanation, no film type to choose; the flat-field is two words at the head's end, « Lumière seule ».
+- **The frame's format can be said there, and never has to be** (asked by the owner, 2026-12-24, to help the window be found): one quiet
+  row under the canisters, each format a small outline at its true proportions over its name, Auto, 24×36, half frame, 6×4.5,
+  6×6, 6×7, 6×9, panoramic; the row runs past the edge rather than shrink, and a digital roll shows none. Auto first and chosen at
+  rest is a proposal, not yet judged: a new roll starts on it, never on the last roll's. The format is kept in the roll's record,
+  shown again when it is prepared again, and told to the engine as the roll opens and as it changes (`Core::set_format`); once
+  changed, the window found on the scans comes before the one laid for the former format.
 - **A film chosen is stuck on the pocket**: its canister flies from the row onto the paper, and the film's colours spread from
   where it lands. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
 - **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and
@@ -38,7 +44,9 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   was measured in its own window as it was first drawn, so the key answers at once; one not drawn yet is read then, the key at work.
   The window stays in the editor, photo by photo (Cadre de mesure): moved on a measured roll, the whole roll follows.
 - **The window a roll is measured in is proposed from its own photos** (`Core::found_window`, owner's call, 2026-12-22): the roll's last one first,
-  else the one found on its scans, else the last roll's, else the default; Reset goes back to the found one. A photo of a film opens with
+  else the one found on its scans, else the last roll's, else the whole frame; Reset goes back to the found one. It is laid on the photo's edges and read 8 % inside them on each side (owner's ask,
+  2026-12-24), the engine's margin, shown by a fainter line inside the window (`WindowStyle.margin`, `readInk`). A window an older build
+  kept comes back widened, so it reads the same film (`WindowMemory.parse`). A photo of a film opens with
   its own already found, single or in a roll.
 
 ## The colour settings that lead the row

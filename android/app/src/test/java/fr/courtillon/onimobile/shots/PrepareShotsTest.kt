@@ -12,6 +12,7 @@ import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.FilmFormat
 import java.awt.image.BufferedImage
 
 /** Continue at work, upright: run past the key's wait so its turning mark shows where its chevron was. */
@@ -54,6 +55,41 @@ class PrepareShortTest {
         val m = model(paparazzi.context, step = Step.FILM).allTiles()
         paparazzi.snapshot("prepare_1_short_640") { Screen { Inspected { FilmStep(m) } } }
     }
+}
+
+/** The frame's format under the canisters: left to the scans, then one chosen. */
+class PrepareFormatTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr")
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun auto() = paparazzi.format("prepare_1_format_auto", null)
+
+    @Test
+    fun half() = paparazzi.format("prepare_1_format_half", FilmFormat.HALF)
+}
+
+class PrepareFormatLandscapeTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr", phoneOnItsSide("fr"))
+
+    @After
+    fun after() = done()
+
+    @Test
+    fun auto() = paparazzi.format("prepare_1_format_auto_landscape", null)
+
+    @Test
+    fun half() = paparazzi.format("prepare_1_format_half_landscape", FilmFormat.HALF)
+}
+
+private fun Paparazzi.format(name: String, format: FilmFormat?) {
+    val m = model(context, step = Step.FILM).allTiles()
+    m.prep.lay(m.prep.choice.copy(format = format))
+    snapshot(name) { Screen { Cutout { Inspected { FilmStep(m) } } } }
 }
 
 /** The three steps with type at 200 %, upright: what does not fit scrolls above the pinned key, nothing is cut. */

@@ -815,9 +815,12 @@ object DS {
         const val restMs = 130L
         /** A side held at a limit is felt again once it has come this share of the frame back. */
         const val rearm = 0.01
-        /** The default window and the least a side may be, as shares of the frame. */
-        const val inset = 0.08
+        /** The least a side may be, as a share of the frame. */
         const val least = 0.05
+        /** The share of its width and height the window leaves unread inside each side: the engine's own (`geometry::MEASURE_MARGIN`). */
+        const val margin = 0.08
+        /** The thin line round what is read inside the window, fainter than its border. */
+        const val readInk = 0.45f
         /** A step of the window's accessibility actions, each side. */
         const val nudge = 0.02
         /** A frame read longer than this says it is reading; an undo is offered this long. */

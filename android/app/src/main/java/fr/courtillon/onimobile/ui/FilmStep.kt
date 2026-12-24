@@ -98,7 +98,8 @@ internal class FilmRoll(val path: String, val pocket: RollPocket, val prints: Li
 
 /**
  * Prepare's first step (owner, 2026-12-22): the roll's own pocket, its negatives out of it, over three canisters and a
- * key to all of them, and the one key. The film picked is stuck on the pocket, which takes its colours: no words say it.
+ * key to all of them, the frame's `format` under them, left to its scans, and the one key. The film picked is stuck on
+ * the pocket, which takes its colours: no words say it.
  * `leap` is how many seconds it has gone toward the measuring window, whose frame lies at `frame` in the root.
  */
 @Composable
@@ -114,6 +115,7 @@ internal fun FilmBody(
     all: () -> Unit,
     leap: () -> Float,
     frame: () -> Rect,
+    format: @Composable (Modifier) -> Unit,
     end: @Composable () -> Unit,
     reason: @Composable () -> Unit,
     foot: @Composable () -> Unit,
@@ -151,7 +153,10 @@ internal fun FilmBody(
                             Box(Modifier.align(Alignment.End)) { end() }
                             reason()
                         }
-                        cans()
+                        Column {
+                            cans()
+                            format(risen)
+                        }
                     }
                 },
             )
@@ -168,6 +173,7 @@ internal fun FilmBody(
             Box(bar) { reason() }
             pocket(Modifier.weight(1f).fillMaxWidth())
             cans()
+            format(risen)
             Box(keyed) { foot() }
         }
         Aloft(roll, scene, leap, frame)
