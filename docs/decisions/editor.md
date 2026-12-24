@@ -38,7 +38,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   Valider, for a point that already stands well (owner's call, 2026-12-23), and Passer while the roll's base is asked. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
-  (owner's call, 2026-12-22),
+  (owner's call, 2026-12-22), a fainter line inside it round what is read, 8 % in on each side (owner's ask, 2026-12-24),
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
   A swipe always turns the photo, wherever it starts (owner's call, 2026-12-23: a side moved by mistake as the photo was turned): a finger
   rested a moment on a side or a corner (`WindowStyle.restMs`) takes it, the tick saying so, and a drag straight across the top or the foot takes it at once,

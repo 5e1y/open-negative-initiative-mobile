@@ -422,6 +422,16 @@
     <string name="flat_elsewhere">Ce fichier n’est pas dans le stockage du téléphone. Choisissez-en un dans ses dossiers.</string>
     <string name="stock_search">Rechercher une pellicule</string>
     <string name="stock_none_found">Aucune pellicule ne correspond.</string>
+    <string name="frame_auto">Auto</string>
+    <string name="frame_full">24×36</string>
+    <string name="frame_half">Demi-format</string>
+    <string name="frame_six_four_five">6×4,5</string>
+    <string name="frame_six_six">6×6</string>
+    <string name="frame_six_seven">6×7</string>
+    <string name="frame_six_nine">6×9</string>
+    <string name="frame_panoramic">Panoramique</string>
+    <string name="a11y_frame_format">Format des photos</string>
+    <string name="a11y_frame_auto">Auto, trouvé sur les photos</string>
     <string name="stock_all">Toutes</string>
     <string name="flat_key">Lumière seule</string>
     <string name="a11y_pocket_film">%1$s, pellicule %2$s</string>

@@ -96,6 +96,7 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.ExportFailure
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FilmFormat
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Place
@@ -2028,6 +2029,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         aspects.addAll(r.photos.indices.map { aspectOf(sizes?.getOrNull(it)) })
         unmeasured = null
         prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
+        // Said before any window is looked for on its scans; none for a roll that never chose one, so the last roll's never lands here.
+        prep.choice.format.let { f -> attempt(sizing) { it.setFormat(f) } }
         export.close()
         export = session()
         // A single photo is known by its file, wherever the list now puts it.
@@ -2629,7 +2632,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun leaveFilm() {
         // Home draws the roll with the film chosen here.
         covered++
+        val format = prep.choice.format
         if (prep.leave() == Step.HOME) return home()
+        if (prep.choice.format != format) launchFormat()
         if (flatSent) launchBusy { call { it.setFlat(flatFile) } }
         flatGiven = false
         toEditor()
@@ -2660,6 +2665,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prep.stock(key)
     }
 
+    /** The roll's frames said to be `f`, none for what their scans tell: every window found from here on is of that shape. */
+    fun chooseFormat(f: FilmFormat?) {
+        if (f == prep.choice.format) return
+        prep.format(f)
+        launchFormat()
+    }
+
+    private fun launchFormat() {
+        val f = prep.choice.format
+        viewModelScope.launch { attempt(sizing) { it.setFormat(f) } }
+    }
+
     fun chooseFlat(file: String?) {
         flatUnread = false
         prep.flat(file)
@@ -2684,7 +2701,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         windowFound = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
         // The window in hand on this roll wins; else the one it was last prepared with, the one its photos hold, the last
         // roll's, the default.
-        if (!prep.windowLaid) windows.read(folder, windowFound).let { (w, from) -> prep.opened(w); windowSource = from }
+        // Another format chosen, the one its photos hold comes before those laid for the last one.
+        if (!prep.windowLaid) (windowFound?.takeIf { prep.reframed }?.let { it to WindowSource.FOUND } ?: windows.read(folder, windowFound)).let { (w, from) -> prep.opened(w); windowSource = from }
         prep.toWindow()
         if (shown == flat || roll?.photos?.indices?.contains(shown) != true) shown = firstPhoto()
         step = Step.WINDOW
