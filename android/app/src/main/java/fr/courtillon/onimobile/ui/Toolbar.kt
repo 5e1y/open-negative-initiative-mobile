@@ -44,6 +44,7 @@ import fr.courtillon.onimobile.ds.baseIcon
 import fr.courtillon.onimobile.ds.dustIcon
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.frameIcon
+import fr.courtillon.onimobile.ds.labIcon
 import fr.courtillon.onimobile.ds.measuringWindow
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.rememberWindowGrips
@@ -59,17 +60,19 @@ import kotlin.math.roundToInt
 private fun toolIcon(e: Effect): ImageVector = when (e) {
     Effect.Base -> baseIcon(DS.ButtonStyle.icon)
     Effect.Dust -> dustIcon(DS.ButtonStyle.icon)
+    Effect.Lab -> labIcon(DS.ButtonStyle.icon)
     else -> frameIcon(DS.ButtonStyle.icon)
 }
 
 @Composable
 private fun toolName(e: Effect): String = nameOf(e)
 
-/** Whether tool `e` is at work: the measuring window shown, the black's point being laid, the dust under the finger. */
-private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect.Frame) m.windowShown else logic.open == e
+/** Whether tool `e` is at work: the measuring window shown, the black's point being laid, the dust under the finger, a recipe or its amount. */
+private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) =
+    if (e == Effect.Frame) m.windowShown else logic.open == e || (e == Effect.Lab && logic.dose != null)
 
 /**
- * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window, the dust. Its
+ * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window, the dust, the laboratory. Its
  * height stands whatever the photo offers; a digital photo, which offers none, has its films' makers there while it tries them.
  */
 @Composable
@@ -104,12 +107,14 @@ private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect, modifier: Modifi
     val on = atWork(m, logic, e)
     // A base still to be given is marked as a value off its rest is; one just laid no longer is, before the engine says so.
     val asked = e == Effect.Base && m.photo?.awaitingBase == true && !m.basing
-    val mark by fade(asked && !on)
+    // A recipe laid is marked too: nothing in the row says it.
+    val recipe = m.laboratory?.recipes?.takeIf { e == Effect.Lab && !it.atRest }?.let { c -> c.options.firstOrNull { it.key == c.chosen }?.name }
+    val mark by fade((asked && !on) || recipe != null)
     Box(modifier, contentAlignment = Alignment.Center) {
         Box {
             Button(
                 "", icon = toolIcon(e), help = toolName(e), size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = on,
-                state = stringResource(if (on) R.string.switch_on else if (asked) R.string.tool_asked else R.string.switch_off),
+                state = recipe ?: stringResource(if (on) R.string.switch_on else if (asked) R.string.tool_asked else R.string.switch_off),
             ) { logic.tooled(e) }
             Box(Modifier.align(Alignment.TopEnd).padding(ToolsStyle.toolMark).size(ToolsStyle.mark).graphicsLayer { alpha = mark }.background(DS.Colour.ink, CircleShape))
         }
