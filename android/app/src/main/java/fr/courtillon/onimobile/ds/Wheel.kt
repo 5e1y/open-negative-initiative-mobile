@@ -51,6 +51,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
@@ -112,6 +113,7 @@ fun Wheel(
     var turning by remember { mutableStateOf(false) }
     // Where a flick has turned the wheel, frame by frame, while it runs on by itself.
     var flung by remember { mutableStateOf<Float?>(null) }
+    val spin = remember { arrayOfNulls<Spin>(1) }
     if (arrived && !turning && !turn.isRunning && turn.value != chosen.toFloat()) scope.launch { turn.snapTo(chosen.toFloat()) }
     // The names laid whole along the drum, once a size: the chosen one never cut short of the room.
     val endPx = with(density) { BlobStyle.end.roundToPx() }
@@ -165,6 +167,8 @@ fun Wheel(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)
+                    // A finger on a wheel still turning stops it where it is, that turn's step ended before this one's begins.
+                    spin[0]?.stop()
                     var dx = 0f
                     val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over -> change.consume(); dx = over } ?: return@awaitEachGesture
                     val laid = drumNow
@@ -193,7 +197,14 @@ fun Wheel(
                     } finally {
                         // A flick runs on through the options, each taken with its tick, in the same one step.
                         val options = -speed.calculateVelocity().x / laid.pitch(turn.value)
-                        scope.launch {
+                        val mine = Spin {
+                            flung?.let { at -> scope.launch { turn.snapTo(at) } }
+                            flung = null
+                            turning = false
+                            release()
+                        }
+                        spin[0] = mine
+                        mine.job = scope.launch {
                             if (!reduced && abs(options) >= WheelStyle.flingFrom) {
                                 val from = turn.value
                                 glide(from, options, WheelStyle.friction) { x ->
@@ -210,10 +221,9 @@ fun Wheel(
                                 turn.snapTo(flung ?: from)
                                 flung = null
                             }
-                            turning = false
-                            release()
+                            mine.end()
                             turn.settleOn(at.toFloat(), reduced)
-                        }
+                        }.also { it.invokeOnCompletion { mine.end() } }
                     }
                 }
             },
@@ -224,6 +234,24 @@ fun Wheel(
             Box(Modifier.weight(1f))
             WheelEnd(Icons.chevronRight, moreHelp, chosen < names.lastIndex) { step(1) }
         }
+    }
+}
+
+/** What a lifted hand leaves the wheel at: its flick running on, then its gesture let go, once, however the turn ends. */
+private class Spin(private val release: () -> Unit) {
+    var job: Job? = null
+    private var over = false
+
+    fun end() {
+        if (over) return
+        over = true
+        release()
+    }
+
+    fun stop() {
+        if (over) return
+        end()
+        job?.cancel()
     }
 }
 
