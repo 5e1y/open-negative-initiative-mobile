@@ -42,6 +42,7 @@ private class TileCore(private val turns: Semaphore) : Core(NoHandle) {
 
     override fun watch(watcher: Watcher) {}
     override fun flush(): String? = null
+    override fun displayed(): uniffi.oni_mobile_ffi.Displayed? = null
     override fun frames(): List<FrameMark> = emptyList()
     override fun frameSizes(): List<Extent?> = emptyList()
     override fun orientRoll(): UInt = 23u
