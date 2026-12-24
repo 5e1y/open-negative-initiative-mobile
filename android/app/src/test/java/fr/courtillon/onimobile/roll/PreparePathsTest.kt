@@ -132,7 +132,8 @@ class PreparePathsTest {
         if (back) m.leaveFilm()
         gate.countDown()
         clock.until { "flat read" in core.asked }
-        clock.settle()
+        // Stayed on, what the key asked comes; left, a while shows it does not.
+        if (back) clock.settle() else clock.until { m.step == Step.WINDOW || "prepare" in core.asked }
         return m to core
     }
 
@@ -216,9 +217,8 @@ class PreparePathsTest {
             m.chooseStock("kodak-portra400", Film.MONOCHROME)
             m.filmNext()
             clock.until { m.step == Step.WINDOW }
-            clock.settle()
             // The engine read again as a roll holds no flat-field: the frame is read behind the one just given.
-            assertTrue("visit $it", core.asked.lastIndexOf("frame") > core.asked.lastIndexOf("flat read"))
+            clock.until { core.asked.lastIndexOf("frame") > core.asked.lastIndexOf("flat read") }
             m.prepare()
             clock.until { m.finale != null }
             m.finale = null
