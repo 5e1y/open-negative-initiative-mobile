@@ -130,9 +130,12 @@ fun fittingLabel(long: String, short: String, style: TextStyle, maxWidth: Dp): S
     }
 }
 
-/** A word on a ground that never grows with the type: whole on its one line, drawn smaller once it is wider than its place. */
-fun Modifier.shrinks(): Modifier = layout { it, c ->
-    val word = it.measure(Constraints(maxHeight = c.maxHeight))
+/**
+ * A word on a ground that never grows with the type: whole on its one line, drawn smaller once it is wider than its place;
+ * `lined`, a few words one under the other, smaller only once the longest is.
+ */
+fun Modifier.shrinks(lined: Boolean = false): Modifier = layout { it, c ->
+    val word = it.measure(if (lined && c.hasBoundedWidth) Constraints(maxWidth = maxOf(c.maxWidth, it.minIntrinsicWidth(c.maxHeight))) else Constraints(maxHeight = c.maxHeight))
     val k = if (c.hasBoundedWidth) minOf(1f, c.maxWidth.toFloat() / word.width.coerceAtLeast(1)) else 1f
     layout((word.width * k).toInt(), (word.height * k).toInt()) { word.shrunk(this, 0f, k) }
 }

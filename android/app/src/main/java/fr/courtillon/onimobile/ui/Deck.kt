@@ -21,6 +21,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -157,7 +158,12 @@ private class Plan(density: Density, wide: Dp, tall: Dp, val square: Dp, size: T
     private val face = size.face.toPx()
     private val c = square.toPx()
     val done = Rect(right - s.done.toPx(), foot - face, right, foot)
-    val control = Rect(side, foot - face, done.left - gap, foot)
+    /** A control's face, `keys` standing between it and Done. */
+    fun control(keys: Float) = Rect(side, foot - face, done.left - gap - keys * (done.width + gap), foot)
+
+    /** Key `i` of `keys` beside it, each Done's own size, the last one next to it. */
+    fun beside(i: Int, keys: Int): Rect = done.translate((i - keys) * (done.width + gap), 0f)
+
     val field = Rect(side, foot - c, side + c, foot)
 
     /** The keys beside the square, two across and three down; Done is the last, in the corner it holds whatever is open. */
@@ -183,8 +189,8 @@ private class Plan(density: Density, wide: Dp, tall: Dp, val square: Dp, size: T
 private fun over(t: Float, from: Float): Float = ((t - from) / ToolsStyle.showsOver).coerceIn(0f, 1f)
 
 /**
- * What is open in the row's place (owner's call): its swatch grown into the control's face, Done at its right; Colour's into
- * the square, its keys beside it and Done the last of them. `list` is the row under it, `tall` the deck at its highest.
+ * What is open in the row's place (owner's call): its swatch grown into the control's face, its own keys then Done at its right,
+ * all of one shape; Colour's into the square, its keys beside it and Done the last of them. `list` is the row under it, `tall` the deck at its highest.
  */
 @Composable
 internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier, size: ToolsSize, wide: Dp, square: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
@@ -197,8 +203,16 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
     val control = all.firstOrNull { it.key == tier.control }
     val field = all.firstOrNull { it.key == tier.square }
     val last = field ?: control
+    // What stands beside the face, held as it was while it leaves; the face gives it its room, or takes it back, from one control to the next.
+    val held = remember { mutableStateOf(emptyList<Beside>()) }
+    val live = control != null && logic.open?.key == control.key
+    if (live) held.value = beside(m, control, all)
+    val sides = held.value
+    val kept = remember { mutableStateOf(sides) }
+    if (sides.isNotEmpty()) kept.value = sides
+    val room = animateChrome(sides.size.toFloat())
     // The face's ground now, between its swatch, its control's shape and the square's.
-    val target = { lerp(plan.control, plan.field, tier.shape) }
+    val target = { lerp(plan.control(room.value), plan.field, tier.shape) }
     val ground = {
         val to = target()
         val from = plan.swatch(state.carousel, last?.key) ?: to.scaled(ToolsStyle.faceFrom)
@@ -211,8 +225,16 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
         logic.open?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (it.field != null) tall else size.carousel).pointerInput(Unit) {}) }
         // The keys come from under the face, which passes over their places on its way.
         field?.field?.let { FieldKeys(m, it, tier, plan) }
+        val besides = kept.value
+        besides.forEachIndexed { i, b ->
+            // The nearest to Done comes first, as the square's keys do.
+            val lag = ToolsStyle.showsFrom - ToolsStyle.keyLag * (besides.size - i)
+            BesideKey(m, b, all, asks.zone, Modifier.at { plan.beside(i, besides.size) }.graphicsLayer {
+                arrives(minOf(over(tier.raise, lag), (room.value - i).coerceIn(0f, 1f), if (tier.square == null) 1f else 1f - over(tier.wide, 0f)), tier.still)
+            }, enabled = live && b in sides)
+        }
         DoneKey(
-            logic, Modifier.at { lerp(plan.done, plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) },
+            m, logic, Modifier.at { lerp(plan.done, plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) },
         )
         if (last != null) Box(Modifier.fillMaxSize().drawWithContent {
             // Settled, a control's ground is drawn whole and the square is its own.
@@ -225,9 +247,9 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
             if (done) drawContent() else clipPath(face) { this@drawWithContent.drawContent() }
         }) {
             if (control != null) Box(
-                Modifier.at { plan.control }.graphicsLayer {
+                Modifier.at { plan.control(room.value) }.graphicsLayer {
                     alpha = shows(tier) * (1f - over(tier.wide, 0f)).let { if (tier.square == null) 1f else it }
-                    translationX = ground().center.x - plan.control.center.x
+                    translationX = ground().center.x - plan.control(room.value).center.x
                 },
             ) {
                 // Its last control stands while the square takes its place, or while it leaves.
@@ -270,7 +292,7 @@ internal fun SideField(m: RollModel, logic: ToolsLogic, c: Control.Field, state:
             for (cell in row * 2..row * 2 + 1) {
                 val place = Modifier.weight(1f).fillMaxHeight()
                 val key = c.keys.getOrNull(cell)
-                if (cell == DONE) DoneKey(logic, place) else if (key != null) FieldKey(m, key, place) else Spacer(place)
+                if (cell == DONE) DoneKey(m, logic, place) else if (key != null) FieldKey(m, key, place) else Spacer(place)
             }
         }
     }
@@ -299,7 +321,7 @@ private const val DONE = 5
 
 /** A key of the tier: its squircle ground, the hand's veil over it, `ringed` where it is the one chosen. */
 @Composable
-private fun TierKey(ground: Color, enabled: Boolean, clicked: () -> Unit, modifier: Modifier = Modifier, ringed: () -> Float = { 0f }, content: @Composable () -> Unit) {
+internal fun TierKey(ground: Color, enabled: Boolean, clicked: () -> Unit, modifier: Modifier = Modifier, ringed: () -> Float = { 0f }, content: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
@@ -322,13 +344,17 @@ private fun DrawScope.tierKey(ground: Color, veil: Float, ring: Float) {
     }
 }
 
-/** What is open put away, the row back: at the foot's right whatever it is; a screen reader passes to the next effect from it. */
+/**
+ * What is open put away, the row back: at the foot's right whatever it is; a screen reader passes to the next effect from it.
+ * The black's point is laid where it stands, which puts its tool away; its own key or the phone's back leaves the black as it was.
+ */
 @Composable
-private fun DoneKey(logic: ToolsLogic, modifier: Modifier) {
-    val said = stringResource(R.string.effect_done)
+private fun DoneKey(m: RollModel, logic: ToolsLogic, modifier: Modifier) {
+    val lays = logic.open == Effect.Base && m.basePoint != null
+    val said = stringResource(if (lays) R.string.base_confirm_here else R.string.effect_done)
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    TierKey(DS.Colour.control, logic.open != null, logic.back, modifier.semantics {
+    TierKey(DS.Colour.control, logic.open != null, { if (lays) m.dropPoint() else logic.back() }, modifier.semantics {
         contentDescription = said
         if (logic.at != null) customActions = listOf(
             CustomAccessibilityAction(next) { logic.stepped(1); true },

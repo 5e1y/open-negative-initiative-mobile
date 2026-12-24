@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Bounds
+import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Key
@@ -77,14 +78,21 @@ class ToolsShotsTest {
         shot("tools_slider_at_rest")
     }
 
-    /** Exposition with its Auto key latched on the zone's line. */
+    /** Exposition with its Auto key beside it in Done's shape, laid then not. */
     @Test
     fun sliderAuto() {
-        m.blocks = m.blocks.map { b ->
-            b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "exposure") c.copy(keys = listOf(Key("auto_exposure", "Auto", true, true))) else c })
-        }
-        m.pick("exposure")
+        keyed(m, true)
         shot("tools_slider_auto")
+        keyed(m, false)
+        shot("tools_slider_auto_off")
+    }
+
+    /** The angle, its quarter turn beside it. */
+    @Test
+    fun straighten() {
+        m.blocks += Block("Crop", "Angle", "ANGLE", (m.blocks.flatMap { it.controls }.first { it is Control.Slider && it.id == "contrast" } as Control.Slider).let { listOf(it.copy(id = "angle", keys = emptyList(), readout = it.readout.copy(unit = "°"))) }, frame = true)
+        m.pick(Effect.Geometry(false).key)
+        shot("tools_straighten")
     }
 
     /** An amount resting at its track's low end (Saturation laid at 60 %): the flat fill from the left, no ruler. */
@@ -165,6 +173,9 @@ class ToolsShotsTest {
         m.photo = m.photo?.copy(awaitingBase = true)
         placed()
         shot("tools_base")
+        // Twin: the base known, nothing to skip.
+        m.photo = m.photo?.copy(awaitingBase = false)
+        shot("tools_base_known", tool = Effect.Base)
     }
 
     /** The dust's tool up: a ring round each defect found, a fainter one where the photo is healed, a stroke under the finger. */
@@ -204,6 +215,13 @@ class ToolsShotsTest {
     /** On its way open: its swatch growing into the face, the others parting from it. */
     @Test
     fun opening() = passage("tools_opening", "saturation", opens = true)
+
+    /** On its way open with a key beside it, which comes as the face takes its place. */
+    @Test
+    fun autoOpening() {
+        keyed(m, true)
+        passage("tools_auto_opening", "exposure", opens = true)
+    }
 
     /** On its way back: the face drawn into its swatch, the row under the finger again. */
     @Test
@@ -368,6 +386,21 @@ class ToolsLandscapeTest {
         m.pick("saturation")
         paparazzi.snapshot("tools_landscape") { Screen { EditorScreen(m, raised = true) } }
     }
+
+    @Test
+    fun auto() {
+        val m = model(paparazzi.context)
+        keyed(m, true)
+        paparazzi.snapshot("tools_landscape_auto") { Screen { EditorScreen(m, raised = true) } }
+    }
+
+    /** The base asked: no Done on this side, its check stands with its keys. */
+    @Test
+    fun base() {
+        val m = model(paparazzi.context)
+        m.photo = m.photo?.copy(awaitingBase = true)
+        paparazzi.snapshot("tools_landscape_base") { Screen { EditorScreen(m, raised = true, tool = Effect.Base) } }
+    }
 }
 
 /** The tools at 1.3 times the type. */
@@ -400,6 +433,23 @@ class ToolsFont20Test {
         m.pick("saturation")
         paparazzi.snapshot("tools_font_20") { Screen { EditorScreen(m, raised = true) } }
     }
+
+    @Test
+    fun auto() {
+        val m = model(paparazzi.context)
+        keyed(m, true)
+        paparazzi.snapshot("tools_font_20_auto") { Screen { EditorScreen(m, raised = true) } }
+    }
+
+    /** The dust's key keeps its words whole. */
+    @Test
+    fun dust() {
+        val m = model(paparazzi.context)
+        dusted(m)
+        m.displayed = PLACED
+        m.waiting = null
+        paparazzi.snapshot("tools_font_20_dust") { Screen { EditorScreen(m, raised = true, tool = Effect.Dust) } }
+    }
 }
 
 class ToolsFont20CompactTest {
@@ -415,4 +465,12 @@ class ToolsFont20CompactTest {
         m.pick(FIELD)
         paparazzi.snapshot("tools_square_font_20_compact") { Screen { EditorScreen(m, raised = true) } }
     }
+}
+
+/** Exposition open with an Auto key, `laid` or not. */
+private fun keyed(m: RollModel, laid: Boolean) {
+    m.blocks = m.blocks.map { b ->
+        b.copy(controls = b.controls.map { c -> if (c is Control.Slider && c.id == "exposure") c.copy(keys = listOf(Key("auto_exposure", "Auto", laid, true))) else c })
+    }
+    m.pick("exposure")
 }

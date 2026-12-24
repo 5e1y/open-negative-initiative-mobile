@@ -7,10 +7,6 @@ import fr.courtillon.onimobile.ds.ValueRow
 import fr.courtillon.onimobile.ds.BlobFace
 import fr.courtillon.onimobile.ds.LocalControlFace
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.graphicsLayer
-import fr.courtillon.onimobile.ds.animateChrome
-import fr.courtillon.onimobile.ds.shownWorking
-import androidx.compose.runtime.mutableIntStateOf
 import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.settleSize
 import kotlin.math.max
@@ -62,13 +58,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.FigureRole
-import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -105,8 +97,6 @@ import uniffi.oni_mobile_ffi.Key
 import uniffi.oni_mobile_ffi.Lit
 import kotlinx.coroutines.flow.first
 import fr.courtillon.onimobile.ds.Wheel
-import fr.courtillon.onimobile.ds.TrinilPaths
-import fr.courtillon.onimobile.ds.trinilAt
 
 /** What the zone asks of the editor: a choice's list, the film base's why. */
 internal fun interface ZoneAsks { fun why() }
@@ -144,8 +134,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
                     val named = !row && key != FACE && said.isNotEmpty()
-                    // The black's tool and the dust's say how in their name's place, their key lit above it naming them: their keys need the line under.
-                    val how = when (e) { Effect.Base -> stringResource(R.string.base_note_short); Effect.Dust -> stringResource(R.string.dust_note); else -> said }
+                    // The dust's tool says how in its name's place, its key lit above it naming it: what it found needs the line under.
+                    val how = if (e == Effect.Dust) stringResource(R.string.dust_note) else said
                     if (named) FaceName(how, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
@@ -163,14 +153,16 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
-                            Effect.Base -> RowBase(m, asks, open == Effect.Base, noted = row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
-                            Effect.Frame -> RowFrame(m)
-                            Effect.Dust -> RowDust(m)
+                            Effect.Base -> RowBase(m, open == Effect.Base, centred = !row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
+                            Effect.Frame -> RowFrame(m, centred = !row)
+                            Effect.Dust -> RowDust(m, centred = !row)
                             // A negative's conversions (ConversionRow), its recipes (LabRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
                             Effect.Conversion, Effect.Lab -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
-                            is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
+                            is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else Spacer(Modifier.weight(1f))
                         }
+                        // The face lays its own, its width gliding.
+                        if (row && key != FACE) BesideRow(m, e, effects, asks)
                     }
                 }
             }
@@ -197,7 +189,7 @@ private fun Effect.wheeled(room: Dp): Boolean = when (this) {
 }
 
 /** The slider `e` opens on the blob, live or the frame's angle; none for an idle control. */
-private fun Effect.onBlob(): Control.Slider? = when (this) {
+internal fun Effect.onBlob(): Control.Slider? = when (this) {
     is Effect.Live -> (control as? Control.Slider)?.takeIf { it.why() == null }
     is Effect.Geometry -> angle.takeIf { !mirror }
     else -> null
@@ -205,8 +197,8 @@ private fun Effect.onBlob(): Control.Slider? = when (this) {
 
 /**
  * A slider or a wheel on the face kept: a slider to the next on one blob, its value traced again from rest; a slider to a
- * wheel handed over on the face, the drum turning in; the face opening from its centre where none lay. Right of a
- * slider its Auto keys or the quarter turn, handed over, its width gliding.
+ * wheel handed over on the face, the drum turning in; the face opening from its centre where none lay. On its side
+ * (`row`) its keys (Auto, the quarter turn) stand right of it, handed over, its width gliding.
  */
 @Composable
 private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, state: ToolsState, size: ToolsSize, asks: ZoneAsks, arriving: Boolean, kept: FaceKept, row: Boolean) {
@@ -228,20 +220,9 @@ private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, sta
             }
             if (!row) Handover(rowName(e), Modifier.fillMaxSize(), Alignment.TopCenter) { FaceName(it, size) }
         }
-        val beside = e.key.takeIf { c != null && (e is Effect.Geometry || (c.keys.isNotEmpty() && effects.none { it is Effect.KeysOf && it.slider.id == e.key })) }
-        Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
-            Handover(beside, align = Alignment.CenterStart) { key ->
-                val b = effects.firstOrNull { it.key == key }
-                if (b != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (b is Effect.Geometry) {
-                        Spacer(Modifier.width(ToolsStyle.lineGap))
-                        TurnKey(m)
-                    } else b.onBlob()?.keys?.forEach { k ->
-                        Spacer(Modifier.width(ToolsStyle.lineGap))
-                        LineKey(m, k)
-                    }
-                }
-            }
+        // Upright they stand off the face, beside Done (Deck).
+        if (row) Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
+            Handover(e.key.takeIf { beside(m, e, effects, row = true).isNotEmpty() }, align = Alignment.CenterStart) { key -> BesideRow(m, effects.firstOrNull { it.key == key }, effects, asks) }
         }
     }
 }
@@ -313,7 +294,7 @@ private fun RowScope.RowLive(m: RollModel, c: Control, asks: ZoneAsks) {
     if (why != null) return RowIdle(m, why, c.id())
     val size = ToolsStyle.sized(false, 1f)
     when (c) {
-        // On the blob, laid by the zone (BlobRow), its keys (Auto) right of it on its line (owner, r29).
+        // On the blob, laid by the zone (FaceRow), its keys (Auto) beside it (BesideKey).
         is Control.Slider -> Unit
         is Control.Choice -> {
             Options(
@@ -394,12 +375,11 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
 }
 
 /**
- * The black's point while it is placed: how, where no line over it says so (`noted`), Confirm where it already stands
- * well, and Skip while the film's base is asked; `closed` as soon as the point goes, told whether it was laid. `live` until then.
+ * The black's point while it is placed: how; its check lays it where it stands, and its why and Skip stand beside (BesideKey).
+ * `closed` as soon as the point goes, told whether it was laid. `live` until then.
  */
 @Composable
-private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean, closed: (Boolean) -> Unit) {
-    val awaiting = m.photo?.awaitingBase == true
+private fun RowScope.RowBase(m: RollModel, live: Boolean, centred: Boolean, closed: (Boolean) -> Unit) {
     val over by rememberUpdatedState(closed)
     // Put away, its line lingers as the row comes back: the point is laid again only once it is `live` again.
     LaunchedEffect(m.photo?.index, live) {
@@ -411,24 +391,12 @@ private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean,
         over(m.basePicked != before)
     }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-        GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        if (noted) Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        else Spacer(Modifier.weight(1f))
-        if (awaiting) Button(stringResource(R.string.skip_short), help = stringResource(R.string.skip_base), kind = ButtonKind.QUIET, size = ButtonSize.COMPACT, enabled = !m.basing) {
-            m.cancelPoint()
-            m.skipBase()
-        }
-        // Raised off the zone's own ground, the one key here a hand looks for.
-        CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
-            Button(stringResource(R.string.base_confirm), help = stringResource(R.string.base_confirm_here), size = ButtonSize.COMPACT) { m.dropPoint() }
-        }
-    }
+    Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, centred = centred, wrap = true)
 }
 
-/** The dust's tool: what is left to take away on the photo, as it is searched and once it is, and the key that takes it all. */
+/** The dust's tool: what is left to take away on the photo, as it is searched and once it is; the key that takes it all stands beside. */
 @Composable
-private fun RowDust(m: RollModel) {
+private fun RowScope.RowDust(m: RollModel, centred: Boolean) {
     val d = m.dusting
     val found = d.found
     val said = when {
@@ -436,28 +404,13 @@ private fun RowDust(m: RollModel) {
         d.dust?.found == null -> stringResource(R.string.dust_searching)
         else -> stringResource(if (d.laid > 0) R.string.dust_clean else R.string.dust_none)
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-        Handover(said, Modifier.weight(1f), Alignment.CenterStart) { Label(it, role = TextRole.BODY, tone = Tone.INK2) }
-        // Raised off the zone's own ground, as the black's Confirm.
-        CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
-            Button(stringResource(R.string.dust_all), help = said, size = ButtonSize.COMPACT, enabled = found > 0) { d.clean() }
-        }
-    }
+    Handover(said, Modifier.weight(1f), if (centred) Alignment.Center else Alignment.CenterStart) { Label(it, role = TextRole.BODY, tone = Tone.INK2) }
 }
 
-/** The measuring window while it is shown: what is read in it, and Reset, back to the picture found on the scan. */
+/** The measuring window while it is shown: what is read in it; its reset, back to the picture found on the scan, stands beside. */
 @Composable
-private fun RowFrame(m: RollModel) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-        Label(stringResource(if (m.loose) R.string.frame_note_alone else R.string.frame_note), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        Button(stringResource(R.string.reset), help = stringResource(R.string.window_reset), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.resetWindow() }
-    }
-}
-
-/** A slider's key on the zone's line (Auto): a compact neutral key, on while it holds. */
-@Composable
-private fun LineKey(m: RollModel, k: Key) {
-    Button(k.label, size = ButtonSize.SMALL, kind = ButtonKind.NEUTRAL, on = k.pressed, working = k.label.takeIf { shownWorking(m.pressing == k.id) }) { m.press(k.id) }
+private fun RowScope.RowFrame(m: RollModel, centred: Boolean) {
+    Label(stringResource(if (m.loose) R.string.frame_note_alone else R.string.frame_note), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, centred = centred, wrap = true)
 }
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
@@ -587,30 +540,6 @@ private class NotchStepper(val m: RollModel, var c: Control.Slider) {
             m.release()
             at = null
         }
-    }
-}
-
-/**
- * Pivoter (owner, r29) with no angle to turn: the key turning the photo a quarter clockwise alone at the end; with one,
- * the blob holds the angle (BlobRow), the framing guides over the photo while the finger turns it.
- */
-@Composable
-private fun RowScope.TurnRow(m: RollModel) {
-    Spacer(Modifier.weight(1f))
-    TurnKey(m)
-}
-
-/** The key turning the photo a quarter clockwise. */
-@Composable
-private fun TurnKey(m: RollModel) {
-    val turning = LocalTurning.current
-    val live = m.unmeasured == null && m.live && m.photo != null
-    // Its glyph turns a quarter with each tap, as the photo does.
-    var turns by remember { mutableIntStateOf(0) }
-    val spin by animateChrome(turns * DS.TurnStyle.quarter)
-    GlyphKey(trinilAt(TrinilPaths.ROTATE_90, DS.Touch.glyph), stringResource(R.string.rotate), Modifier.graphicsLayer { rotationZ = spin }, enabled = live) {
-        turns++
-        turning?.rotate()
     }
 }
 
