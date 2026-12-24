@@ -269,6 +269,16 @@ class PreparePathsTest {
     }
 
     @Test
+    fun aFolderHealedTellsItsNextRefusal() = alone {
+        val (m, clock) = on(PathCore())
+        m.kept().edit().putBoolean("readOnly:${m.folder}", true).apply()
+        m.readOnly = "read-only"
+        m.heal()
+        clock.until { m.readOnly == null }
+        assertFalse(m.kept().contains("readOnly:${m.folder}"))
+    }
+
+    @Test
     fun nothingPickedIsReadWithNothing() = alone {
         val core = PathCore()
         val (m, clock) = on(core)

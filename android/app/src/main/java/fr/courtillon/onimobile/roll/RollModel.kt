@@ -1246,7 +1246,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readOnlyCard = false
         changedReadOnly = false
         // A later loss of writing is told again.
-        prefs.edit().putBoolean("readonly:$path", false).remove("readonly_told:$path").apply()
+        prefs.edit().putBoolean("readonly:$path", false).remove("readOnly:$path").apply()
         if (step == Step.EDITOR) tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.writing_restored))
     }
 
