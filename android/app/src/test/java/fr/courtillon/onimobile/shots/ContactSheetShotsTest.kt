@@ -21,7 +21,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-/** The contact sheet chosen where the line is short: large words upright, and a phone on its side. */
+/** The contact sheet chosen and done where the line is short: large words upright, and a phone on its side. */
 class ContactSheetLargeTextTest {
     @get:Rule
     val paparazzi = paparazzi("fr", phone("fr").copy(fontScale = 1.3f))
@@ -31,6 +31,9 @@ class ContactSheetLargeTextTest {
 
     @Test
     fun chosen() = paparazzi.snapshot("contact_sheet_large_text") { Screen { ExportOpen(model(paparazzi.context).also { exports(it, "sheet;jpeg") }) } }
+
+    @Test
+    fun printed() = paparazzi.snapshot("contact_sheet_done_large_text") { Screen { ExportOpen(model(paparazzi.context).also(::sheetDone)) } }
 }
 
 class ContactSheetLandscapeTest {
@@ -42,6 +45,9 @@ class ContactSheetLandscapeTest {
 
     @Test
     fun chosen() = paparazzi.snapshot("contact_sheet_landscape") { Screen { ExportOpen(model(paparazzi.context).also { exports(it, "sheet;jpeg") }) } }
+
+    @Test
+    fun printed() = paparazzi.snapshot("contact_sheet_done_landscape") { Screen { ExportOpen(model(paparazzi.context).also(::sheetDone)) } }
 }
 
 /** The roll exported as one contact sheet: chosen, being printed, put away, and on its way in. */
