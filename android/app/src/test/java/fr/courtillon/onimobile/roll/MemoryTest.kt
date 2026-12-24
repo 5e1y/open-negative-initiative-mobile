@@ -23,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Core
+import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.Photo
@@ -43,6 +44,7 @@ private class HeldCore : Core(NoHandle) {
     override fun rested(): Boolean = false
     override fun photo(): Photo = open
     override fun frames(): List<FrameMark> = emptyList()
+    override fun displayed(): Displayed? = null
 }
 
 /** What the app gives back as the system caches it, whatever screen it was left from. */
