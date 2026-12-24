@@ -1,11 +1,13 @@
 package fr.courtillon.onimobile.roll
 
+import android.app.Application
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.exportJob
 import fr.courtillon.onimobile.shots.exportShot
 import fr.courtillon.onimobile.shots.model
 import fr.courtillon.onimobile.shots.paparazzi
+import fr.courtillon.onimobile.shots.placeholder
 import fr.courtillon.onimobile.shots.roll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +16,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,6 +74,8 @@ private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var
     override fun openRoll(folder: String): Roll = roll()
     override fun frames(): List<FrameMark> = emptyList()
     override fun askPhoto(index: UInt) {}
+    override fun heal(): String? = null
+    override fun readTogether(with: List<UInt>): Photo = throw OniException.Failed("asked").also { asked += "together" }
     override fun compare(t: Double) {}
     override fun openPhoto(index: UInt): Photo {
         asked += "open $index"
@@ -199,5 +204,32 @@ class PreparePathsTest {
                 exportShot(null)
             }
         }
+    }
+
+    @Test
+    fun aRollPreparedAgainShowsItsFrameThroughTheFlatGivenAgain() = alone {
+        val core = PathCore()
+        val (m, clock) = on(core)
+        repeat(2) {
+            m.startPrepare()
+            clock.until { m.step == Step.FILM && m.photo == null || m.step == Step.FILM && !m.busy }
+            m.chooseStock("kodak-portra400", Film.MONOCHROME)
+            m.filmNext()
+            clock.until { m.step == Step.WINDOW }
+            clock.settle()
+            // The engine read again as a roll holds no flat-field: the frame is read behind the one just given.
+            assertTrue("visit $it", core.asked.lastIndexOf("frame") > core.asked.lastIndexOf("flat read"))
+            m.prepare()
+            clock.until { m.finale != null }
+            m.finale = null
+        }
+    }
+
+    private fun RollModel.kept() = getApplication<Application>().getSharedPreferences("roll", 0)
+
+    private companion object {
+        /** `ApplicationExitInfo`'s low memory, and the importance of an app cached. */
+        const val LOW_MEMORY = 3
+        const val CACHED = 400
     }
 }

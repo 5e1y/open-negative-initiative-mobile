@@ -2866,6 +2866,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The roll read again as prepared, then its finale: the grid's tiles are drawn anew, each turned as it lands. */
     private suspend fun finish(path: String, seconds: Int, partial: Boolean) {
         call(OTHER) { it.openRoll(path) }?.let {
+            // A roll opened holds no flat-field: what the window step reads next is read once it is given again.
+            flatGiven = false
             roll = it
             readOnly = it.refusal
             keepPile(path, it)
