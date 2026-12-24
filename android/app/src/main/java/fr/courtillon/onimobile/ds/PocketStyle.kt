@@ -40,6 +40,8 @@ object PocketStyle {
     const val eyeFar = 1300f
     const val eyeDown = 0.3f
     const val rest = -7f
+    /** How much a pocket leans with its place on Home, from the middle to the edge. */
+    const val restReach = 15f
     /** The front turns about its foot, its mouth open by so many degrees: its fan shut, open, then the pocket closed. */
     const val mouthShut = 3.4f
     const val mouthOpen = 4.6f
@@ -110,7 +112,11 @@ object PocketStyle {
     const val swayStiffness = 150f
     const val swayDamping = 1f
 
-    /** On its side a pocket opens as its middle nears `near` of the row's width: whole within `plateau`, shut past `fall` more. */
+    /** A pocket opens as its middle nears `near` of the screen's height: whole within `plateau`, shut past `fall` more. */
+    const val near = 0.42f
+    const val plateau = 0.17f
+    const val fall = 0.34f
+    /** On its side the row opens about its middle. */
     const val nearAcross = 0.5f
     const val plateauAcross = 0.3f
     const val fallAcross = 0.3f

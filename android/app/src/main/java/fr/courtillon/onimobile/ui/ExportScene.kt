@@ -20,7 +20,6 @@ import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.ds.ContactStyle
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.PocketCast
-import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PrintedStyle
 import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.sprung
@@ -82,9 +81,6 @@ internal class ExportScene(val photos: List<Int>, val open: Int, private val red
     val stowed: Int get() = gathering?.stowed ?: 0
     /** Whether it has its place and its pocket. */
     val laid: Boolean get() = frame.let { gathering != null }
-    /** The pocket shut and where it stands, for the one that takes it from here; it is drawn here no more. */
-    fun handOver(): Pair<PocketCast, PocketPose>? = cast?.let { c -> gathering?.let { c to it.pose() } }?.also { handed = true }
-    private var handed = false
     /** How far it has opened over the editor, 0 to 1. */
     val share: Float get() = frame.let { eased(opening) }
     /** Nothing of it is on screen. */
@@ -319,7 +315,7 @@ internal class ExportScene(val photos: List<Int>, val open: Int, private val red
             print(picture(i), r, shows * left * (if (goes(i)) light(i) else s.stays) * (if (shown) 1f else p))
         }
         val up = if (reduced) 1f else if (shown) sprung(rising - s.rises, s.risesSwings, s.risesDamping) else p
-        if (seen > SEEN && !handed) translate(top = (1f - up) * fallen) { g.run { draw() } }
+        if (seen > SEEN) translate(top = (1f - up) * fallen) { g.run { draw() } }
         // The open photo itself, from the editor to its place: over the others until it has landed.
         if (!g.taken(open) && !whole) placed(mine, 1f, b)?.let { (r, _) ->
             val way = from?.let { framed(it, shape(open)) }

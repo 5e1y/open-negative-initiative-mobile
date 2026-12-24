@@ -60,7 +60,7 @@ private fun lit(tints: List<Tint>): Tint {
 private fun Tint.colour(raised: Int = 0) = Color(min(255, r + raised), min(255, g + raised), min(255, b + raised))
 
 /** White where it reads on `ground` at large text's contrast, else the dark ink. */
-internal fun inkOn(ground: Color): Color = if (contrast(PocketStyle.inkLight, ground) >= PocketReading.legible) PocketStyle.inkLight else PocketStyle.inkDark
+private fun inkOn(ground: Color): Color = if (contrast(PocketStyle.inkLight, ground) >= PocketReading.legible) PocketStyle.inkLight else PocketStyle.inkDark
 
 /** WCAG's contrast of two colours. */
 fun contrast(a: Color, b: Color): Float {

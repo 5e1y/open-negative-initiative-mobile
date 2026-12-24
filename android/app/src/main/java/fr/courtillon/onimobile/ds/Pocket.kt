@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -80,8 +79,7 @@ internal class Shown(image: ImageBitmap, aspect: Float) {
  * `shut` how far it is closed on its prints, its flap over them, `tilt` how the eye sees it, `sway`, `lift` (each print's)
  * and `seat` (the sticker's), `away` how many units short of its place a print is, straight along its own lean: one on its
  * way in or out, not drawn at `Float.POSITIVE_INFINITY`. With `key`, its first print is where that flight lands and leaves from, the front drawn
- * over it. A look changed dissolves over the one before; one that `waits` is made that many milliseconds later. `shelved`,
- * it is its spine alone until it is `near` enough to stand; `seen` through as much as it says. It speaks of nothing.
+ * over it. A look changed dissolves over the one before; one that `waits` is made that many milliseconds later. It speaks of nothing.
  */
 @Composable
 fun Pocket(
@@ -101,18 +99,13 @@ fun Pocket(
     lift: (Int) -> Float = { 0f },
     seat: () -> Float = { 1f },
     away: (Int) -> Float = { 0f },
-    shelved: Boolean = false,
-    near: Boolean = true,
-    seen: () -> Float = { 1f },
 ) {
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.tall)) {
         val wide = with(LocalDensity.current) { maxWidth.roundToPx() }
         // The one before is worn until the new one is made, so a look tried never blinks.
-        val recipe = PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale)
-        val art = rememberPocketArt(recipe, waits, near, drafted = true)
-        val spine = rememberPocketSpine(recipe, waits, shelved)
+        val art = rememberPocketArt(PocketRecipe(look, film, name, count, wide, LocalDensity.current.fontScale), waits, drafted = true)
         val worn = remember { Worn(art) }
-        LaunchedEffect(art) { if (art != null) worn.put(art, shelved) }
+        LaunchedEffect(art) { if (art != null) worn.put(art) }
         val shown = prints.take(PocketStyle.prints)
         val pictures = remember(shown.map { (it as? PilePrint.Photo)?.image }) { pictured(shown) }
         val behind = remember(pictures) { windowed(prints) }
@@ -125,17 +118,15 @@ fun Pocket(
         val hooked = if (key == null || shown.isEmpty()) Modifier else Modifier.pocketFlight(flight, key, { stand()?.run { front() } }) {
             stand()?.landing() ?: PocketLayout(wide.toFloat(), look.shape).print(0, shown.size, open())
         }
-        val come = fade(worn.now != null || spine != null)
+        val come = fade(worn.now != null)
         Spacer(
-            // Seen through by hand: a layer would cut what stands out of its place, a spine under its foot.
-            hooked.fillMaxSize().drawBehind { shownBy(come.value * seen()) {
+            hooked.fillMaxSize().graphicsLayer { alpha = come.value }.drawBehind {
                 fun whole(s: Stand) = translate(0f, size.height - s.l.box.height) {
                     s.run { behind(behind) }
                     val lean = sway()
                     var raised = -1
                     for (k in shown.indices.reversed()) if (lift(k) > LIFTED && (raised < 0 || lift(k) > lift(raised))) raised = k
                     fun lay(k: Int) {
-                        if (s.lying) return
                         val far = away(k)
                         if (far < Float.POSITIVE_INFINITY) print(shown[k], pictures[k], s, s.print(k, lean, lift(k), far), flight, key.takeIf { k == 0 })
                     }
@@ -143,15 +134,12 @@ fun Pocket(
                     if (raised >= 0) lay(raised)
                     s.run { front() }
                 }
+                val now = worn.now ?: return@drawBehind
+                val old = worn.old ?: return@drawBehind whole(stood(now))
                 val share = worn.share.value
-                val now = worn.now
-                val old = worn.old
-                if (old == null && (now == null || share < 1f)) spine?.let { lying(PocketLayout(wide.toFloat(), look.shape), tilt(), it, sticker, seat()) }
-                if (now == null) return@drawBehind
-                if (old == null) return@drawBehind shownBy(share) { whole(stood(now)) }
                 veiled(1f - eased(share, 0.5f)) { whole(stood(old)) }
                 veiled(share) { whole(stood(now)) }
-            } },
+            },
         )
     }
 }
@@ -165,26 +153,20 @@ private class Worn(first: PocketArt?) {
         private set
     val share = motionShare(1f)
 
-    /** `art` put on, over the one before; the very first is there at once unless it `comes` over its spine. */
-    suspend fun put(art: PocketArt, comes: Boolean) {
+    suspend fun put(art: PocketArt) {
         if (art === now) return
         // A draft's own pocket takes its place as it lies: the same one, sharper.
         if (now?.let { it.draft && it.look == art.look && it.colours.film == art.colours.film } == true) {
             now = art
-            // The draft may still be coming over its spine.
-            share.fadeOn(1f)
             return
         }
-        share.snapTo(if (now == null && !comes) 1f else 0f)
+        share.snapTo(0f)
         old = now
         now = art
         share.fadeOn(1f)
         old = null
     }
 }
-
-/** `draw`, seen through only while `alpha` asks it. */
-private inline fun DrawScope.shownBy(alpha: Float, draw: () -> Unit) = if (alpha >= 1f) draw() else veiled(alpha, draw)
 
 /** `draw` seen through as one picture, however far it stands out of its place. */
 internal inline fun DrawScope.veiled(alpha: Float, draw: () -> Unit) {
@@ -247,12 +229,9 @@ internal class Stand(
     private val over = if (art.outer == null) 0f else eased(shut, s.flapFrom, s.flapBy)
     private val tied = ((shut - s.tieFrom) / (1f - s.tieFrom)).coerceIn(0f, 1f)
     private val mouth = mouth(open, shut)
-    private val wedge = h * sin(Math.toRadians(mouth * (1.0 - tilt.lies))).toFloat()
-    val gap = wedge + tilt.deep
-    /** Lying down its prints are shut in it: its spine and the sheet over it are all there is to see. */
-    val lying = tilt.lies >= SpineStyle.shut
+    val gap = h * sin(Math.toRadians(mouth.toDouble())).toFloat()
 
-    fun plane() = Plane(l, tilt).move(0f, 0f, -tilt.deep)
+    fun plane() = Plane(l, tilt)
     /** The front, hinged at its foot. */
     fun hinged() = hinged(l, tilt, open, shut)
 
@@ -266,7 +245,7 @@ internal class Stand(
         val y = lerp(flat.y, h / 2 + 4f, sink)
         val lean = lerp(at.lean, if (fromLeft % 2 == 0) -0.5f else 0.7f, sink)
         val low = y - up + s.printTall / 2 + 8f + s.printWide / 2 * abs(sin(Math.toRadians(lean.toDouble()))).toFloat()
-        val room = tilt.deep + wedge * (1f - low / h).coerceIn(0.05f, 1f)
+        val room = gap * (1f - low / h).coerceIn(0.05f, 1f)
         return plane().move(x, y - up, room * (fromLeft + 1) / (s.prints + 1.5f)).roll(lean).move(0f, -away).grow(at.rect.width / (s.printWide * l.unit))
     }
 
@@ -281,16 +260,13 @@ internal class Stand(
     }
 
     private fun DrawScope.sheet(sheet: PocketSheet, on: Plane) = on(on) {
-        translate(sheet.area.left, sheet.area.top) { scale(1 / sheet.scale, 1 / sheet.scale, Offset.Zero) { drawImage(sheet.image) } }
-        shaded(tilt, h)
+        translate(sheet.area.left, sheet.area.top) { scale(1 / art.scale, 1 / art.scale, Offset.Zero) { drawImage(sheet.image) } }
     }
 
     /** What stands behind the prints: the flap still open, the back, the sides away from the eye, a window's photo. */
     internal fun DrawScope.behind(window: Shown?) {
-        // From under it, the front lies behind all the rest.
-        if (!hinged().faces()) sheet(art.front, hinged())
-        if (over <= 0.5f && !lying) flap()
-        if (!lying || !plane().faces()) sheet(art.back, plane())
+        if (over <= 0.5f) flap()
+        sheet(art.back, plane())
         sides(facing = false)
         if (art.look.shape == PocketShape.WINDOW && window != null) on(plane()) {
             val at = s.window.inflate(6f)
@@ -302,11 +278,8 @@ internal class Stand(
     fun DrawScope.front() {
         sides(facing = true)
         val front = hinged()
-        if (front.faces()) {
-            sheet(art.front, front)
-            if (!lying && sticker != null) canister(sticker, art.look.shape, front.stuck(art.look.shape), seat)
-        }
-        spine(l, tilt, art.spine, sticker, seat)
+        sheet(art.front, front)
+        sticker(front)
         if (art.outer == null) return
         val dark = eased(over, 0.3f, 0.75f) * (1f - eased(over, 0.8f, 1f)) * s.fallShadeMost
         if (dark > 0f) on(front) {
@@ -324,8 +297,7 @@ internal class Stand(
 
     /** The gussets that join the front to the back, each seen from one side alone: over the prints on the one turned to the eye. */
     private fun DrawScope.sides(facing: Boolean) {
-        // On the shelf the eye stands between them, and sees neither.
-        if (art.look.shape == PocketShape.CLEAR || tilt.deep > 0f) return
+        if (art.look.shape == PocketShape.CLEAR) return
         for ((x, faces) in listOf(0f to (tilt.turn < 0f), s.across - 0.5f to (tilt.turn > 0f))) {
             if (faces != facing) continue
             val p = plane()
@@ -337,6 +309,18 @@ internal class Stand(
             }
             drawPath(side, art.colours.inside)
         }
+    }
+
+    private fun DrawScope.sticker(front: Plane) {
+        if (sticker == null || seat <= 0f) return
+        val shape = art.look.shape
+        val by = shape.stickerTall / sticker.art.height
+        val grow = lerp(s.stickerFrom, 1f, seat) * by
+        withTransform({
+            transform(front.stuck(shape))
+            scale(grow, grow, Offset.Zero)
+            translate(-sticker.art.center.x, -sticker.art.center.y)
+        }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
     }
 
     /**
@@ -381,53 +365,7 @@ internal class Stand(
         }
     }
 
-}
-
-private inline fun DrawScope.on(plane: Plane, crossinline draw: DrawScope.() -> Unit) = withTransform({ transform(plane.seen()) }) { draw() }
-
-/** A canister's sticker pressed on a pocket of `shape` as far as `seat`, its middle where `at` lays it. */
-private fun DrawScope.canister(sticker: PocketSticker, shape: PocketShape, at: Matrix, seat: Float) {
-    if (seat <= 0f) return
-    val grow = lerp(PocketStyle.stickerFrom, 1f, seat) * shape.stickerTall / sticker.art.height
-    withTransform({
-        transform(at)
-        scale(grow, grow, Offset.Zero)
-        translate(-sticker.art.center.x, -sticker.art.center.y)
-    }) { drawImage(sticker.image, alpha = min(1f, seat * 2)) }
-}
-
-/** The dark a sheet `h` tall goes into as its pocket lies down: whole at its far edge, none at its foot. */
-private fun DrawScope.shaded(tilt: Tilt, h: Float) {
-    val s = SpineStyle
-    val dark = ((tilt.rise - s.shadeFrom) / (s.shadeBy - s.shadeFrom)).coerceIn(0f, 1f)
-    if (dark > 0f) drawRect(
-        Brush.verticalGradient(0.14f to DS.Colour.ground, 0.45f to DS.Colour.ground.copy(alpha = 0.8f), 1f to DS.Colour.ground.copy(alpha = 0f), startY = -s.over, endY = h),
-        Offset(-s.air, -s.over), Size(PocketStyle.across + 2 * s.air, h + s.over), alpha = dark,
-    )
-}
-
-/** The spine of the pocket `l` lays, its canister lying in it as much as `seat`; not drawn while it faces away. */
-internal fun DrawScope.spine(l: PocketLayout, tilt: Tilt, spine: PocketSpine, sticker: PocketSticker?, seat: Float) {
-    if (tilt.deep <= 0f) return
-    val at = spined(l, tilt)
-    if (!at.faces()) return
-    on(at) {
-        val by = 1 / spine.sheet.scale
-        scale(by, by * tilt.deep / SpineStyle.deep, Offset.Zero) { drawImage(spine.sheet.image) }
-    }
-    if (sticker != null) canister(sticker, l.shape, at.slid(l.shape), seat)
-}
-
-/** The pocket `l` lays, lying on the shelf before its sheets are made: its spine, and its colour going into the dark behind. */
-internal fun DrawScope.lying(l: PocketLayout, tilt: Tilt, spine: PocketSpine, sticker: PocketSticker?, seat: Float) {
-    val front = hinged(l, tilt, 0f)
-    val h = l.shape.front
-    val sees = front.faces()
-    on(if (sees) front else Plane(l, tilt).move(0f, 0f, -tilt.deep)) {
-        drawRect(if (sees) spine.colours.face else spine.colours.inside, Offset.Zero, Size(PocketStyle.across, h))
-        shaded(tilt, h)
-    }
-    spine(l, tilt, spine, sticker, seat)
+    private inline fun DrawScope.on(plane: Plane, crossinline draw: DrawScope.() -> Unit) = withTransform({ transform(plane.seen()) }) { draw() }
 }
 
 /** One print at its place: its white border and its picture, blank, or a ghost's outline; left out while its flight flies. */

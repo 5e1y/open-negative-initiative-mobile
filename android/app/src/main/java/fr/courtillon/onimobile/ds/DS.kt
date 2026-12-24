@@ -900,6 +900,9 @@ object DS {
         val pick = 22.dp
         val pickCheck = 14.dp
         val pickRing = Stroke.emphasis
+        /** One of the empty grid's blank tiles, smaller on a short window. */
+        val blank = 72.dp
+        val blankShort = 48.dp
     }
 
     /**
@@ -1064,6 +1067,9 @@ object DS {
 
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
     object AccessStyle {
+        val picture = 52.dp
+        val pictureRadius = Corner.well
+        val pictureInset = 14.dp
         /** The access card's parts, one under the other. */
         val stepPad = DS.Rhythm.sectionBelow
     }

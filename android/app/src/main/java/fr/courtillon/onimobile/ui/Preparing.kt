@@ -154,7 +154,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
             }
         }
         PhotoGrid(frames, state, plan, skip, scrolls = arrival?.active != true && finale == null) { k, i -> TurningTile(m, i, k, share) }
-        RollHead(m, plan, headPocket(m, plan, home), state, back, under = line) {
+        RollHead(m, plan, headPocket(m, plan, home), state, back, picture = { k -> frames.getOrNull(k)?.let(m::asLaid) }, under = line) {
             if (measuring && shownLong(m)) GlyphKey(Icons.cross, stringResource(R.string.stop), disc = true) { stopping = true }
         }
     }

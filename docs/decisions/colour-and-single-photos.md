@@ -10,14 +10,10 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   (Portra 800, Gold 200: owner's call, 2026-12-20), the base picked in the editor as before; black and white keeps
   the window.
 - **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
-  information added): its negatives standing out of it, its film's name under it and two keys, Changer and Préparer. No
-  title, no explanation; the flat-field is two words at the head's end, « Lumière seule ».
-- **Changer lays the pocket down and brings the films** (owner's call, 2026-12-24, « Tranches », over three canisters and All): its
-  spine lies under the head, the makers' drawers under it (`screens.md`). A tap on the pocket does the same; the spine or
-  Back stands it up again with nothing changed. The drawers wait for Changer since the film offered is most often the right
-  one (Claude's choice, told to the owner).
-- **A film chosen is stuck on the pocket**: its canister flies from its drawer into the spine, the film's colours spread
-  from where it lands, and the pocket stands up in them. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
+  information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
+  key. No title, no explanation, no film type to choose; the flat-field is two words at the head's end, « Lumière seule ».
+- **A film chosen is stuck on the pocket**: its canister flies from the row onto the paper, and the film's colours spread from
+  where it lands. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
 - **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and
   the photos fall in one by one, each as its file is read; opened from Home, its pocket comes from its place there. Once a
   roll: a turn of the phone never plays it again, and a key pressed during it is kept.

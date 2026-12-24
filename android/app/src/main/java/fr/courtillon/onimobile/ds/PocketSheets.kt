@@ -210,9 +210,9 @@ internal class PocketBench(
 
     /**
      * The roll's name `size` tall in `room` units: on one line down to `nameOne` of it, else on `lines` unbroken lines,
-     * else smaller still, down to `least`, then cut. Its count is raised after its last word.
+     * else smaller still, then cut. Its count is raised after its last word.
      */
-    fun words(size: Float, room: Float, lines: Int = PocketStyle.nameLines, grown: Boolean = true, least: Float = PocketStyle.nameLeast): Lettering {
+    fun words(size: Float, room: Float, lines: Int = PocketStyle.nameLines, grown: Boolean = true): Lettering {
         val s = PocketStyle
         val flat = Density(1f)
         fun set(style: TextStyle, text: String, px: Float, wide: Float, most: Int) = measurer.measure(
@@ -231,7 +231,7 @@ internal class PocketBench(
             val ends = (0 until lineCount - 1).map { getLineEnd(it) }
             return ends.all { label[it - 1].let { c -> c.isWhitespace() || c == '-' } } && getLineRight(lineCount - 1) / scale + after(at) <= room
         }
-        val (name, at) = if (share >= s.nameOne || lines == 1) max(share, least).let { one(it, share >= least) to it } else {
+        val (name, at) = if (share >= s.nameOne || lines == 1) max(share, s.nameLeast).let { one(it, share >= s.nameLeast) to it } else {
             generateSequence(s.nameOne) { it - s.nameStep }.takeWhile { it >= s.nameLeast }.map { set(DS.Type.pocket, label, size * it, room, lines) to it }
                 .firstOrNull { (set, at) -> set.unbroken(at) } ?: max(share, s.nameLeast).let { one(it, share >= s.nameLeast) to it }
         }

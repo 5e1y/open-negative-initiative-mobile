@@ -37,30 +37,43 @@ import fr.courtillon.onimobile.ds.swing
 import kotlinx.coroutines.delay
 
 /**
- * How Home's pockets stand as their list scrolls, on their `shelf` or in a row across: each fan opens as its pocket nears the middle, and every
+ * How Home's pockets stand as their list scrolls: each fan opens as its pocket nears the screen's middle, and every
  * print leans together with the scroll's speed. Read as they are drawn, so a scroll recomposes none.
  */
 @Stable
-internal class Fans(private val grid: LazyGridState, private val across: Boolean, private val still: Boolean, private val shot: Boolean, private val seen: MutableSet<String>, val shelf: Shelf? = null) {
+internal class Fans(private val grid: LazyGridState, private val across: Boolean, private val still: Boolean, private val shot: Boolean, private val seen: MutableSet<String>) {
     var sway by mutableFloatStateOf(0f)
         private set
 
     /** Home's first sight of its rolls: they open one after the other, until `follow` has seen them out. */
     private var first = seen.isEmpty()
 
-    /** How open the fan of roll `path`, the `i`th, is where it lies now; whole and still in a row across when motion is reduced. */
-    fun open(path: String, i: Int): Float {
+    /** How open roll `path`'s fan is where it lies now; whole and still when motion is reduced on a list held upright. */
+    fun open(path: String): Float {
         val s = PocketStyle
         val info = grid.layoutInfo
-        if (shelf != null) return shelf.open(i)
         val item = info.visibleItemsInfo.firstOrNull { it.key == path } ?: return 1f
         if (still) return 1f
-        val at = item.offset.x - info.viewportStartOffset + item.size.width / 2f
-        return pocketOpen(at / info.viewportSize.width.coerceAtLeast(1), s.nearAcross, s.plateauAcross, s.fallAcross)
+        return if (across) {
+            val at = item.offset.x - info.viewportStartOffset + item.size.width / 2f
+            pocketOpen(at / info.viewportSize.width.coerceAtLeast(1), s.nearAcross, s.plateauAcross, s.fallAcross)
+        } else {
+            val at = item.offset.y - info.viewportStartOffset + item.size.height / 2f
+            pocketOpen(at / info.viewportSize.height.coerceAtLeast(1), s.near, s.plateau, s.fall)
+        }
     }
 
-    /** How the eye sees the `i`th roll's pocket: as the shelf has it, or all alike in a row across. */
-    fun tilt(i: Int): Tilt = shelf?.tilt(i) ?: Tilt()
+    /**
+     * How the eye sees roll `path`'s pocket where it lies: from above near the head, more from its foot near the screen's,
+     * as pockets on a table would; all alike and still when motion is reduced, or in a row across.
+     */
+    fun tilt(path: String): Tilt {
+        val info = grid.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.key == path }
+        if (still || across || item == null) return Tilt()
+        val at = (item.offset.y - info.viewportStartOffset + item.size.height / 2f) / info.viewportSize.height.coerceAtLeast(1)
+        return Tilt(PocketStyle.rest - PocketStyle.restReach * (at - 0.5f).coerceIn(-0.7f, 0.7f))
+    }
 
     /** Roll `path`, the `i`th, coming in sight: how long it waits before its fan opens, or none when it was seen before. */
     fun coming(path: String, i: Int): Long? {
@@ -97,11 +110,11 @@ internal class Fans(private val grid: LazyGridState, private val across: Boolean
 }
 
 @Composable
-internal fun rememberFans(home: HomeState, shelf: Shelf? = null): Fans {
+internal fun rememberFans(home: HomeState, across: Boolean): Fans {
     // A shot draws one frame: its pockets stand open where they lie, none on its way.
     val shot = LocalInspectionMode.current
     val reduced = reducedMotion()
-    val fans = remember(home, shelf, reduced) { Fans(home.rolls, shelf == null, reduced, shot, home.seen, shelf) }
+    val fans = remember(home, across, reduced) { Fans(home.rolls, across, reduced, shot, home.seen) }
     val density = LocalDensity.current.density
     LaunchedEffect(fans) { fans.greet() }
     LaunchedEffect(fans, density) { fans.follow(density) }

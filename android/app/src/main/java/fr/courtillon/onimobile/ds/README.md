@@ -46,8 +46,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | The folder chooser: its sheet `StageSheet`, its rows' fans, the prints that fly between a row and its tiles | `Sheet.kt`, `FolderStyle.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
 | Waits and faults: `ProgressLine` (words alone), `RunWords` (a run's one line: an export's, and Prepare's under the roll's name), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
-| Prepare's first step: the arrival, a film stuck on, the way to the window; the makers' drawers | `FilmStepStyle.kt`, `DrawerStyle.kt` |
-| Home's shelf, a pocket's spine, the open roll's head; a single photo's print | `ShelfStyle.kt`, `SpineStyle.kt`, `HeadStyle.kt`, `LoosePrint.kt` |
+| Prepare's first step: the canisters under the pocket, the arrival, a film stuck on, the way to the window | `FilmStepStyle.kt` |
 | A roll's pocket: `Pocket`, its look, its sheets baked then laid in perspective; the workshop's `ShapeChoice`, `PaperChoice` | `Pocket.kt`, `PocketLook.kt`, `PocketShapes.kt`, `PocketSheets.kt`, `PocketArt.kt`, `PocketStand.kt`, `PocketKept.kt`, `PocketColours.kt`, `PocketChoice.kt` |
 | The pocket's movements: the way a photo takes, how long each scene lasts, a photo turned in its place | `PocketTrip.kt`, `TripStyle.kt`, `ArrivalStyle.kt`, `GatherStyle.kt`, `ConversionStyle.kt`, `Pace.kt`, `Sweep.kt` |
 | The app's opening: the splash's mark, its times | `SplashMark.kt`, `OpeningStyle.kt` |
