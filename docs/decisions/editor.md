@@ -34,8 +34,9 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   head the effects' column. It holds what is laid on the photo rather than on a value, each key
   lit while its tool is up, a second tap putting it down; more tools may join it. Its height stands where a photo offers none.
 - **Poser le noir** (`Effect.Base`), where the film has a base: the point lies on the photo at once and its key shows or hides it. Let go, it
-  applies and the tool closes by itself, one undo step (owner's call, 2026-12-23: a black is seldom laid wrong). Its row in the tier says how, with
-  Valider, for a point that already stands well (owner's call, 2026-12-23), and Passer while the roll's base is asked. It is no swatch any more.
+  applies and the tool closes by itself, one undo step (owner's call, 2026-12-23: a black is seldom laid wrong). Its row in the tier says how. Done
+  lays it where it stands, for a point that already stands well (owner's call, 2026-12-23), the tool's own key or the phone's back leaving the black as it was; its why, and Passer while
+  the roll's base is asked, stand beside in Done's shape. It is no swatch any more.
   "Point noir" is the name of an engine's slider, so the tool is named for what it does.
 - **Cadre de mesure** (`Effect.Frame`), where the photo is measured in a window (`Photo::window`): the window shown over the photo, the film it leaves out veiled under slanted stripes
   (owner's call, 2026-12-22), a fainter line inside it round what is read, 8 % in on each side (owner's ask, 2026-12-24),

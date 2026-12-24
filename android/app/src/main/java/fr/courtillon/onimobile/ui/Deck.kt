@@ -203,8 +203,11 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
     val control = all.firstOrNull { it.key == tier.control }
     val field = all.firstOrNull { it.key == tier.square }
     val last = field ?: control
-    // What stands beside the face, kept while it leaves; the face gives it its room, or takes it back, from one control to the next.
-    val sides = beside(control, all)
+    // What stands beside the face, held as it was while it leaves; the face gives it its room, or takes it back, from one control to the next.
+    val held = remember { mutableStateOf(emptyList<Beside>()) }
+    val live = control != null && logic.open?.key == control.key
+    if (live) held.value = beside(m, control, all)
+    val sides = held.value
     val kept = remember { mutableStateOf(sides) }
     if (sides.isNotEmpty()) kept.value = sides
     val room = animateChrome(sides.size.toFloat())
@@ -226,12 +229,12 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
         besides.forEachIndexed { i, b ->
             // The nearest to Done comes first, as the square's keys do.
             val lag = ToolsStyle.showsFrom - ToolsStyle.keyLag * (besides.size - i)
-            BesideKey(m, b, all, Modifier.at { plan.beside(i, besides.size) }.graphicsLayer {
+            BesideKey(m, b, all, asks.zone, Modifier.at { plan.beside(i, besides.size) }.graphicsLayer {
                 arrives(minOf(over(tier.raise, lag), (room.value - i).coerceIn(0f, 1f), if (tier.square == null) 1f else 1f - over(tier.wide, 0f)), tier.still)
-            }, enabled = b in sides && logic.open?.key == control?.key)
+            }, enabled = live && b in sides)
         }
         DoneKey(
-            logic, Modifier.at { lerp(plan.done, plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) },
+            m, logic, Modifier.at { lerp(plan.done, plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) },
         )
         if (last != null) Box(Modifier.fillMaxSize().drawWithContent {
             // Settled, a control's ground is drawn whole and the square is its own.
@@ -289,7 +292,7 @@ internal fun SideField(m: RollModel, logic: ToolsLogic, c: Control.Field, state:
             for (cell in row * 2..row * 2 + 1) {
                 val place = Modifier.weight(1f).fillMaxHeight()
                 val key = c.keys.getOrNull(cell)
-                if (cell == DONE) DoneKey(logic, place) else if (key != null) FieldKey(m, key, place) else Spacer(place)
+                if (cell == DONE) DoneKey(m, logic, place) else if (key != null) FieldKey(m, key, place) else Spacer(place)
             }
         }
     }
@@ -341,13 +344,17 @@ private fun DrawScope.tierKey(ground: Color, veil: Float, ring: Float) {
     }
 }
 
-/** What is open put away, the row back: at the foot's right whatever it is; a screen reader passes to the next effect from it. */
+/**
+ * What is open put away, the row back: at the foot's right whatever it is; a screen reader passes to the next effect from it.
+ * The black's point is laid where it stands, which puts its tool away; its own key or the phone's back leaves the black as it was.
+ */
 @Composable
-private fun DoneKey(logic: ToolsLogic, modifier: Modifier) {
-    val said = stringResource(R.string.effect_done)
+private fun DoneKey(m: RollModel, logic: ToolsLogic, modifier: Modifier) {
+    val lays = logic.open == Effect.Base && m.basePoint != null
+    val said = stringResource(if (lays) R.string.base_confirm_here else R.string.effect_done)
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    TierKey(DS.Colour.control, logic.open != null, logic.back, modifier.semantics {
+    TierKey(DS.Colour.control, logic.open != null, { if (lays) m.dropPoint() else logic.back() }, modifier.semantics {
         contentDescription = said
         if (logic.at != null) customActions = listOf(
             CustomAccessibilityAction(next) { logic.stepped(1); true },
