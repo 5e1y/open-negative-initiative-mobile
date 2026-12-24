@@ -11,7 +11,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   the window.
 - **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
   information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
-  key. No title, no explanation, no film type to choose; the flat-field is one word at the head's end.
+  key. No title, no explanation, no film type to choose; the flat-field is two words at the head's end, « Lumière seule ».
 - **A film chosen is stuck on the pocket**: its canister flies from the row onto the paper, and the film's colours spread from
   where it lands. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
 - **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and

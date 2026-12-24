@@ -22,7 +22,7 @@ object HeadStyle {
     const val lies = 0.75f
     /** On the phone's side its spine lies on Back's own line, at most this wide, before the room of the keys. */
     val sideMost = 300.dp
-    val keysRoom = 216.dp
+    val keysRoom = 244.dp
     /** The ground's fade under the bar. */
     val fade = DS.Space.m
     /** Fewer than this many rows left in sight under it, the pocket lies in the bar from the start. */

@@ -44,6 +44,15 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   rested a moment on a side or a corner (`WindowStyle.restMs`) takes it, the tick saying so, and a drag straight across the top or the foot takes it at once,
   since no page turns that way. It is laid as the finger lifts, one undo step. It goes while the black's point, Before, a turn or a straightening has the photo.
 
+- **Poussières et rayures** (`Effect.Dust`; the owner's ask, 2026-12-24: the desktop's tool, in a key as the black's point), on any scan,
+  never on a digital photo. Taken up, the photo is searched behind the hand and each defect found is ringed; one key takes them all, one
+  undo step. A tap takes the one under it, found or not, or gives a corrected place back; a drag heals what it follows (`ui/DustOver.kt`).
+  - What the finger lays shows at once and goes once the photo is healed under it, never a wait on the hand.
+  - One finger is the tool's, two frame the photo, and at fit a quick swipe along still turns it. The tool stays up from photo to photo,
+    each one searched as it opens, so a roll is cleaned at a run.
+  - No Sensitivity and no brush size: the search keeps what stands alone (`rolls-and-files.md` in the engine's notes), a tap finds the
+    rest, and the brush keeps its size on the screen, so a zoom makes it finer.
+
 ## One tier
 
 Owner's calls, 2026-12-23: the open control always standing over the effects took the photo's height, a square most of all.
@@ -127,7 +136,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 
 ## The photo under the hand
 
-- **The photo takes no edit but the measuring window's sides while it is shown**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
+- **The photo takes no edit but the measuring window's sides while it is shown and the dust's while its tool is up**: two fingers zoom and pan, a double tap goes to 100 %, a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -84,6 +85,7 @@ import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.safeVertical
 import fr.courtillon.onimobile.ds.shownWorking
+import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.ds.windowWidth
 import fr.courtillon.onimobile.filePathOf
 import fr.courtillon.onimobile.roll.From
@@ -327,7 +329,7 @@ private fun rememberFlatPick(m: RollModel, asked: Boolean): FlatPick {
     return FlatPick(pick, elsewhere)
 }
 
-/** The flat-field in one word that opens its picker: a frame of the roll shows small before it, and a key takes it away. */
+/** The flat-field in one word that opens its picker; one chosen, a frame of the roll, the word and the key that takes it away share one capsule, so its × never passes for the screen's. */
 @Composable
 private fun FlatKey(m: RollModel, flat: FlatPick) {
     val s = FilmStepStyle
@@ -336,7 +338,11 @@ private fun FlatKey(m: RollModel, flat: FlatPick) {
     if (at != null) LaunchedEffect(at) { m.load(at) }
     val name = m.flatFile?.let { bare(File(it).name) } ?: stringResource(R.string.flat_value_none)
     val said = stringResource(R.string.flat_value, name)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val chosen = m.flatFile != null
+    Row(
+        if (!chosen) Modifier else Modifier.padding(end = DS.StepHeadStyle.keyEdge - DS.StepHeadStyle.textEdge).height(DS.StepHeadStyle.disc).veil(DS.StepHeadStyle.disc / 2).padding(start = s.flatPad),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (at != null) {
             val shape = RoundedCornerShape(DS.Corner.tile)
             // The frame as read, undimmed: a flat-field is an evenly lit frame, so it shows as one, hairline-edged.
@@ -346,7 +352,7 @@ private fun FlatKey(m: RollModel, flat: FlatPick) {
             }
         }
         TextKey(stringResource(R.string.flat_key), Modifier.semantics { contentDescription = said }, clicked = flat.pick)
-        if (m.flatFile != null) IconButton(Icons.cross, stringResource(R.string.flat_clear), size = ButtonSize.COMPACT) {
+        if (chosen) IconButton(Icons.cross, stringResource(R.string.flat_clear), size = ButtonSize.COMPACT) {
             flat.elsewhere = false
             m.chooseFlat(null)
         }

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GlyphKey
@@ -214,7 +215,7 @@ internal fun RollHead(
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = with(density) { plan.top.toDp() }, end = DS.GridStyle.barEdge).height(h.line)
                 .graphicsLayer { alpha = arrival?.keysShown() ?: 1f },
-            verticalAlignment = Alignment.CenterVertically,
+            Arranged.discs, Alignment.CenterVertically,
         ) {
             for (key in keys) GlyphKey(key.glyph, key.label, enabled = m.live && key.why == null, disc = true, clicked = key.act)
             if (plan.side) end()

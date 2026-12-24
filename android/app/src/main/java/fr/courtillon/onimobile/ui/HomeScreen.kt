@@ -96,6 +96,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.BlankPrints
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
@@ -761,10 +762,10 @@ private fun NoRoll(p: Parts, padding: PaddingValues) = Empty(
 /** What the pocket of a Home with no roll goes by among those that stand there. */
 private const val NO_ROLL = ""
 
-/** No single photo yet: the grid's own tiles, blank. */
+/** No single photo yet: a few prints, blank. */
 @Composable
 private fun NoPhoto(p: Parts, padding: PaddingValues) = Empty(
-    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankTiles(short) },
+    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankPrints(if (short) DS.HomeStyle.emptyPocketShort else DS.HomeStyle.emptyPocket) },
 )
 
 /** A space that holds nothing: its `picture`, one Headline, one grey line and what `more` adds; centred in what is left. */
@@ -778,16 +779,16 @@ private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // Refused, the card says why in the words' place and holds the screen's accent.
-            if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.withFoot().widthIn(max = s.emptyWords))
-            else {
-                Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
-                Spacer(Modifier.height(s.stillGap))
-                Column(Modifier.withFoot().widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
-                    Label(title, role = TextRole.HEADLINE, centred = true, wrap = true)
-                    Label(line, tone = Tone.INK2, centred = true, wrap = true)
-                    more()
-                }
+            // Refused, the same screen says why and holds the one key on: its picture stays.
+            Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
+            Spacer(Modifier.height(s.stillGap))
+            Column(Modifier.withFoot().widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+                Label(if (p.carded) stringResource(R.string.access_refused_title) else title, role = TextRole.HEADLINE, centred = true, wrap = true)
+                Label(if (p.carded) stringResource(R.string.step_allow_note) else line, tone = Tone.INK2, centred = true, wrap = true)
+                if (p.carded) {
+                    Button(stringResource(R.string.open_settings), Modifier.padding(top = DS.Space.s), kind = ButtonKind.ACCENT) { p.allow(p.m.access.pending) }
+                    AccessHint(p.m.access.listed, centred = true)
+                } else more()
             }
         }
     }
@@ -811,8 +812,8 @@ private fun NoScans(told: Boolean) {
 }
 
 /**
- * Access said when it is needed (direction §3.3): a sheet over a scrim, its title, one grey line, the system's switch
- * drawn, and "Ouvrir les réglages" pinned at its foot; Back, the close disc or a tap beside it set it aside.
+ * Access said when it is needed (direction §3.3): a sheet over a scrim, its title, one grey line, the name of the
+ * system's switch, and "Ouvrir les réglages" pinned at its foot; Back, the close disc or a tap beside it set it aside.
  */
 @Composable
 private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: () -> Unit) {
@@ -837,7 +838,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(DS.Rhythm.content)) {
                 Label(stringResource(if (had) R.string.access_refused else R.string.step_allow_note), tone = Tone.INK2, wrap = true)
-                AccessPicture(state.listed, allow)
+                AccessHint(state.listed)
             }
         } }
     }

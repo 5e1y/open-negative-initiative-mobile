@@ -58,10 +58,10 @@ fun Surface(
     }
 }
 
-/** A veil floating a fact: the raised grey, its fill alone (r28); `docked` to a screen's edge, its foot is square. */
-fun Modifier.veil(radius: Dp, docked: Boolean = false): Modifier = drawWithCache {
+/** A veil floating a fact: the raised grey, its fill alone (r28); `docked` to a screen's edge, its foot is square; `fill` one step up on a sheet. */
+fun Modifier.veil(radius: Dp, docked: Boolean = false, fill: Color = DS.Colour.surface): Modifier = drawWithCache {
     val shape = Path().apply { addRoundRect(rounded(size, radius.toPx(), docked)) }
-    onDrawBehind { drawPath(shape, DS.Colour.surface) }
+    onDrawBehind { drawPath(shape, fill) }
 }
 
 /** A tag's capsule over the photo (direction §4.12): the ground at 72 %, full radius; no hairline, shadow or blur. */

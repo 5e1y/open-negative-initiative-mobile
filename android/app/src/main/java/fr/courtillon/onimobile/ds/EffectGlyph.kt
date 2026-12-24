@@ -86,6 +86,9 @@ fun baseIcon(size: Dp): ImageVector = trinilAt(OniPaths.PICK_BLACK, size)
 /** The measuring window: a frame inside the photo's. */
 fun frameIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.VIEWPORT, size)
 
+/** The dust and scratches healed: a bandage. */
+fun dustIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.BANDAGE, size)
+
 /** A single photo's type, negative or positive: a frame of two halves, minus and plus. */
 fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(OniPaths.PHOTO_KIND, size)
 

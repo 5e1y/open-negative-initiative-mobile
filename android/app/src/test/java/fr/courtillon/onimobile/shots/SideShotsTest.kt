@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.shots
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import com.android.resources.Density
+import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.id
@@ -87,6 +88,13 @@ class SideTest {
 
     @Test
     fun cutout() = paparazzi.snapshot("side_cutout") { Screen { Cutout { EditorScreen(m) } } }
+
+    /** The dust's tool on its side: its key with the others at the column's head, its row under the photo. */
+    @Test
+    fun dust() {
+        dusted(m)
+        paparazzi.snapshot("side_dust") { Screen { EditorScreen(m, tool = Effect.Dust, raised = true) } }
+    }
 
     /** Nothing moves on its side: every band on the same pixels; the plate on the photo; the effects at the end. */
     @Test

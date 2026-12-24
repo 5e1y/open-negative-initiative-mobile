@@ -603,14 +603,20 @@ object DS {
         const val commitAtLeast = 3
     }
 
-    /** A full-screen step's head: its bar, Back's target laid so its glyph stands on the gutter, the title beside Back. */
+    /** A full-screen step's head: its bar, Back's disc on the gutter as in the editor, the title beside Back. */
     object StepHeadStyle {
         val bar = Touch.row
-        val keyEdge = Rhythm.gutter - (Touch.target - ButtonStyle.icon) / 2
+        /** Back's disc, the editor's own, so Back never moves nor grows from one screen to the next. */
+        val disc = Touch.target
+        val keyEdge = Rhythm.gutter - (Touch.target - disc) / 2
+        /** A text key at the head's end: its words on the gutter, its press fill past them. */
+        val textEdge = Rhythm.gutter - Rhythm.rowText
+        /** The discs of a head laid side by side. */
+        val discGap = Space.s
+        /** A lone close disc over what is no bar, its centre where Back's is. */
+        val loneTop = (bar - Touch.target) / 2
         /** On its side the title's first line (the Headline's 28) centred on Back's target. */
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
-        /** Back's disc, the editor's own. */
-        val disc = Touch.bar
         /** The air between Back's whole target and the title beside it. */
         val titleGap = Space.s
         /** How far in from the gutter the title's edge stands, beside Back: on its side the column's words and controls too. */
@@ -894,9 +900,6 @@ object DS {
         val pick = 22.dp
         val pickCheck = 14.dp
         val pickRing = Stroke.emphasis
-        /** One of the empty grid's blank tiles, smaller on a short window. */
-        val blank = 72.dp
-        val blankShort = 48.dp
     }
 
     /**
@@ -1030,11 +1033,37 @@ object DS {
         val rimInk = Color(0x99000000)
     }
 
+    /**
+     * The dust on the photo: a ring round each defect found, on the point's own dark rim, a fainter one where the photo is
+     * healed, and what the finger lays over it until it is.
+     */
+    object DustStyle {
+        val stroke = 1.5.dp
+        val rim = 1.dp
+        val ink = BasePointStyle.ink
+        val rimInk = BasePointStyle.rimInk
+        val laidInk = ink.copy(alpha = 0.4f)
+        val laidStroke = Stroke.hairline
+        /** A ring stands this far off its defect, and is this wide at least. */
+        val air = 3.dp
+        val least = 16.dp
+        /** Under the finger: its mark, its brush's radius, how far round it a defect is looked for. */
+        val mark = ink.copy(alpha = 0.45f)
+        val brush = 7.dp
+        val reach = 16.dp
+        /** A stroke's places lie this far apart. */
+        val step = 2.dp
+        /** The rings come one after the other across the photo, each from this many times its size over this share of the run. */
+        const val foundMs = 520
+        const val ringShare = 0.4f
+        const val ringFrom = 1.8f
+        /** Healed, what lay over it goes, its ring closing to this share of itself. */
+        const val healedMs = 220
+        const val ringTo = 0.4f
+    }
+
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
     object AccessStyle {
-        val picture = 52.dp
-        val pictureRadius = Corner.well
-        val pictureInset = 14.dp
         /** The access card's parts, one under the other. */
         val stepPad = DS.Rhythm.sectionBelow
     }

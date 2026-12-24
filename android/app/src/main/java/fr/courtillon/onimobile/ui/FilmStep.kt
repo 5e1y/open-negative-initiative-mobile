@@ -176,7 +176,7 @@ internal fun FilmBody(
                 film = { pocket(Modifier.fillMaxSize()) },
                 column = {
                     Column(Modifier.fillMaxSize()) {
-                        ends(bar.fillMaxWidth().clearsCutout().padding(top = DS.PaneStyle.headTop, end = DS.StepHeadStyle.keyEdge))
+                        ends(bar.fillMaxWidth().clearsCutout().padding(top = DS.PaneStyle.headTop, end = DS.StepHeadStyle.textEdge))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             PaneColumn(foot = { Box(keyed) { foot() } }, arranged = Arrangement.SpaceBetween) {
                                 Box(risen) { reason() }
@@ -189,7 +189,7 @@ internal fun FilmBody(
             BackKey(back, bar.clearsCutout().padding(start = DS.EditorStyle.railEnd, top = DS.EditorStyle.railEnd))
         } else Column(Modifier.fillMaxSize().safeVertical()) {
             Row(
-                bar.fillMaxWidth().clearsCutout().heightIn(min = DS.StepHeadStyle.bar).padding(horizontal = DS.StepHeadStyle.keyEdge),
+                bar.fillMaxWidth().clearsCutout().heightIn(min = DS.StepHeadStyle.bar).padding(start = DS.StepHeadStyle.keyEdge, end = DS.StepHeadStyle.textEdge),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackKey(back)

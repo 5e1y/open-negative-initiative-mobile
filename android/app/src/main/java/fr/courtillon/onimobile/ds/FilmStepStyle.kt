@@ -20,6 +20,8 @@ object FilmStepStyle {
     /** The flat-field's thumbnail, a frame's shape. */
     val flatWide = 36.dp
     val flatTall = 24.dp
+    /** The air before it in its capsule. */
+    val flatPad = DS.Space.m
 
     /** The pocket rises into place on a spring let go after `rises`, passing it once. */
     const val rises = 0.12f
