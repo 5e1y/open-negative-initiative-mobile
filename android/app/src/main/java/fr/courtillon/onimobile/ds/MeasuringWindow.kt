@@ -59,8 +59,8 @@ class WindowPaths {
 /**
  * The measuring window at `window` over a picture at `picture`, both in this layer's pixels. The film it leaves out is
  * greyed, veiled and striped: the blend greys whatever lies under this layer, so the picture is never drawn twice. The border and
- * every handle are one white shape on a dropped shade; under the hand (`look`) the held handle grows inside that shape,
- * the others dimmed in a second. Not `greys` over a picture on another surface, which no blend here can reach.
+ * every handle are one white shape on a dropped shade, a fainter line inside it round what is read, clear of the margin; under
+ * the hand (`look`) the held handle grows inside that shape, the others dimmed in a second. Not `greys` over a picture on another surface, which no blend here can reach.
  */
 fun DrawScope.measuringWindow(
     picture: Rect, window: Rect, paths: WindowPaths, look: WindowLook = WindowLook.Rest, bare: Boolean = false, bracketAlpha: Float = 1f,
@@ -105,6 +105,12 @@ fun DrawScope.measuringWindow(
         drawPath(whites, s.ink)
         return
     }
+
+    val read = WindowGeometry.read(window)
+    drawRect(
+        s.ink, Offset(read.left.roundToInt() + line / 2, read.top.roundToInt() + line / 2),
+        Size(read.width.roundToInt() - line, read.height.roundToInt() - line), alpha = s.readInk * bracketAlpha, style = Stroke(line),
+    )
 
     val grip = look.grip
     val split = grip != null && grip != Grip.MOVE && look.dim > 0f

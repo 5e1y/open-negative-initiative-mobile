@@ -20,8 +20,25 @@ data class Reach(val corner: Float, val side: Float, val slack: Float, val bias:
 
 /** The measuring window's geometry, pure, so it is tested on the JVM. */
 object WindowGeometry {
-    /** The default window: the frame inset alike on every side. */
-    val default = Window(DS.WindowStyle.inset, DS.WindowStyle.inset, 1 - 2 * DS.WindowStyle.inset, 1 - 2 * DS.WindowStyle.inset)
+    /** The default window: the whole frame, which stands on the picture's edge of a scan cropped to it. */
+    val default = Window(0.0, 0.0, 1.0, 1.0)
+
+    /** What a window at `box` reads: clear of its margin on every side. */
+    fun read(box: Rect): Rect {
+        val dx = box.width * DS.WindowStyle.margin.toFloat()
+        val dy = box.height * DS.WindowStyle.margin.toFloat()
+        return Rect(box.left + dx, box.top + dy, box.right - dx, box.bottom - dy)
+    }
+
+    /** The window that reads `w` once its margin is left out, kept inside the frame. */
+    fun reading(w: Window): Window {
+        val by = DS.WindowStyle.margin / (1 - 2 * DS.WindowStyle.margin)
+        val left = (w.x - w.width * by).coerceAtLeast(0.0)
+        val top = (w.y - w.height * by).coerceAtLeast(0.0)
+        val right = (w.x + w.width * (1 + by)).coerceAtMost(1.0)
+        val bottom = (w.y + w.height * (1 + by)).coerceAtMost(1.0)
+        return Window(left, top, right - left, bottom - top)
+    }
 
     /**
      * The grip a finger down at `p` takes of the window at `box`: the nearest corner within reach, else the nearest side

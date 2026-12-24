@@ -24,6 +24,7 @@ import org.junit.Test
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Core
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FilmFormat
 import uniffi.oni_mobile_ffi.Measured
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.OniException
@@ -69,6 +70,10 @@ private class FakeCore(
     override fun stocks(film: Film): List<Brand> = listOf(Brand("Kodak", listOf(Stock("kodak-portra400", "Portra 400"))))
     override fun defaultStock(film: Film): String = "kodak-portra400"
     override fun setFlat(path: String?) {}
+
+    /** The frames' formats the engine was told, in turn, `null` for the one the scans tell. */
+    val formats: MutableList<FilmFormat?> = java.util.Collections.synchronizedList(mutableListOf())
+    override fun setFormat(format: FilmFormat?) { formats += format }
 
     override fun prepare(film: Film, stock: String, window: Window): UInt = run("prepare")
     override fun measureRoll(whites: Whites): Photo {
@@ -163,6 +168,24 @@ class PrepareEndsTest {
         val other = m.openRoll(rollFolders()[1], From.CARD, prepare = true)
         clock.until { other.isCompleted }
         assertEquals(1, read)
+    }
+
+    /** The engine is told the frame's format as it is chosen, and the former one again on the way back to the photo. */
+    @Test
+    fun theFormatChosenReachesTheEngineAndABackGivesTheFormerOneBack() = alone {
+        val core = FakeCore(listOf(0))
+        val (m, clock) = on(core)
+        m.startPrepare()
+        clock.until { core.ahead != null }
+        assertEquals(emptyList<FilmFormat?>(), core.formats.toList())
+        m.chooseFormat(FilmFormat.HALF)
+        clock.until { core.formats.isNotEmpty() }
+        assertEquals(listOf<FilmFormat?>(FilmFormat.HALF), core.formats.toList())
+        m.chooseFormat(FilmFormat.HALF)
+        m.leaveFilm()
+        clock.until { core.formats.size > 1 }
+        assertEquals(listOf(FilmFormat.HALF, null), core.formats.toList())
+        assertNull(m.prep.choice.format)
     }
 
     /** A roll small enough to stand whole in its pocket is read ahead as any other. */
