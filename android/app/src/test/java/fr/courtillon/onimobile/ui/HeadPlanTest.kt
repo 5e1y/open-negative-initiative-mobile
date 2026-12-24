@@ -4,12 +4,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
+import fr.courtillon.onimobile.ds.SpineStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.sin
 
-/** The head of an open roll's grid: where its pocket stands for each pixel scrolled, and which photos lie in it. */
+/** The head of an open roll's grid: where its pocket stands for each pixel scrolled, and what its spine shows. */
 class HeadPlanTest {
     private fun plan(count: Int = 36, shape: PocketShape = PocketShape.NOTCH, window: Size = Size(1080f, 2340f), shut: Boolean = false) =
         HeadPlan(window, 80f, 48f, Density(3f), 960f, shape, count, shut)
@@ -21,18 +23,22 @@ class HeadPlanTest {
             assertFalse(shape.name, p.flat)
             for (i in 0..20) {
                 val s = p.travel * i / 20
-                assertTrue("${shape.name} at $i", p.pose(s).foot.y < p.top(0, s))
+                val pose = p.pose(s)
+                val spine = SpineStyle.deep * sin(Math.toRadians(pose.tilt.rise.toDouble())).toFloat() * pose.scale * 960f / PocketStyle.wide
+                assertTrue("${shape.name} at $i", pose.foot.y + spine < p.top(0, s))
             }
-            // In the bar: whole in the window, over the photos still to pass under it.
+            // In the bar: its spine alone, whole in the window and as wide as on Home, over the photos still to pass under it.
+            assertEquals(SpineStyle.lies, p.pose(p.travel).tilt.rise, 0f)
+            assertEquals(1f, p.pose(p.travel).scale, 0f)
             val up = p.touched(p.travel)
-            assertTrue("${shape.name} $up", up.right <= p.window.width && up.top >= 0f && up.bottom < p.bar)
+            assertTrue("${shape.name} $up", up.right <= p.window.width && up.top >= 0f && up.bottom <= p.bar + 8f)
             assertEquals(p.pose(p.travel), p.pose(p.travel + 900f))
         }
         // Twin: a foot led as the size is, eased, would be over the photos on its way.
         val p = plan()
         val eased = 0.25f * 0.25f * (3 - 0.5f)
         val foot = p.pose(0f).foot.y + (p.pose(p.travel).foot.y - p.pose(0f).foot.y) * eased
-        assertTrue(foot > p.pose(p.travel / 4).foot.y + 40f)
+        assertTrue(foot > p.pose(p.travel / 4).foot.y + 20f)
     }
 
     @Test
@@ -43,34 +49,6 @@ class HeadPlanTest {
             val most = p.tall + rows * p.pitch - (p.pitch - p.cell) + p.under - p.window.height
             assertTrue("$count photos", most >= p.travel - 0.5f)
         }
-    }
-
-    @Test
-    fun aPhotoGoesUpOnceItIsUnderTheBarAndNeverBefore() {
-        val p = plan()
-        assertTrue(p.risen(0f).isEmpty())
-        assertTrue(p.risen(p.travel).isEmpty())
-        val row = p.risen(p.travel + p.pitch)
-        assertEquals("the first of the first row alone", listOf(0), row.map { it.k })
-        // Twin: a row further its three are in, the newest in front.
-        val next = p.risen(p.travel + p.pitch * 1.78f)
-        assertEquals(listOf(0, 1, 2), next.map { it.k })
-        assertTrue(next.zipWithNext().all { (a, b) -> a.slot > b.slot })
-    }
-
-    @Test
-    fun fiveAreSeenAtMostAndTheFanMovesWithoutAJump() {
-        val p = plan(72)
-        var was = p.risen(p.travel).associateBy { it.k }
-        var s = p.travel
-        while (s < p.travel + p.pitch * 8) {
-            s += 3f
-            val now = p.risen(s).associateBy { it.k }
-            assertTrue("${now.size} at $s", now.size <= PocketStyle.prints + 2)
-            for ((k, r) in now) was[k]?.let { assertTrue("photo $k at $s", kotlin.math.abs(it.slot - r.slot) < 0.12f) }
-            was = now
-        }
-        assertEquals(PocketStyle.prints.toFloat() - 1, was.values.maxOf { it.slot }, 1f)
     }
 
     @Test

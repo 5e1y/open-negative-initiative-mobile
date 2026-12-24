@@ -6,16 +6,15 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -31,7 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,7 +54,6 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.HeadStyle
 import fr.courtillon.onimobile.ds.Icons
-import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Picture
 import fr.courtillon.onimobile.ds.PilePrint
@@ -65,10 +63,7 @@ import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.Popover
 import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.ds.Stand
-import fr.courtillon.onimobile.ds.TextRole
-import fr.courtillon.onimobile.ds.WindowClass
 import fr.courtillon.onimobile.ds.animateChrome
-import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.folder
 import fr.courtillon.onimobile.ds.palette
 import fr.courtillon.onimobile.ds.pressDepth
@@ -77,14 +72,14 @@ import fr.courtillon.onimobile.ds.revealBy
 import fr.courtillon.onimobile.ds.veiled
 import fr.courtillon.onimobile.ds.windowed
 import fr.courtillon.onimobile.roll.RollModel
-import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
-/** A photo up in the head's pocket, and its picture once read. */
-internal typealias Up = Pair<Risen, Picture?>
+/** A print on its way up in a pocket: its slot in the fan from the front, how far it has come, its picture once read. */
+@Immutable
+internal class Risen(val slot: Float, val share: Float, val picture: Picture?)
 
 /** One of the open roll's actions, a key of its head and a row of its pocket's menu; `why` it is out of use, read aloud; `infos` unfolds its own rows. */
 internal class HeadAct(val label: String, val glyph: ImageVector, val why: String? = null, val infos: Boolean = false, val act: () -> Unit)
@@ -109,8 +104,8 @@ internal fun headActs(m: RollModel, acts: RollActs): Pair<List<HeadAct>, List<He
     )
 }
 
-/** The roll's pocket for its head: made at rest and in the bar, so it is sharp at both ends, and what it is made of. */
-internal class HeadPocket(val pocket: RollPocket, val large: PocketCast?, val small: PocketCast?, val wide: Int, val behind: List<PilePrint>, val fontScale: Float)
+/** The roll's pocket for its head, Home's own, and what it is made of. */
+internal class HeadPocket(val pocket: RollPocket, val cast: PocketCast?, val behind: List<PilePrint>, val fontScale: Float)
 
 /** Roll `path`'s pocket as `plan` stands it, `home` the width Home gives it. */
 @Composable
@@ -118,15 +113,12 @@ internal fun headPocket(m: RollModel, plan: HeadPlan, home: Dp): HeadPocket? {
     val path = m.folder ?: return null
     val pocket = rollPocket(m, path, home)
     val scale = LocalDensity.current.fontScale
-    val cast = @Composable { wide: Int ->
-        val art = rememberPocketArt(pocket.recipe(wide, scale))
-        remember(art, pocket.sticker) { art?.let { PocketCast(it, pocket.sticker, wide.toFloat()) } }
-    }
-    val large = if (plan.flat) null else cast(plan.wide)
+    val art = rememberPocketArt(pocket.recipe(plan.wide, scale))
+    val cast = remember(art, pocket.sticker) { art?.let { PocketCast(it, pocket.sticker, plan.wide.toFloat()) } }
     // Read through a derived state: a tile landing elsewhere in the roll changes the map, not the pocket.
     val tiles by remember(m) { derivedStateOf { m.pile().take(PocketStyle.prints).map { m.tiles[it] } } }
     val pile = remember(tiles) { tiles.map { t -> t?.let { PilePrint.Photo(it, false) } ?: PilePrint.Blank } }
-    return HeadPocket(pocket, large, cast(plan.small), plan.wide, pile, scale)
+    return HeadPocket(pocket, cast, pile, scale)
 }
 
 /** How far this grid is scrolled up, in pixels, read off any tile laid: `plan` has the way from one row to the next. */
@@ -134,15 +126,15 @@ internal fun LazyGridState.gone(plan: HeadPlan): Float =
     layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index / plan.columns * plan.pitch - it.offset.y } ?: 0f
 
 /**
- * The head of an open roll (owner, 2026-12-23): its own pocket, open and empty over its photos, which goes up into the bar
- * with them and fills there with those gone under it, all of it moved by the finger alone (`gone` pixels up). Back and the
- * `keys` lie on its first line, the roll's name in their place once in the bar; the pocket itself opens the menu of `rows`.
- * `under`, what is being done to the roll, comes below its name, and `end` before the pocket.
+ * The head of an open roll (owner, 2026-12-24): its own pocket, standing empty over its photos, lies down as they go up and
+ * is then their title, its spine under the bar's line; all of it moved by the finger alone (`gone` pixels up). Back, the
+ * `keys` and `end` never leave that line, and the pocket itself opens the menu of `rows`. `under`, what is being done to
+ * the roll, comes beside Back.
  */
 @Composable
 internal fun RollHead(
     m: RollModel, plan: HeadPlan, pocket: HeadPocket?, grid: LazyGridState, back: () -> Unit,
-    keys: List<HeadAct> = emptyList(), rows: List<HeadAct> = emptyList(), picture: (Int) -> ImageBitmap? = { null },
+    keys: List<HeadAct> = emptyList(), rows: List<HeadAct> = emptyList(),
     under: (@Composable () -> Unit)? = null, menu: Boolean = false, end: @Composable () -> Unit = {},
 ) {
     val h = HeadStyle
@@ -153,26 +145,20 @@ internal fun RollHead(
     val density = LocalDensity.current
     val p by rememberUpdatedState(plan)
     val gone = { grid.gone(p) }
-    val share = { p.share(gone()) }
     var asked by remember { mutableStateOf(menu) }
     val at = remember { KeyAt() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
     val depth by pressDepth(down)
-    val drawn = remember(m) { HashMap<Int, Picture>() }
 
-    val up = {
-        p.risen(gone()).map { r -> r to picture(r.k)?.let { i -> drawn[r.k]?.takeIf { it.image === i } ?: Picture(i).also { drawn[r.k] = it } } }
-    }
-    val seat = { PocketPose(p.pose(gone()).foot + origin, p.pose(gone()).scale, p.pose(gone()).tilt) }
-    SideEffect { arrival?.heads { m.folder?.let { HeadSeat(it, seat(), p.wide.toFloat(), up) } } }
+    val seat = { p.pose(gone()).let { it.copy(foot = it.foot + origin) } }
+    SideEffect { arrival?.heads { m.folder?.let { HeadSeat(it, seat(), p.wide.toFloat()) } } }
     if (pocket != null) StandsInHead(m.folder) {
         val pose = seat()
-        val small = p.share(gone()) >= 1f
-        val wide = (if (small) p.small else p.wide).toFloat()
+        val wide = p.wide * pose.scale
         val tall = PocketStyle.foot * wide / PocketStyle.wide
-        PocketFace(pocket.pocket.recipe(wide.roundToInt(), pocket.fontScale), pocket.behind, pocket.pocket.sticker, 1f, pose.tilt) to
+        PocketFace(pocket.pocket.recipe(p.wide, pocket.fontScale), pocket.behind, pocket.pocket.sticker, 1f, pose.tilt) to
             Rect(Offset(pose.foot.x - wide / 2, pose.foot.y - wide), Size(wide, wide + tall))
     }
 
@@ -181,18 +167,21 @@ internal fun RollHead(
     Box(Modifier.fillMaxSize().onGloballyPositioned { if (home?.holds(m.folder) != true) origin = it.positionInRoot() }) {
         Spacer(
             Modifier.fillMaxSize().drawBehind {
-                // The photos go under the bar, never seen through it.
+                // The photos go under the bar, never seen through it, and melt into the ground as they reach it.
                 drawRect(DS.Colour.ground, size = Size(size.width, p.bar))
+                val fade = (gone() - if (p.flat) 0f else p.travel).coerceIn(0f, h.fade.toPx())
+                if (fade > 0f) drawRect(Brush.verticalGradient(listOf(DS.Colour.ground, DS.Colour.ground.copy(alpha = 0f)), p.bar, p.bar + fade), Offset(0f, p.bar), Size(size.width, fade))
                 val shows = arrival?.pocketShown() ?: 1f
-                if (pocket == null || shows <= 0f || shop?.holds(m.folder.orEmpty()) == true || home?.holds(m.folder) == true) return@drawBehind
+                val cast = pocket?.cast
+                if (cast == null || shows <= 0f || shop?.holds(m.folder.orEmpty()) == true || home?.holds(m.folder) == true) return@drawBehind
                 val pose = p.pose(gone()).let { it.copy(scale = it.scale * lerp(1f, DS.HomeStyle.pressed, depth)) }
-                if (shows < 1f) veiled(shows) { stood(pocket, pose, up()) } else stood(pocket, pose, up())
+                if (shows < 1f) veiled(shows) { stood(cast, pose, pocket.behind) } else stood(cast, pose, pocket.behind)
             },
         )
-        val barred by remember { derivedStateOf { share() >= 1f } }
+        val barred by remember { derivedStateOf { p.share(gone()) >= 1f } }
         // Under the bar the photos are out of reach.
         if (barred) Spacer(Modifier.fillMaxWidth().height(with(density) { plan.bar.toDp() }).then(drags).pointerInput(Unit) {})
-        if (pocket != null && rows.isNotEmpty()) {
+        if (pocket != null) {
             val said = pocket.pocket.name
             Spacer(
                 Modifier
@@ -203,38 +192,33 @@ internal fun RollHead(
                     }
                     .onGloballyPositioned { at.rect = it.boundsInWindow() }
                     .then(drags)
-                    .clickable(touch, null, onClickLabel = stringResource(R.string.roll_options), role = Role.Button) {
-                        haptics.tick()
-                        asked = true
-                    }
+                    .then(
+                        if (rows.isEmpty()) Modifier else Modifier.clickable(touch, null, onClickLabel = stringResource(R.string.roll_options), role = Role.Button) {
+                            haptics.tick()
+                            asked = true
+                        },
+                    )
                     .semantics { contentDescription = said },
             )
         }
-        val aside = with(density) { plan.small.toDp() } + h.smallEnd + h.smallAir
-        val wideEnough = plan.flat && with(density) { plan.window.width.toDp() } >= WindowClass.medium
+        // On its side the spine takes the line's end, before the keys.
+        val aside = if (plan.side) with(density) { (plan.wide * plan.pose(0f).scale).toDp() } + h.keysRoom else DS.GridStyle.barEdge
         Row(
-            Modifier.fillMaxWidth().padding(top = with(density) { plan.top.toDp() }).height(if (under == null) h.line else h.bar).padding(start = DS.GridStyle.barEdge, end = aside),
+            Modifier.fillMaxWidth().padding(top = with(density) { plan.top.toDp() }).height(h.line).padding(start = DS.GridStyle.barEdge, end = aside),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackKey(back)
-            Column(
-                Modifier.weight(1f).padding(horizontal = DS.StepHeadStyle.titleGap).graphicsLayer {
-                    val n = if (p.flat) 1f else ((share() - h.nameFrom) / (1f - h.nameFrom)).coerceIn(0f, 1f)
-                    alpha = n
-                    translationY = (1f - n) * h.nameRise.toPx()
-                },
-            ) {
-                Label(m.folder?.let { File(it).name }.orEmpty(), role = TextRole.TITLE)
-                Under(under)
-            }
-            end()
-            if (wideEnough) Keys(m, keys, arrival) { 1f }
+            Box(Modifier.weight(1f).padding(horizontal = DS.StepHeadStyle.titleGap)) { Under(under) }
+            if (!plan.side) end()
         }
-        val reach by remember { derivedStateOf { !p.flat && share() < h.keysGone } }
-        if (reach && keys.isNotEmpty()) Box(
-            Modifier.align(Alignment.TopEnd).padding(top = with(density) { plan.top.toDp() }, end = DS.GridStyle.barEdge).height(h.line),
-            contentAlignment = Alignment.Center,
-        ) { Keys(m, keys, arrival) { 1f - eased(share(), h.keysFrom, h.keysGone) } }
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(top = with(density) { plan.top.toDp() }, end = DS.GridStyle.barEdge).height(h.line)
+                .graphicsLayer { alpha = arrival?.keysShown() ?: 1f },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (key in keys) GlyphKey(key.glyph, key.label, enabled = m.live && key.why == null, disc = true, clicked = key.act)
+            if (plan.side) end()
+        }
         // It grows from the pocket, wherever that stands.
         Popover(asked, stringResource(R.string.roll_options), { asked = false }, anchor = { at.rect }) {
             RollRows(m, m.folder, { asked = false }) { more ->
@@ -248,49 +232,34 @@ internal fun RollHead(
     }
 }
 
-/** The pocket standing at `pose`, the photos `up` in it; from its small drawing once it is no larger. */
-private fun DrawScope.stood(pocket: HeadPocket, pose: PocketPose, up: List<Up>) {
-    val across = pose.scale * pocket.wide
-    val small = pocket.small?.takeIf { pocket.large == null || across <= it.wide * SMALL }
-    val cast = small ?: pocket.large ?: return
-    val at = pose.copy(scale = across / cast.wide)
-    cast.run {
-        val stand = stand(at.tilt, 1f)
-        standing(at) {
-            stand.run { behind(windowed(pocket.behind)) }
-            raised(cast, stand, up)
-            stand.run { front() }
+/** The pocket `cast` at `pose` with no print in it, `behind` those a windowed one shows. */
+private fun DrawScope.stood(cast: PocketCast, pose: PocketPose, behind: List<PilePrint>) = cast.run {
+    val stand = stand(pose.tilt, 1f)
+    standing(pose) {
+        stand.run {
+            behind(windowed(behind))
+            front()
         }
     }
 }
 
-/** The photos `up` in `cast`'s pocket, back to front, each as far out of it as it has come, in a fan of `n`. */
-internal fun DrawScope.raised(cast: PocketCast, stand: Stand, up: List<Up>, n: Int = PocketStyle.prints) {
+/** The prints `up` in `cast`'s pocket, back to front, each as far out of it as it has come, in a fan of `n`. */
+internal fun DrawScope.raised(cast: PocketCast, stand: Stand, up: List<Risen>, n: Int = PocketStyle.prints) {
     val h = HeadStyle
     val shape = cast.art.look.shape
     // It starts no lower than the front hides; behind a short or a clear one it also fades in.
     val low = minOf(h.sunk, shape.front - h.clears - shape.sunk)
     cast.run {
-        for ((r, picture) in up) {
+        for (r in up) {
             if (r.share <= 0f) continue
             val come = if (low < h.sunk) (r.share / h.shows).coerceAtMost(1f) else 1f
-            val lay = { print(picture, stand, r.slot, n, lerp(h.fanFrom, 1f, r.share), down = low * (1f - r.share)) }
+            val lay = { print(r.picture, stand, r.slot, n, lerp(h.fanFrom, 1f, r.share), down = low * (1f - r.share)) }
             if (come < 1f) veiled(come) { lay() } else lay()
         }
     }
 }
 
-/** The pocket's small drawing is taken from this much over its own size on. */
-private const val SMALL = 1.02f
-
-/** The head's keys, as much as `shown`; none answers while they go. */
-@Composable
-private fun Keys(m: RollModel, keys: List<HeadAct>, arrival: Arrival?, shown: () -> Float) =
-    Row(Modifier.graphicsLayer { alpha = shown() * (arrival?.keysShown() ?: 1f) }) {
-        for (key in keys) GlyphKey(key.glyph, key.label, enabled = m.live && key.why == null, disc = true, clicked = key.act)
-    }
-
-/** What is being done to the roll, under its name, which moves up for it. */
+/** What is being done to the roll, beside Back. */
 @Composable
 private fun Under(under: (@Composable () -> Unit)?) {
     val shown by animateChrome(if (under != null) 1f else 0f)

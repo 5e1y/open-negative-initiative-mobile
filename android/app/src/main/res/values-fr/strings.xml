@@ -70,6 +70,7 @@
     <string name="access_lost_title">ONI n’a plus accès à vos scans</string>
     <string name="colour_negative">Négatif couleur</string>
     <string name="bw_negative">Négatif N&amp;B</string>
+    <string name="film_change">Changer</string>
     <string name="stock">Pellicule</string>
     <string name="next">Suivant</string>
     <string name="back">Retour</string>
@@ -116,6 +117,7 @@
     <string name="whisper_full">Touchez deux fois pour 100\u202F%</string>
     <string name="whisper_marks">«\u202F!\u202F» illisible · «\u202F◎\u202F» couleurs estimées</string>
     <string name="roll_open">Reprendre</string>
+    <string name="roll_stand">Relever</string>
     <string name="roll_at">Photo %1$d sur %2$d</string>
     <string name="roll_ready">%1$d sur %2$d prêtes</string>
     <plurals name="roll_prepare_count">
@@ -421,7 +423,6 @@
     <string name="flat_elsewhere">Ce fichier n’est pas dans le stockage du téléphone. Choisissez-en un dans ses dossiers.</string>
     <string name="stock_search">Rechercher une pellicule</string>
     <string name="stock_none_found">Aucune pellicule ne correspond.</string>
-    <string name="stock_all">Toutes</string>
     <string name="flat_key">Flat-field</string>
     <string name="a11y_pocket_film">%1$s, pellicule %2$s</string>
     <string name="stock_recent">Récentes</string>

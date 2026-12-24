@@ -31,8 +31,7 @@ import kotlin.math.sqrt
 internal data class PocketPose(val foot: Offset, val scale: Float, val tilt: Tilt) {
     /** `k` of the way to `to`, a spring's swing past it included; its turn alone never swings far. */
     fun toward(to: PocketPose, k: Float): PocketPose {
-        val turn = min(k, 1.12f)
-        return PocketPose(foot + (to.foot - foot) * k, lerp(scale, to.scale, k), Tilt(lerp(tilt.rise, to.tilt.rise, turn), lerp(tilt.turn, to.tilt.turn, turn)))
+        return PocketPose(foot + (to.foot - foot) * k, lerp(scale, to.scale, k), tilt.toward(to.tilt, min(k, 1.12f)))
     }
 }
 
@@ -106,6 +105,14 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         val at = front.point(shape.stickerAt.x, shape.stickerAt.y)
         val down = front.point(shape.stickerAt.x, shape.stickerAt.y + 1f) - at
         return StickerAt(out(at, pose), down.getDistance() * shape.stickerTall * pose.scale, PocketStyle.stickerLean)
+    }
+
+    /** The sticker's middle, height and lean in the spine of a pocket lying down, in the window. */
+    fun slid(pose: PocketPose): StickerAt {
+        val spine = spined(l, pose.tilt)
+        val at = spine.point(PocketStyle.across - SpineStyle.canEnd, SpineStyle.deep / 2)
+        val along = spine.point(PocketStyle.across - SpineStyle.canEnd + 1f, SpineStyle.deep / 2) - at
+        return StickerAt(out(at, pose), along.getDistance() * SpineStyle.canTall * pose.scale, 90f)
     }
 
     /** The slot of a fan of `n` a print stands in, `k` from the front, waiting ones lower behind; `climbed` of its way out, or `down` units lower in it. */

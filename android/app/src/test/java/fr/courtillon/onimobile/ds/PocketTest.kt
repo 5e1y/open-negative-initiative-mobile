@@ -98,9 +98,9 @@ class PocketTest {
 
     @Test
     fun aPocketIsWholeNearTheMiddleAndShutAtTheEdges() {
-        fun open(at: Float) = pocketOpen(at, PocketStyle.near, PocketStyle.plateau, PocketStyle.fall)
-        assertEquals(1f, open(PocketStyle.near), 0f)
-        assertEquals(1f, open(PocketStyle.near + PocketStyle.plateau), 1e-4f)
+        fun open(at: Float) = pocketOpen(at, PocketStyle.nearAcross, PocketStyle.plateauAcross, PocketStyle.fallAcross)
+        assertEquals(1f, open(PocketStyle.nearAcross), 0f)
+        assertEquals(1f, open(PocketStyle.nearAcross + PocketStyle.plateauAcross), 1e-4f)
         assertEquals(0f, open(1f), 1e-4f)
         assertTrue(open(0.75f) in 0.05f..0.95f)
     }

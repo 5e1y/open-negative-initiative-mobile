@@ -21,12 +21,17 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
+/** A sheet's head: its `title` under the search. */
+@Composable
+internal fun RowScope.SeekHead(title: String, help: String, seeking: Boolean, query: String, seek: () -> Unit, done: () -> Unit, edited: (String) -> Unit) =
+    SeekHead(help, seeking, query, seek, done, edited) { Label(title, Modifier.weight(1f), role = TextRole.TITLE, wrap = true) }
+
 /**
- * A sheet's head with a search in it: `title` and a magnifier, which gives their place to the field and its keyboard
+ * A head with a search in it: `lead` and a magnifier, which give their place to the field and its keyboard
  * while `seeking`, so a search takes no room until it is asked. `done` is the keyboard's own key.
  */
 @Composable
-internal fun RowScope.SeekHead(title: String, help: String, seeking: Boolean, query: String, seek: () -> Unit, done: () -> Unit, edited: (String) -> Unit) {
+internal fun RowScope.SeekHead(help: String, seeking: Boolean, query: String, seek: () -> Unit, done: () -> Unit, edited: (String) -> Unit, lead: @Composable RowScope.() -> Unit) {
     val s = SeekStyle
     val share = animateChrome(if (seeking) 1f else 0f)
     val titled by remember(share) { derivedStateOf { share.value < 1f } }
@@ -40,7 +45,7 @@ internal fun RowScope.SeekHead(title: String, help: String, seeking: Boolean, qu
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label(title, Modifier.weight(1f), role = TextRole.TITLE, wrap = true)
+            lead()
             GlyphKey(Icons.search, help, clicked = seek)
         }
         if (field || seeking) {

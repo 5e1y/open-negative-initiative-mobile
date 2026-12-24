@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +67,8 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.PilePrint
 import fr.courtillon.onimobile.ds.PocketStudioStyle
+import fr.courtillon.onimobile.ds.SeekHead
+import fr.courtillon.onimobile.ds.Tabs
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
@@ -85,6 +91,8 @@ import fr.courtillon.onimobile.roll.PrepEnd
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.Trouble
+import fr.courtillon.onimobile.roll.kindName
+import fr.courtillon.onimobile.roll.shelves
 import fr.courtillon.onimobile.roll.shortName
 import java.io.File
 import kotlin.math.abs
@@ -165,7 +173,7 @@ internal fun PrepareSide(m: RollModel, look: WindowLook? = null, detailed: Boole
 @Composable
 fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        FilmPage(m, maxWidth > maxHeight, rememberFilmScene(m), stocksOpen)
+        FilmPage(m, maxWidth > maxHeight, rememberFilmScene(m, stocksOpen), stocksOpen)
     }
 }
 
@@ -174,7 +182,7 @@ fun FilmStep(m: RollModel, stocksOpen: Boolean = false) {
  * risen from under the screen with its photos falling in when the roll was just picked in the system's folders.
  */
 @Composable
-private fun rememberFilmScene(m: RollModel): FilmScene {
+private fun rememberFilmScene(m: RollModel, drawn: Boolean = false): FilmScene {
     val still = reducedMotion() || LocalInspectionMode.current
     val path = m.folder
     val facts = pileFacts(m, path)
@@ -188,6 +196,7 @@ private fun rememberFilmScene(m: RollModel): FilmScene {
             filmCan(m, m.stock, m.film).takeIf { still || facts?.stock != null },
             Landing(m.pile().size).takeIf { from == From.KEY },
             perch.takeIf { from == From.HERO || from == From.CARD },
+            drawn,
         )
     }
 }
@@ -196,16 +205,7 @@ private fun rememberFilmScene(m: RollModel): FilmScene {
 private fun filmCan(m: RollModel, key: String?, film: Film): FilmCan? =
     m.stocksOf(film).firstNotNullOfOrNull { b -> b.stocks.firstOrNull { it.key == key }?.let { FilmCan(it.key, film, shortName(b.name, it.name), it.name) } }
 
-/** The canisters the step offers: the ones used last on the roll's type, its engine's own, then the other type's. */
-private fun offered(m: RollModel): List<FilmCan> {
-    val other = if (m.film == Film.COLOUR) Film.MONOCHROME else Film.COLOUR
-    val chosen = filmCan(m, m.stock, m.film)
-    val all = listOf(m.film, other).flatMap { f -> (m.recentStocks(f) + m.defaultOf(f)).mapNotNull { filmCan(m, it, f) } }
-    val row = (all + listOfNotNull(chosen)).distinct().take(FilmStepStyle.cans)
-    return if (chosen == null || chosen in row) row else (listOf(chosen) + row).take(FilmStepStyle.cans)
-}
-
-/** The step on the open roll: its pocket, the canisters it is offered, every stock, the flat-field and its one key. */
+/** The step on the open roll: its pocket, every film in its maker's drawer, the flat-field and its keys. */
 @Composable
 private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: Boolean = false, flatOpen: Boolean = false, leap: () -> Float = { 0f }, frame: () -> Rect = { Rect.Zero }) {
     val still = reducedMotion() || LocalInspectionMode.current
@@ -214,13 +214,27 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
     val path = m.folder
     if (path != null && (m.step == Step.FILM || m.step == Step.WINDOW || last[0] == null)) last[0] = filmRoll(m, path)
     val roll = last[0] ?: return
-    var row by remember(m.prep) { mutableStateOf(offered(m)) }
-    val few = remember(row, m.film) { m.stocksOf(m.film).mapNotNull { b -> b.stocks.firstOrNull()?.let { filmCan(m, it.key, m.film) } }.filter { it !in row }.take(4) }
-    var stocks by rememberSaveable { mutableStateOf(stocksOpen) }
-    var shelf by rememberSaveable { mutableStateOf(m.film) }
+    // The films' drawers: open, the type and the words they are read by; one picked in them is on its way to the pocket.
+    var drawn by rememberSaveable { mutableStateOf(stocksOpen) }
+    val before = remember(drawn) { roll.chosen }
+    var film by rememberSaveable { mutableStateOf(m.film) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var seeking by rememberSaveable { mutableStateOf(false) }
+    val quiet = {
+        query = ""
+        seeking = false
+    }
     val open = {
-        shelf = m.film
-        stocks = true
+        film = m.film
+        quiet()
+        drawn = true
+    }
+    val shut = { drawn = false }
+    val pick = { can: FilmCan -> if (can == roll.chosen) shut() else m.chooseStock(can.key, can.film) }
+    val drawers = remember(film, query, drawn) {
+        val brands = m.stocksOf(film)
+        val whose = brands.flatMap { b -> b.stocks.map { it.key to b.name } }.toMap()
+        shelves(brands, m.recentStocks(film), query).map { d -> FilmDrawer(d.brand, d.stocks.map { FilmCan(it.key, film, shortName(d.brand ?: whose[it.key].orEmpty(), it.name), it.name) }) }
     }
     // A key pressed while the photos still fall waits for the last of them.
     var pressed by remember { mutableStateOf(false) }
@@ -236,9 +250,25 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
         pressed = false
     }
     val flat = rememberFlatPick(m, flatOpen)
+    val focus = LocalFocusManager.current
     FilmBody(
-        roll, scene, row, few, wide, still, m::leaveFilm,
-        pick = { m.chooseStock(it.key, it.film) }, all = open, leap = leap, frame = frame,
+        roll, scene, drawn, roll.chosen != before, wide, still,
+        back = { if (seeking) quiet() else if (drawn) shut() else m.leaveFilm() },
+        open = open, shut = shut,
+        worn = { if (roll.chosen != before) shut() },
+        leap = leap, frame = frame,
+        drawers = { came -> FilmDrawers(drawers, film, roll.chosen, query.isNotBlank(), came, { key, at -> scene.cans[key] = at }, pick = pick) },
+        seek = {
+            SeekHead(
+                stringResource(R.string.stock_search), seeking, query, seek = { seeking = true },
+                // One film left is the one meant: the keyboard's key takes it.
+                done = { drawers.flatMap { it.films }.singleOrNull()?.let { pick(it) } ?: focus.clearFocus() },
+                edited = { query = it },
+            ) {
+                val films = listOf(Film.COLOUR, Film.MONOCHROME)
+                Tabs(films.map { stringResource(kindName(it)) }, films.indexOf(film), Modifier.weight(1f)) { film = films[it] }
+            }
+        },
         end = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ReadOnlyChip(m.readOnly, bare = true)
@@ -251,16 +281,16 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
                 if (m.flatUnread) Reason(stringResource(R.string.flat_unread))
             }
         },
-        foot = { StepFoot(wide = wide) { FilmCommit(m) { if (m.stock == null) open() else pressed = true } } },
+        foot = {
+            StepFoot(wide = wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                    if (m.stock != null) Button(stringResource(R.string.film_change), help = stringResource(R.string.choose_stock), clicked = open)
+                    Box(Modifier.weight(1f)) { FilmCommit(m) { if (m.stock == null) open() else pressed = true } }
+                }
+            }
+        },
     )
-    StockSheet(
-        stocks, shelf, m.stocksOf(shelf), m.stock, { stocks = false }, m::recentStocks,
-        films = listOf(Film.COLOUR, Film.MONOCHROME), chooseFilm = { shelf = it },
-    ) { key ->
-        val can = filmCan(m, key, shelf) ?: return@StockSheet
-        if (can !in row) row = (listOf(can) + row).take(FilmStepStyle.cans)
-        m.chooseStock(key, shelf)
-    }
+    if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(drawn) { if (seeking) quiet() else shut() }
 }
 
 /** Roll `path` as the step draws it: its negatives as their files' previews are read, else as Home last kept them. */

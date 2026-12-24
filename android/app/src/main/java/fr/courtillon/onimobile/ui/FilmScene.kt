@@ -10,9 +10,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.ds.Curve
 import fr.courtillon.onimobile.ds.FilmStepStyle
+import fr.courtillon.onimobile.ds.PocketShape
+import fr.courtillon.onimobile.ds.SpineStyle
+import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.easeTo
+import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.motionShare
 import fr.courtillon.onimobile.ds.sprung
 import kotlin.math.PI
@@ -28,9 +34,13 @@ import uniffi.oni_mobile_ffi.Film
 /** Where Home last laid each unprepared roll's pocket, in the root, and the roll whose pocket Prepare's first step has `taken`. */
 @Stable
 internal class Perches {
-    val at = HashMap<String, Rect>()
+    val at = HashMap<String, Perch>()
     var taken by mutableStateOf<String?>(null)
 }
+
+/** A pocket's `place` in the root as Home holds it, and how it is turned there. */
+@Immutable
+internal class Perch(val place: Rect, val tilt: Tilt)
 
 internal val LocalPerches = staticCompositionLocalOf { Perches() }
 
@@ -115,7 +125,7 @@ internal class Landing(private val n: Int) {
  * whose canister flies to it before its colours spread over the paper. `landing` is how a roll just chosen comes in.
  */
 @Stable
-internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch: Rect? = null) {
+internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch: Perch? = null, drawn: Boolean = false) {
     var worn by mutableStateOf(worn)
         private set
     var coming by mutableStateOf<FilmCan?>(null)
@@ -129,14 +139,35 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
     val spreads = motionShare(0f)
     /** How far the pocket has come from `perch`, its place on Home. */
     val comes = motionShare(if (perch == null) 1f else 0f)
-    /** The pocket's place in the root, each canister's of the row, and what the pocket is as it stands. */
+    /** The pocket's place in the root, each canister's in its drawer, and what the pocket is as it stands. */
     var place by mutableStateOf(Rect.Zero)
     var window = 0f
+    var wide by mutableStateOf(0.dp)
     val cans = HashMap<String, Rect>()
     var face: (() -> PocketFace)? = null
     /** How many units its top print climbs to be clear of it. */
     var climb: () -> Float = { 0f }
     private var first = true
+
+    /** How far the pocket lies down over the films' drawers, 0 standing. */
+    val lies = motionShare(if (drawn) 1f else 0f)
+    /** Where in the root the foot of the pocket lies then: the top of its spine. */
+    var bar by mutableFloatStateOf(0f)
+    /** Where the canister in the air left from. */
+    var from: Rect? = null
+        private set
+
+    /** Where in the root its foot stands, `unit` pixels to one of its own. */
+    fun foot(unit: Float, shape: PocketShape): Float = place.top + (shape.room + shape.front) * unit
+
+    /** How the pocket is turned, `unit` pixels to one of its own. */
+    fun tilt(density: Density, unit: Float): Tilt {
+        val s = FilmStepStyle
+        val lying = Tilt(SpineStyle.lies, 0f, with(density) { s.eye.toPx() } / unit, SpineStyle.deep)
+        val stood = perch?.takeIf { comes.value != 1f }?.let { it.tilt.toward(Tilt(), comes.value.coerceIn(0f, 1f)) } ?: Tilt()
+        val k = eased(lies.value, 0f, s.lies)
+        return if (k == 0f) stood else stood.toward(lying, k)
+    }
 
     /** Whatever is on its way there at once. */
     fun settle() {
@@ -152,7 +183,7 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
         first = false
     }
 
-    /** `can` put on, its canister flying from the row; the film offered first waits for the pocket to be in place. */
+    /** `can` put on, its canister flying from its drawer, or from under the screen; the film offered first waits for the pocket to be in place. */
     suspend fun wear(can: FilmCan?, still: Boolean, felt: () -> Unit) {
         settle()
         val offered = first
@@ -164,13 +195,14 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
             ?: delay((FilmStepStyle.offered * 1000).toLong())
         // Dressed at once meanwhile, as the key was pressed: nothing is left to fly.
         if (can == worn) return
+        from = cans[can.key]
         flies.snapTo(0f)
         spreads.snapTo(0f)
         coming = can
         flies.easeTo(1f, FilmStepStyle.fliesMs, reduced = false)
         if (!offered) felt()
         snapshotFlow { made }.first { it }
-        spreads.easeTo(1f, FilmStepStyle.spreadsMs, reduced = false, Curve.DECELERATE)
+        spreads.easeTo(1f, if (lies.value > 0.5f) FilmStepStyle.dyesMs else FilmStepStyle.spreadsMs, reduced = false, Curve.DECELERATE)
         settle()
     }
 

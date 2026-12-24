@@ -2,16 +2,21 @@ package fr.courtillon.onimobile.ds
 
 import androidx.compose.ui.unit.dp
 
-/** Prepare's first step: the roll's pocket over a row of canisters and one key. Times are in seconds. */
+/** Prepare's first step: the roll's pocket standing over its film's name and two keys, or lying over the films' drawers. Times are in seconds. */
 object FilmStepStyle {
-    /** The canisters under the pocket: how many, the square each is drawn on, and the four small ones that lead to all. */
-    const val cans = 3
-    val can = 64.dp
-    val few = 32.dp
-    /** The row's ends from the screen's sides. */
-    val side = DS.Space.sm
-    /** How many lines a canister's name may take. */
-    const val lines = 2
+    /** The film's name under the pocket. */
+    val nameAir = DS.Space.sm
+    val nameRoom = 40.dp
+    /** The pocket lies down over the drawers and stands up again on this spring, its fan shut by `shuts` of the way, lying whole by `lies`. */
+    const val lieSwings = 1.45f
+    const val lieDamping = 0.92f
+    const val shuts = 0.55f
+    const val lies = 0.8f
+    /** How far over the spine the eye stands once it lies, and its air under the head. */
+    val eye = 24.dp
+    val spineAir = DS.Space.xs
+    /** The drawers come once the pocket is on its way. */
+    const val drawersMs = 140L
     /** The flat-field's thumbnail, a frame's shape. */
     val flatWide = 36.dp
     val flatTall = 24.dp
@@ -46,6 +51,8 @@ object FilmStepStyle {
     /** A canister picked flies to the pocket, swelling as it goes, then its colours spread over the paper from it. */
     const val fliesMs = 480
     const val spreadsMs = 620
+    /** Over the spine of one lying down. */
+    const val dyesMs = 240
     const val swells = 0.16f
     val arc = 26.dp
     /** They start this share of the canister wide, and end this many of the pocket's diagonals. */
