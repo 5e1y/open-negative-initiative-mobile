@@ -53,10 +53,10 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 
 ## The colour settings that lead the row
 
-- **Conversion**, beside the film base, on a roll as on a single photo (owner's call, 2026-12-23, `Core::set_whites`): Deux camps, Trois
-  regards, Grand jury, three readings of the photo itself, or Extrémités, each colour on its own extremes. A roll's photos share the
-  choice, each answering at once. The engine lists what it offers (`Photo.conversions`): Pellicule, the film's own proportions, only
-  to a photo already standing on it, and to black and white.
+- **Conversion**, beside the film base, on a roll as on a single photo (owner's call, 2026-12-23, `Core::set_whites`): Redressé, where a
+  new photo rests (owner's call, 2026-12-24), Deux camps, Trois regards, Grand jury, four readings of the photo itself, or Extrémités,
+  each colour on its own extremes. A roll's photos share the choice, each answering at once. The engine lists what it offers
+  (`Photo.conversions`): Pellicule, the film's own proportions, only to a photo already standing on it, and to black and white.
 - **The conversions are swatches, the open photo in each** (owner's ask, 2026-12-23: simpler than the wheel, which cut their names): a row in
   the open control's place, like the digital films' (`ui/SwatchRow.kt`), the check at its end. Each shows the photo as that conversion
   would lay it (`Core::whites_picture`), its edits included, over its whole name. All stand in view side by side, scrolling only where

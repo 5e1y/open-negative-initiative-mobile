@@ -233,4 +233,5 @@ fun conversionName(w: Whites): Int = when (w) {
     Whites.CAMPS -> R.string.conversion_camps
     Whites.REGARDS -> R.string.conversion_regards
     Whites.JURY -> R.string.conversion_jury
+    Whites.STRAIGHTENED -> R.string.conversion_straightened
 }

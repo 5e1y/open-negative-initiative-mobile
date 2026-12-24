@@ -102,7 +102,7 @@ class SingleImageShotsTest {
     }
 }
 
-internal val READ = listOf(Whites.CAMPS, Whites.REGARDS, Whites.JURY, Whites.EXTREMES)
+internal val READ = listOf(Whites.STRAIGHTENED, Whites.CAMPS, Whites.REGARDS, Whites.JURY, Whites.EXTREMES)
 
 /** The photo a colour negative, its whites read, `linked` to its roll as told. */
 internal fun Photo.negative(linked: Boolean?) = copy(whites = Whites.CAMPS, conversions = READ, linked = linked)
