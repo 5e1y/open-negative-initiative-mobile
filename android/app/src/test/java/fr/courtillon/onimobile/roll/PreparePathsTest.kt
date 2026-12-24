@@ -142,4 +142,37 @@ class PreparePathsTest {
         assertEquals(Step.EDITOR, prepareLeft(Film.MONOCHROME, back = true).first.step)
         assertEquals(Step.WINDOW, prepareLeft(Film.MONOCHROME, back = false).first.step)
     }
+
+    @Test
+    fun aPrepareRefusedOpensThePhotoItGoesBackTo() = alone {
+        for (film in listOf(Film.COLOUR, Film.MONOCHROME)) {
+            val core = PathCore(refuses = true)
+            val (m, clock) = on(core)
+            m.startPrepare()
+            clock.until { m.step == Step.FILM }
+            if (film != Film.COLOUR) m.chooseStock("kodak-portra400", film)
+            m.filmNext()
+            if (film != Film.COLOUR) {
+                clock.until { m.step == Step.WINDOW }
+                m.prepare()
+                clock.until { m.prepEnd != null }
+                m.backToFilm()
+            } else clock.until { m.notice?.kind == NoticeKind.PREP_FAILED }
+            val open = m.photo!!.index
+            m.leaveFilm()
+            assertEquals(Step.EDITOR, m.step)
+            clock.until { "open $open" in core.asked }
+        }
+    }
+
+    @Test
+    fun aPhotoLeftForItsFilmAloneIsNotOpenedAgain() = alone {
+        val core = PathCore()
+        val (m, clock) = on(core)
+        m.startPrepare()
+        clock.until { m.step == Step.FILM }
+        m.leaveFilm()
+        clock.settle()
+        assertTrue(core.asked.none { it.startsWith("open") })
+    }
 }

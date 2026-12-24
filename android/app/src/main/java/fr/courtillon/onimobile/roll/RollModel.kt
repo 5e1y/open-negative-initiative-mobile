@@ -606,6 +606,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var flatUnread by mutableStateOf(false)
     /** Whether the engine was given this visit's flat-field, which a Back to the photo then gives back. */
     private var flatSent = false
+    /** Whether a Prepare ran in this visit: the engine closed the photo for it, which a Back to the photo then opens again. */
+    private var photoClosed = false
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** A photo's index and its glimpse: what Prepare kept of it small, in the frame's own geometry, shown until it is read. */
@@ -2168,6 +2170,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         filmFrom = openedFrom.takeIf { anew }
         flatUnread = false
         flatSent = false
+        photoClosed = false
         if (anew) photo = null
         // The window step's photo is read now, to be found in place there; a colour roll has no such step, and none is read.
         shown = firstPhoto()
@@ -2282,6 +2285,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Preparing's screen begun: nothing read yet, or the previews already there for a roll whose photos are not measured. */
     private fun started(measures: Boolean) {
         this.measures = measures
+        photoClosed = true
         filmFrom = null
         finale = null
         measured.clear()
@@ -2647,6 +2651,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (flatSent) launchBusy { call { it.setFlat(flatFile) } }
         flatGiven = false
         toEditor()
+        if (photoClosed) photo?.index?.toInt()?.let { open(it) }
     }
 
     /** The shown frame read again for the film and flat-field now chosen, the last one held until it lands. */
