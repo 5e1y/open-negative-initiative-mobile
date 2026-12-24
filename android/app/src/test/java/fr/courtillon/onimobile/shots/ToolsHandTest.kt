@@ -107,3 +107,14 @@ class ToolsHandTest : ToolsHand(phone("fr")) {
         assertTrue("${core.asked}", core.asked.none { it.endsWith("@3") })
     }
 }
+
+/** The narrowest phone, its type at twice its size: the bar's keys stand clear of one another, Back whole. */
+class NarrowBarTest : ToolsHand(phone("fr").copy(screenWidth = 840, screenHeight = 1493, fontScale = 2f)) {
+    @Test
+    fun theBarsKeysStandClear() = touched {
+        // The capsule's own three keep their targets closer than they are wide.
+        val (back, undo, more, export) = listOf("Retour", "Annuler", "Plus d", "Exporter").map { checkNotNull(named(it)) { it } }
+        assertTrue("$back, $undo", back.right <= undo.left)
+        assertTrue("$more, $export", more.right <= export.left && export.right <= 840f)
+    }
+}
