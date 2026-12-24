@@ -2939,6 +2939,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The roll read again as prepared, then its finale: the grid's tiles are drawn anew, each turned as it lands. */
     private suspend fun finish(path: String, seconds: Int, partial: Boolean) {
+        // The roll stands on another base: where the last was picked says nothing of it.
+        rollPlaces.remove(path)
+        basePlaces.keys.removeAll { File(it).parent == path }
         call(OTHER) { it.openRoll(path) }?.let {
             // A roll opened holds no flat-field: what the window step reads next is read once it is given again.
             flatGiven = false
@@ -2981,7 +2984,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             toEditor()
             grid = true
             this.tapped = tapped
-            viewModelScope.launch { shown(first, anew = true, under = true) }
+            viewModelScope.launch {
+                shown(first, anew = true, under = true)
+                // Laid by the Prepare itself, the black is told as a hand's is: its tool shows where it was read.
+                if (grid && photo?.baseShown != null && photo?.awaitingBase == false) rollBased()
+            }
             return
         }
         val t = ticket
@@ -4031,9 +4038,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun skipBase() = edited { it.skipBase() }
 
-    /** The base's point laid on the open photo: where its base was picked, else its roll's, whose one black it wears, else at its centre. */
+    /**
+     * The base's point laid on the open photo: where its base was picked, else its roll's, whose one black it wears, else where
+     * the engine found its bare film, else at its centre.
+     */
     fun placePoint() {
-        val on = openFile?.let(basePlaces::get) ?: rollPlaces[folder].takeIf { !loose } ?: Offset(0.5f, 0.5f)
+        val found = photo?.baseShown?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
+        val on = openFile?.let(basePlaces::get) ?: rollPlaces[folder].takeIf { !loose } ?: found ?: Offset(0.5f, 0.5f)
         basePoint = photo?.pose()?.laid(on) ?: on
     }
 
@@ -4098,9 +4109,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             if (!laid || photo?.awaitingBase != false) return@launch
             val res = getApplication<Application>().resources
             if (loose) did(res.getString(R.string.notice_base_set), kind = NoticeKind.BASE_SET)
-            else did(res.getString(R.string.notice_roll_base_set), kind = NoticeKind.ROLL_BASE_SET)
+            else rollBased()
         }
     }
+
+    /** The roll's one black said laid. */
+    private fun rollBased() = did(getApplication<Application>().resources.getString(R.string.notice_roll_base_set), kind = NoticeKind.ROLL_BASE_SET)
 
     /** Before held over the photo whole, or let go at once; either ends a split. */
     fun compare(on: Boolean) {
