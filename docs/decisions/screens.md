@@ -12,7 +12,7 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
 - **Left to the desktop**: curves, the hue wheel, the saturation curve, More Colour
-  Settings, Details, De-dust, projects and contact sheets.
+  Settings, Details, projects and contact sheets.
 
 ## A wait
 

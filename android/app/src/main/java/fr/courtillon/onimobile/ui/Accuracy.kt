@@ -35,7 +35,7 @@ import fr.courtillon.onimobile.roll.RollModel
  */
 @Composable
 internal fun BoxScope.Accuracy(m: RollModel, opened: Boolean) {
-    val shown = opened && m.accuracyOffered && !m.picking && m.basePoint == null && !m.windowShown
+    val shown = opened && m.accuracyOffered && !m.picking && m.basePoint == null && !m.windowShown && !m.dusting.up
     val rise = with(LocalDensity.current) { AccuracyStyle.lift.roundToPx() }
     Rise(shown, Modifier.align(Alignment.BottomCenter), from = rise) { Card(m) }
 }

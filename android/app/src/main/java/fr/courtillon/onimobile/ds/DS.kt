@@ -1036,6 +1036,35 @@ object DS {
         val rimInk = Color(0x99000000)
     }
 
+    /**
+     * The dust on the photo: a ring round each defect found, on the point's own dark rim, a fainter one where the photo is
+     * healed, and what the finger lays over it until it is.
+     */
+    object DustStyle {
+        val stroke = 1.5.dp
+        val rim = 1.dp
+        val ink = BasePointStyle.ink
+        val rimInk = BasePointStyle.rimInk
+        val laidInk = ink.copy(alpha = 0.4f)
+        val laidStroke = Stroke.hairline
+        /** A ring stands this far off its defect, and is this wide at least. */
+        val air = 3.dp
+        val least = 16.dp
+        /** Under the finger: its mark, its brush's radius, how far round it a defect is looked for. */
+        val mark = ink.copy(alpha = 0.45f)
+        val brush = 7.dp
+        val reach = 16.dp
+        /** A stroke's places lie this far apart. */
+        val step = 2.dp
+        /** The rings come one after the other across the photo, each from this many times its size over this share of the run. */
+        const val foundMs = 520
+        const val ringShare = 0.4f
+        const val ringFrom = 1.8f
+        /** Healed, what lay over it goes, its ring closing to this share of itself. */
+        const val healedMs = 220
+        const val ringTo = 0.4f
+    }
+
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
     object AccessStyle {
         val picture = 52.dp

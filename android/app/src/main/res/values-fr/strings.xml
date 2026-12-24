@@ -532,6 +532,17 @@
     <string name="frame_note">Les réglages Auto sont lus dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="frame_note_alone">Les lumières de la photo sont lues dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="base_note_short">Glissez le point sur le film nu.</string>
+    <string name="dust_tile">Poussières et rayures</string>
+    <string name="dust_note">Touchez un défaut, suivez une rayure.</string>
+    <string name="dust_searching">Recherche…</string>
+    <string name="dust_none">Aucune poussière trouvée</string>
+    <string name="dust_clean">Plus rien à retirer</string>
+    <string name="dust_all">Tout retirer</string>
+    <string name="dust_restored">Défaut remis</string>
+    <plurals name="dust_found">
+        <item quantity="one">%1$d défaut trouvé</item>
+        <item quantity="other">%1$d défauts trouvés</item>
+    </plurals>
     <string name="base_confirm">Valider</string>
     <string name="base_confirm_here">Poser le noir ici</string>
     <string name="menu_title">Photo et rouleau</string>

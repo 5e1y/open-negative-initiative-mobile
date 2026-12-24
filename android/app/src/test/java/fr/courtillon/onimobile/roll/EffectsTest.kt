@@ -30,8 +30,9 @@ class EffectsTest {
     @Test
     fun theToolsOnThePhotoStandInNoRow() {
         val e = effects(laid, geometry = true, conversion = true, stock = true, kind = true)
-        assertTrue(e.none { it == Effect.Base || it == Effect.Frame })
-        assertTrue(listOf(Effect.Base, Effect.Frame).none { it.rollWide || it.category != null })
+        assertTrue(e.none { it.tool })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust).all { it.tool })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust).none { it.rollWide || it.category != null })
         // Twin: what leads the row is of no category either, and is in it.
         assertEquals(null, e.first().category)
         assertTrue(e.first().rollWide)

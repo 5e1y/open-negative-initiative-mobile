@@ -53,6 +53,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.ds.textStyle
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -142,8 +143,9 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
                     val named = !row && key != FACE && said.isNotEmpty()
-                    // The black's tool says how in its name's place, its key lit above it naming it: its keys need the line under.
-                    if (named) FaceName(if (e == Effect.Base) stringResource(R.string.base_note_short) else said, size, Modifier.align(Alignment.TopCenter))
+                    // The black's tool and the dust's say how in their name's place, their key lit above it naming them: their keys need the line under.
+                    val how = when (e) { Effect.Base -> stringResource(R.string.base_note_short); Effect.Dust -> stringResource(R.string.dust_note); else -> said }
+                    if (named) FaceName(how, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
                             .then(if (named) Modifier.nameClear(size) else Modifier)
@@ -162,6 +164,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Kind -> RowKind(m)
                             Effect.Base -> RowBase(m, asks, open == Effect.Base, noted = row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m)
+                            Effect.Dust -> RowDust(m)
                             // A negative's conversions (ConversionRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
                             Effect.Conversion -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
@@ -269,6 +272,7 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Kind -> stringResource(R.string.kind_tile)
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Frame -> stringResource(R.string.frame_tile)
+    Effect.Dust -> stringResource(R.string.dust_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)
@@ -405,6 +409,25 @@ private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean,
         // Raised off the zone's own ground, the one key here a hand looks for.
         CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
             Button(stringResource(R.string.base_confirm), help = stringResource(R.string.base_confirm_here), size = ButtonSize.COMPACT) { m.dropPoint() }
+        }
+    }
+}
+
+/** The dust's tool: what is left to take away on the photo, as it is searched and once it is, and the key that takes it all. */
+@Composable
+private fun RowDust(m: RollModel) {
+    val d = m.dusting
+    val found = d.found
+    val said = when {
+        found > 0 -> pluralStringResource(R.plurals.dust_found, found, found)
+        d.dust?.found == null -> stringResource(R.string.dust_searching)
+        else -> stringResource(if (d.laid > 0) R.string.dust_clean else R.string.dust_none)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
+        Handover(said, Modifier.weight(1f), Alignment.CenterStart) { Label(it, role = TextRole.BODY, tone = Tone.INK2) }
+        // Raised off the zone's own ground, as the black's Confirm.
+        CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
+            Button(stringResource(R.string.dust_all), help = said, size = ButtonSize.COMPACT, enabled = found > 0) { d.clean() }
         }
     }
 }
