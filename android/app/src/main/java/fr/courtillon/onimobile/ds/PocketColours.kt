@@ -81,7 +81,7 @@ private object PocketReading {
     const val close = 48
     const val apart = 110
     /** What a grey weighs beside a vivid colour, and the least share of the label a stripe's colour holds. */
-    const val grey = 0.35f
+    const val grey = 0.6f
     const val least = 0.03f
     const val lit = 0.4f
     /** A black label is raised to this, or its pocket would sink into the ground; a stripe with no colour is this much of the face. */
