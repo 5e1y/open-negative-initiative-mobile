@@ -278,10 +278,18 @@ object DS {
         const val disc = 0.61f
         /** A dash whose turn has not come, as a share of the ink. */
         const val unlit = 0.28f
-        /** Six notches a turn, the disc over once each, and the share of a notch they move for before they rest. */
-        const val turnMs = 4200
-        const val notches = 6
-        const val moving = 0.6f
+        /** Under a name, a caption's line high. */
+        val underSize = 16.dp
+        /** Another step asked, the movement under way ends this much faster; a frame late counts for no more than `longest` seconds. */
+        const val hurry = 3.2f
+        const val longest = 0.05f
+        /** How long, in seconds, the dashes a count has not reached take to go out. */
+        const val dims = 0.25f
+        /** It comes from this share of its size and this many degrees back, on a spring of `comeSwing` swings a second. */
+        const val comeFrom = 0.2f
+        const val comeTurn = 110f
+        const val comeSwing = 1.9f
+        const val comeDamp = 7.5f
         /** On a photo it stands on a disc of the ground this large and this dense, clear of whatever the photo shows. */
         val plate = 40.dp
         const val plateInk = 0.55f
@@ -1135,9 +1143,6 @@ object DS {
     object RunStyle {
         val ring = 18.dp
         val line = 2.5.dp
-        /** The line under a name: a caption's. */
-        val underRing = 12.dp
-        val underLine = 2.dp
         val underGap = Space.xs
         val track = Colour.control
         val fill = Colour.ink

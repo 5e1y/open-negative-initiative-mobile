@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -77,6 +78,7 @@ import fr.courtillon.onimobile.roll.Tie
 import fr.courtillon.onimobile.roll.conversionName
 import kotlin.math.max
 import kotlin.math.roundToInt
+import uniffi.oni_mobile_ffi.Act
 
 /** Whether the open effect shows its choices in a row of the photo's own pictures: a negative's conversion. */
 internal fun picturesConversions(open: Effect?): Boolean = open == Effect.Conversion
@@ -159,7 +161,11 @@ internal fun ConversionSwatch(
                 .drawBehind { if (picture != null) covering(picture, drawn.value) },
             contentAlignment = Alignment.Center,
         ) {
-            if (worked.value > 0f) Spinner(Modifier.graphicsLayer { alpha = worked.value })
+            if (worked.value > 0f) Spinner(
+                // Not cut to its box as it fades: the mark opens past it.
+                Modifier.graphicsLayer { alpha = worked.value; compositingStrategy = CompositingStrategy.ModulateAlpha },
+                move = moveOf(Act.CONVERTING),
+            )
             Box(
                 Modifier.size(s.dose).graphicsLayer {
                     alpha = dosed.value
