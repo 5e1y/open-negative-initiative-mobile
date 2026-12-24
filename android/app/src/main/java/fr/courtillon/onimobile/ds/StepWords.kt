@@ -23,9 +23,9 @@ import kotlinx.coroutines.delay
 
 /**
  * A step of the engine's as a wait says it: its `name`, and where it goes over several photos, `count` ("3 of 6") and the
- * `share` of them done, a ring then standing for the mark.
+ * `share` of them done, lit on the mark's own ring; the mark moves as `move`.
  */
-data class StepSaid(val name: String, val count: String? = null, val share: Float? = null)
+data class StepSaid(val name: String, val count: String? = null, val share: Float? = null, val move: MarkMove = MarkMove.LEVER)
 
 /** `step`, or the last one said while its line leaves: what is read never empties as it goes. */
 @Composable
@@ -52,16 +52,15 @@ fun saidLate(waiting: Boolean, step: StepSaid?): StepSaid? {
 
 /**
  * A wait on one line: ONI's mark, then `step` rolled out beside it, each next one rolling over the last, the line as wide as
- * what it says; `under` a name, small. A screen reader hears each step, never each photo.
+ * what it says; `under` a name, small. `move` is the mark's before the word comes. A screen reader hears each step, never each photo.
  */
 @Composable
-fun StepWords(step: StepSaid?, modifier: Modifier = Modifier, under: Boolean = false) {
+fun StepWords(step: StepSaid?, modifier: Modifier = Modifier, under: Boolean = false, move: MarkMove = step?.move ?: MarkMove.LEVER) {
     val s = DS.RunStyle
     val role = if (under) TextRole.CAPTION else TextRole.BODY
     val shown = steadied(step?.name)
     Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        val share = step?.share
-        if (share != null) ShareRing(share, if (under) s.underRing else s.ring, if (under) s.underLine else s.line) else if (!under) Spinner()
+        Spinner(fraction = step?.share, move = move, side = if (under) DS.SpinnerStyle.underSize else DS.SpinnerStyle.size)
         Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
             Handover(shown, rise = { from, to -> if (from == null || to == null) 0f else 1f }) { name ->
                 if (name != null) Label(
@@ -77,7 +76,7 @@ fun StepWords(step: StepSaid?, modifier: Modifier = Modifier, under: Boolean = f
 
 /** `StepWords` in a capsule: `clear` of the photo under it, denser once it holds words, or on the surface of what it stands in for. */
 @Composable
-fun StepCapsule(step: StepSaid?, modifier: Modifier = Modifier, clear: Boolean = true) {
+fun StepCapsule(step: StepSaid?, modifier: Modifier = Modifier, clear: Boolean = true, move: MarkMove = step?.move ?: MarkMove.LEVER) {
     val s = DS.SpinnerStyle
     val worded = fade(step != null)
     Box(
@@ -87,5 +86,5 @@ fun StepCapsule(step: StepSaid?, modifier: Modifier = Modifier, clear: Boolean =
             drawRoundRect(fill, cornerRadius = CornerRadius(size.height / 2), alpha = dense)
         }.padding(horizontal = (s.plate - s.size) / 2),
         contentAlignment = Alignment.Center,
-    ) { StepWords(step) }
+    ) { StepWords(step, move = move) }
 }

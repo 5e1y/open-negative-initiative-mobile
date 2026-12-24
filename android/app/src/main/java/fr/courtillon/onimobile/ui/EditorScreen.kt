@@ -123,6 +123,7 @@ import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
+import fr.courtillon.onimobile.ds.saidLast
 
 /**
  * The editor (direction §3): bar, stage, parameters, strip top to bottom; on its side, the rail, the photo over its open
@@ -767,7 +768,9 @@ private fun StageWait(m: RollModel, staged: Staged, modifier: Modifier = Modifie
     val shown = if (LocalInspectionMode.current) (if (m.signalling) 1f else 0f) else faded
     if (shown <= 0f) return
     val reading = m.waiting != null || !m.live
-    val step = saidLate(m.signalling, said(m))
+    val doing = said(m)
+    val step = saidLate(m.signalling, doing)
+    val move = moveOf(saidLast(doing))
     val said = stringResource(R.string.photo_opening)
     Box(
         modifier.fillMaxSize().then(if (reading) Modifier.semantics { contentDescription = said; liveRegion = LiveRegionMode.Polite } else Modifier),
@@ -785,6 +788,7 @@ private fun StageWait(m: RollModel, staged: Staged, modifier: Modifier = Modifie
                     laid.place((print.center.x - laid.width / 2f).roundToInt(), (y - half).roundToInt())
                 }
             }.graphicsLayer { alpha = shown },
+            move = move,
         )
     }
 }

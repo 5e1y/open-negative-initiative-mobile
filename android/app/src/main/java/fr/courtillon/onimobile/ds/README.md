@@ -45,7 +45,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | Sheets and menus: `Sheet`, `LazySheet`, `GridSheet` and its searching head `SeekHead`, `Popover`, `PopoverRow`, `Dialog` | `Sheet.kt`, `Seek.kt`, `Popover.kt`, `Dialog.kt` |
 | The folder chooser: its sheet `StageSheet`, its rows' fans, the prints that fly between a row and its tiles | `Sheet.kt`, `FolderStyle.kt` |
 | Words: `Label`, `Head`, `Figure`, `Odometer`, `Tag` | `Label.kt`, `Figure.kt`, `Odometer.kt`, `Marks.kt` |
-| Waits and faults: `ProgressLine` (words alone), `RunWords` (an export's one line), `StepWords` and `StepCapsule` (every other wait: the mark, then the engine's step), `Spinner` (ONI's mark), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `StepWords.kt`, `Spinner.kt`, `Notice.kt`, `Trouble.kt` |
+| Waits and faults: `ProgressLine` (words alone), `RunWords` (an export's one line), `StepWords` and `StepCapsule` (every other wait: the mark, then the engine's step), `Spinner` (ONI's mark, moving as the step: `MarkMove`), `NoticeCapsule`, `TroubleCard` | `Objects.kt`, `RunWords.kt`, `StepWords.kt`, `Spinner.kt`, `MarkMoves.kt`, `Notice.kt`, `Trouble.kt` |
 | Prepare's first step: the canisters under the pocket, the arrival, a film stuck on, the way to the window | `FilmStepStyle.kt` |
 | The frame's formats under the canisters, each a piece of its own film | `FrameFormatStyle.kt` |
 | A roll's pocket: `Pocket`, its look, its sheets baked then laid in perspective; the workshop's `ShapeChoice`, `PaperChoice` | `Pocket.kt`, `PocketLook.kt`, `PocketShapes.kt`, `PocketSheets.kt`, `PocketArt.kt`, `PocketStand.kt`, `PocketKept.kt`, `PocketColours.kt`, `PocketChoice.kt` |

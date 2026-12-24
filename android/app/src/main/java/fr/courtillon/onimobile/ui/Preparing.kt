@@ -291,7 +291,7 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
         if (looked.value > 0f) Box(
             Modifier.size(plate.plate).graphicsLayer { alpha = looked.value }.drawBehind { drawCircle(DS.Colour.ground, alpha = plate.plateInk) }.clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
-        ) { Spinner() }
+        ) { Spinner(move = moveOf(Act.BLACK)) }
     }
 }
 

@@ -36,6 +36,7 @@ import fr.courtillon.onimobile.ds.shrinks
 import fr.courtillon.onimobile.ds.trinilAt
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import uniffi.oni_mobile_ffi.Act
 import uniffi.oni_mobile_ffi.Key
 
 /** A key standing beside the open face, never on it: a slider's own (Auto), the quarter turn, the window's reset, all the dust, the black's. */
@@ -113,7 +114,7 @@ private fun AutoKey(m: RollModel, k: Key, enabled: Boolean, modifier: Modifier) 
         haptics.tick()
         m.press(k.id)
     }, modifier.semantics { selected = k.pressed; contentDescription = k.label }, ringed = { lit.value }) {
-        if (working) Spinner()
+        if (working) Spinner(move = moveOf(Act.MEASURING))
         else Label(k.label, Modifier.padding(horizontal = ToolsStyle.keySide).shrinks(), role = TextRole.CAPTION, tone = if (k.pressed) Tone.INK else Tone.INK2, centred = true)
     }
 }

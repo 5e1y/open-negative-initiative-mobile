@@ -14,7 +14,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.VectorConverter
@@ -22,11 +21,8 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -48,7 +44,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -81,6 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.unit.IntSize
 
 /** A spring from the desktop's pair: `response` the seconds of one swing, so its stiffness is (2π / response)². */
@@ -739,14 +736,14 @@ suspend fun Share.runTo(target: Float, ms: Int, linear: Boolean = false) {
     animateTo(target, Run(ms, if (linear) LinearEasing else LinearOutSlowInEasing).spec())
 }
 
-/** A turn, 0 to 360 degrees each `ms`, looping: a wait on a key; at 0 when animations are off. */
-@Composable
-fun turn(ms: Int): State<Float> {
-    val angle = rememberInfiniteTransition(label = "turn").animateFloat(0f, 360f, infiniteRepeatable(tween(ms, easing = LinearEasing), RepeatMode.Restart), label = "turn")
-    return if (LocalMotion.current.reduced) still else angle
+/** `step` at each frame, with the seconds since the last, for as long as its scope lives: a wait's loop. */
+suspend fun eachFrame(step: (Float) -> Unit) {
+    var last = 0L
+    while (true) withInfiniteAnimationFrameNanos { now ->
+        step(if (last == 0L) 0f else (now - last) / 1e9f)
+        last = now
+    }
 }
-
-private val still: State<Float> = mutableStateOf(0f)
 
 /** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
 fun LazyGridItemScope.placed(moves: Boolean): Modifier =

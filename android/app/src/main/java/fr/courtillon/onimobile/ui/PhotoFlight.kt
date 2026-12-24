@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -53,6 +54,7 @@ import fr.courtillon.onimobile.ds.crossfade
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightKey
+import fr.courtillon.onimobile.ds.saidLast
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import kotlinx.coroutines.CancellationException
@@ -640,14 +642,20 @@ private fun RestMark(m: RollModel, gf: GridFlight, origin: () -> Offset) {
     val there by remember(gf) { derivedStateOf { gf.p() >= 1f } }
     val shown = fade(on && there)
     if (!(on && there) && shown.value == 0f) return
-    val step = saidLate(on && there, said(m))
+    val doing = said(m)
+    val step = saidLate(on && there, doing)
     // Placed as it is drawn, after the photo it stands under: where that rests is known only then.
     StepWords(
         step,
         Modifier.drawWithContent {
             val r = gf.resting()?.translate(-origin()) ?: return@drawWithContent
             translate(r.center.x - size.width / 2, r.bottom + PhotoFlightStyle.markGap.toPx()) { this@drawWithContent.drawContent() }
-        }.graphicsLayer { alpha = shown.value },
+        }.graphicsLayer {
+            alpha = shown.value
+            // Not cut to its box as it fades: the mark opens past it.
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
+        move = moveOf(saidLast(doing)),
     )
 }
 

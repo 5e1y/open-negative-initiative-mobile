@@ -19,15 +19,19 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pages, a check mark at the end: all refused.
 
 - **No loading bar, anywhere.** A long wait is a movement of the roll's own pocket, the one its owner made (its shape, paper,
-  colours and sticker), never a generic one. A short one is ONI's mark (`Spinner`), its ring wound notch by notch.
+  colours and sticker), never a generic one. A short one is ONI's mark (`Spinner`), moving as what is being done (below).
 - **A movement never lies**: it shows what the engine is doing, photo by photo, on the photos themselves. Nothing leaves
   the pocket that does not leave it, and no photo ever crosses the envelope's front.
 - **A wait never blurs a photo**: on a slow phone a blurred photo reads as a fault, not as a wait.
 - **A long wait says where it stands in words**, by photo and by the engine's real step, small and flat, under the movement.
 - **One rule for every wait** (owner's yes on a mock-up, 2026-12-24: « parfois je manque d'infos sur ce qu'il se passe »):
   ONI's mark past 0.3 s, then, half a second later, the engine's step beside it in one word (`ds/StepWords.kt`): Reading,
-  Black point, Measuring, Converting, counted where it goes over several photos (« Mesure · 12 sur 23 »), a ring then
-  standing for the mark. `Core::doing` says the step; the screen names none of its own but a tap's.
+  Black point, Measuring, Converting, counted where it goes over several photos (« Mesure · 12 sur 23 »), the
+  mark's own dashes then lit in turn. `Core::doing` says the step; the screen names none of its own but a tap's.
+- **The mark's movement is the step** (« Selon l'étape », on a mock-up the owner loved, 2026-12-24, asked for more drive, inertia
+  and rebound; `ds/MarkMoves.kt`): a read springs the ring open into film, the black point shuts it as an iris, a conversion
+  turns the half disc over as a page, a measure swings it as a needle; any other work cocks it as a lever. Each cycle leaves
+  the mark at rest and comes back to it: another step asked, the one under way ends faster, then the next begins, no jump.
 - **What a hand touches answers at once**, before the engine: a tab slides, a swatch is ringed. The swatch or the tile being
   worked on wears the mark; no place is left blank with nothing said.
 - **How long each scene lasts is ours, set in `ds/Pace.kt` alone.** Work already done still gets its whole scene; a slower
