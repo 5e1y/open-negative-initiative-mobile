@@ -240,6 +240,22 @@ class PreparePathsTest {
     }
 
     @Test
+    fun aPrepareEndedBehindHomeIsNoLongerWhatTheAppDoes() = alone {
+        val (m, _) = on(PathCore())
+        fun told() = classify(LOW_MEMORY, CACHED, m.kept().getString("session", null), false)
+        m.prepRunning = true
+        m.step = Step.HOME
+        assertEquals(Ended.Prepare(m.folder!!, false), told())
+        m.prepRunning = false
+        assertNull(told())
+        // On its own screen, ready and waiting for the hand, it is over too.
+        m.step = Step.PREPARING
+        assertEquals(Ended.Prepare(m.folder!!, false), told())
+        m.finale = Finale(0, 24, 24, 60, false)
+        assertNull(told())
+    }
+
+    @Test
     fun nothingPickedIsReadWithNothing() = alone {
         val core = PathCore()
         val (m, clock) = on(core)

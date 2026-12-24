@@ -624,15 +624,26 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
     /** Whether a Prepare runs, on this screen or behind Home: the model's scope holds it until it ends or is stopped. */
-    var prepRunning by mutableStateOf(false)
-        internal set
+    var prepRunning: Boolean
+        get() = prepNow
+        internal set(value) {
+            prepNow = value
+            keepRecord()
+        }
+    private var prepNow by mutableStateOf(false)
     /** Each photo's negative as Preparing's grid shows it: read by the measure, or ahead from its file's own preview. */
     val negatives = mutableStateMapOf<Int, ImageBitmap>()
     /** The first photos' previews, read as Prepare opens so a colour roll's negatives are there at once. */
     private val previews = mutableStateMapOf<Int, ImageBitmap>()
     private var previewing: Job? = null
     /** The roll just prepared, its photos turning positive on its grid; null otherwise. */
-    var finale by mutableStateOf<Finale?>(null)
+    var finale: Finale?
+        get() = finaleNow
+        set(value) {
+            finaleNow = value
+            keepRecord()
+        }
+    private var finaleNow by mutableStateOf<Finale?>(null)
     /** Whether the app is on the screen (started). */
     var foreground by mutableStateOf(true)
         private set
@@ -904,6 +915,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What an export refused is said on whichever screen is up, its cause in the log the dialog shares; the open
         // sheet tells it in its ending instead.
         viewModelScope.launch { snapshotFlow { Exports.job }.drop(1).filterNotNull().collect { j -> if (j.began != ran && j.failed != null && j.ended == null && !exportShown) raise(Trouble(OTHER, j.failed, fault = true, recover = null)) } }
+        // The first is this launch's own state, laid once the last run's record is read.
+        viewModelScope.launch { snapshotFlow { exporting }.drop(1).collect { keepRecord() } }
         // This model's run, once the process says it ended.
         viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
         viewModelScope.launch {
@@ -961,7 +974,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private fun keepRecord() {
         val doing = when {
             exporting -> Doing.EXPORTING
-            step == Step.PREPARING || prepRunning -> Doing.PREPARING
+            step == Step.PREPARING && finale == null || prepRunning -> Doing.PREPARING
             step == Step.HOME -> Doing.HOME
             else -> Doing.EDITOR
         }
