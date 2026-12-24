@@ -239,6 +239,17 @@ class PreparePathsTest {
         assertEquals(WindowSource.ROLL, m.windowSource)
     }
 
+    @Test
+    fun nothingPickedIsReadWithNothing() = alone {
+        val core = PathCore()
+        val (m, clock) = on(core)
+        m.gathering = true
+        m.readTogether()
+        clock.settle()
+        assertTrue("together" !in core.asked)
+        assertTrue(m.gathering)
+    }
+
     private fun RollModel.kept() = getApplication<Application>().getSharedPreferences("roll", 0)
 
     private companion object {

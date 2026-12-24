@@ -2626,6 +2626,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The open photo and those picked read together, each keeping its own base and conversion on the lights of them all. */
     fun readTogether() {
+        if (gathered.isEmpty()) return
         val with = gathered.map { it.toUInt() }
         val offer = offerKey
         gathering = false
