@@ -4,7 +4,7 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 
 ## Home's two spaces
 
-- **Rouleaux and Photos, side by side** (owner's call, 2026-12-22): a single photo is a print of its own, never a pocket nor a
+- **Rouleaux and Photos, side by side** (owner's call, 2026-12-22): a single photo is a tile of its own, never a pocket nor a
   roll among others. The two words stand at Home's foot, under the thumb; a tap or a swipe across goes from one to the
   other (`HomeSpaces.kt`), each keeping its scroll.
 - **One accent key beside them, that of the space in sight**: Ouvrir takes a photo or a roll's folder, Ajouter takes photos. The words never move as the key changes; in large text the key stands over them.
@@ -21,10 +21,8 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   - Android's picker is left to a moved roll looked for again and to the flat-field.
 - **Home opens on the space last stood on**, the other when that one is empty (`spaceAt`); the app never looks for photos
   by itself. An empty space shows what it will hold, one line on where it comes from, and the same key.
-- **The photos lie as loose prints, the latest added first** (Claude's reading of « Tranches », 2026-12-24, over tiles edge to edge;
-  `SinglesGrid.kt`, `ds/LoosePrint.kt`): each square in its own paper edge, a gap between them, so they are objects as the
-  rolls are; three across on a phone, larger while a few fill no more than two rows (`photoColumns`), a lone one at the
-  middle; no name, no date, no count. A roll's own grid stays edge to edge.
+- **The photos lie edge to edge, square, the latest added first** (`SinglesGrid.kt`): three across on a phone, larger while
+  a few fill no more than two rows (`photoColumns`), a lone one at the middle; no name, no date, no count.
 - **A photo not yet converted is a quiet dark square**, never the orange scan: the tiles are kept on the phone and drawn
   by the engine one at a time, those in sight first (`Singles`), only while Home shows them.
 - **A tap opens the photo, its tile growing into the editor; Back shrinks it onto its tile** (`GridFlight`, the roll's own
@@ -38,12 +36,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 
 - **A roll is a photo lab's pocket** (owner's call, 2026-12-22, over the piles of 2026-12-18): its first photos fanned out of it, five at
   most, in the roll's order, the first on top at the right (`pileTiles`); its name large on the front, its count raised after it,
-  its film's canister as a small die-cut sticker. A roll not prepared yet shows its negatives, in bare paper with no sticker
-  until a film is chosen for it.
-- **The rolls lie on a shelf, seen by their spines** (owner's call, 2026-12-24, « Tranches », over a column of standing pockets;
-  `ui/Shelf.kt`, `ds/ShelfStyle.kt`, `ds/SpineStyle.kt`): from the top, the last opened first (400 dp at most, centred), a spine
-  bearing its roll's name, its count and its canister. The one the scroll brings to the middle stands up on its foot and
-  opens its fan, the others lying down again: the finger alone moves them, and the scroll comes to rest on a roll.
+  its film's canister as a small die-cut sticker. One column from the top (400 dp at most, centred), the last opened
+  first, no hero. A roll not prepared yet shows its negatives, in bare paper with no sticker until a film is chosen
+  for it.
 - **A pocket's colours are always its film's** (owner's call, 2026-12-22, who took bare paper and black out of the choices): they are read off the canister's own
   art (`pocketColours`), so a film of the person's own has its pocket too. They are read once, at one size
   (`COLOURS_READ_AT`): read off each screen's own sticker, nearly half the films changed colour from one screen to the next.
@@ -69,12 +64,13 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **A pocket is sharp to the pixel and drawn in 2D**: each sheet is baked once at the screen's own density, then laid in perspective
   every frame, in a fixed order, the prints between back and front. No 3D engine; Home keeps the pockets it showed last.
 - **No title on Home** (owner, 2026-12-22): it is known by its pockets, not by the app's name.
-- **The fan opens as its pocket stands up**, and closes as it lies down. A finger sliding across the prints lifts them one by
-  one; on the pocket itself the swipe still turns Home's page.
+- **The fan opens as its pocket nears the screen's middle** and closes toward the edges; the first time Home is seen the
+  pockets open one after the other. A finger sliding across the prints lifts them one by one; on the pocket itself the
+  swipe still turns Home's page.
 - **The prints move together, calm and damped** (owner, 2026-12-22): they lean with the scroll by 1.6 degrees at most, all
   alike, on a spring that never passes its place. A livelier one, each print on its own, read as random and too much.
-- **On its side** the pockets stand in one row scrolled across, with no spine to read: each as wide as lets it stand over the
-  key, open near the row's middle, the row centred while it fits (r33); the finger slides the row there, never the prints.
+- **On its side** the pockets lie in one row scrolled across, each as wide as lets it stand over the key, the row centred
+  while it fits (r33); the finger slides the row there, never the prints.
 - **A pocket held shows its roll's menu** (owner, 2026-12-22): Personnaliser la pochette, Préparer à nouveau, Réinitialiser les
   réglages, Afficher dans Fichiers, Infos du rouleau, Retirer de l'accueil. Reset opens the roll on its grid, so what goes back is seen, then
   lays on every photo what its Prepare did, in one step (`Core::reset_roll`): nothing is asked first, its notice counts the
@@ -95,28 +91,28 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
 - **An open roll keeps its own pocket at its head** (owner's calls, 2026-12-23; `ui/RollHead.kt`, `ui/HeadPlan.kt`,
   `ds/HeadStyle.kt`): it stands over the grid as Home draws it, open and empty since its photos lie under it, never shown
   twice. The grid need not start as high as it can: that room is the pocket's.
-- **It lies down as the photos go up, and its spine is then the roll's title** (owner's call, 2026-12-24, « Tranches », over a
-  small pocket filling in the bar): the same spine as on Home's shelf, under Back's line. The finger alone moves all of it.
-  The photos scroll as any list does: three tiles leaving the grid to fly into the pocket were tried and judged too much
-  (owner, 2026-12-23). Let go halfway, the head goes on to the nearer of its two places.
+- **It shrinks into the bar as the photos go up, and fills there**: a photo gone under the bar comes up in the small pocket,
+  five at most, the last ones gone. The finger alone moves all of it. The photos scroll as any list does: three tiles
+  leaving the grid to fly into the pocket were tried and judged too much (owner, 2026-12-23). Let go halfway, the head goes
+  on to the nearer of its two places.
 - **Its actions are four round keys on Back's own line** (owner, 2026-12-23, over keys under the pocket or a ⋯): Exporter,
-  Personnaliser la pochette, Préparer à nouveau, Réinitialiser. They never leave it, the spine lying under them. The pocket,
-  standing or lying, opens the menu Home's long press opens, without Retirer de l'accueil.
+  Personnaliser la pochette, Préparer à nouveau, Réinitialiser. The roll's name takes their place in the bar. The pocket,
+  large or small, opens the menu Home's long press opens, without Retirer de l'accueil: so all four stay in reach in the bar.
 - **After its photos have flown out, the pocket slides under them up to the head**: no photo is ever before its front. A
   touch lands them all; the grid answers to the hand while the pocket still climbs.
 - **Going back, the pocket itself glides from the head to its place on Home** (`Homeward`), the photos it filled with going
   down in it, then Home's own coming up. This replaces the lone tile that flew onto the pile (r31), which now would cross
   the pocket's front. The held back swipe drives the same way. Straight from the editor, the photo still flies into it.
-- **A roll opened from Home shows its top; come back to from a photo, it shows that photo**, the pocket then lying down if
-  the photo is far down.
-- **While a roll is prepared the pocket stays lying down**, the run's own line beside Back; it stands up as the grid is
-  handed over. On its side, or with under a row and a half of photos left in sight, it stays lying down too, the four keys
-  beside its spine where the width allows.
+- **A roll opened from Home shows its top; come back to from a photo, it shows that photo**, the pocket then in the bar if
+  it lies far down.
+- **While a roll is prepared the pocket stays in the bar**, beside the run's own line; it comes down out of it as the grid is
+  handed over. On its side, or with under a row and a half of photos left in sight, it stays in the bar too, the four keys
+  beside it where the width allows.
 - **A copied look lies at the grid's foot, in a disc of its photo** (owner's call, 2026-12-23, on a mock-up; `ui/LookBrush.kt`): dragged over
   the photos, each one it passes takes the look, the disc 44 over the finger so the photo aimed at is seen; its tile is drawn wearing it at
   once (`Core::pasted_tile`), and all is laid in one undo step as the finger lifts, the notice offering the way back. Tapped, each photo
   tapped after it takes the look, until it is tapped again. Pulled down it is let go, a cross on it first. The single photos on Home have none yet.
-- **The export asked from the grid opens over the grid**, and closes back onto it, but once the whole roll is written (`export-and-files.md`).
+- **The export asked from the grid opens over the grid**, and closes back onto it.
 - **The app opens where it was left**: on Home when it was left on Home, its opening then played (2026-12-22, for « Les
   pellicules » to be seen; `docs/decisions/screens.md`), else as below.
 - **A cold launch lands on the last photo of the last roll**, and Back leads to its grid (owner's calls, 2026-12-17),

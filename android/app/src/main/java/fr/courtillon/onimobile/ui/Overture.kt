@@ -45,8 +45,7 @@ import fr.courtillon.onimobile.ds.blended
 import fr.courtillon.onimobile.ds.eased
 import fr.courtillon.onimobile.ds.hinged
 import fr.courtillon.onimobile.ds.knocked
-import fr.courtillon.onimobile.ds.pocketReady
-import fr.courtillon.onimobile.ds.spined
+import fr.courtillon.onimobile.ds.pocketKept
 import fr.courtillon.onimobile.ds.sprung
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
@@ -128,15 +127,13 @@ internal class Overture {
     }
 
     /** Where on its pocket's box the middle of `face`'s canister lies. */
-    private fun lands(face: PocketFace, box: Rect): Offset =
-        sits(PocketLayout(box.width, face.recipe.look.shape), face.tilt, face.open, Offset.Zero).map(Offset.Zero)
-
-    /** Where a pocket's canister sits on it: on its front, or in its spine once it lies down. */
-    private fun sits(l: PocketLayout, tilt: Tilt, open: Float, box: Offset) =
-        if (tilt.lies > 0.5f) spined(l, tilt).slid(l.shape, box) else hinged(l, tilt, open).stuck(l.shape, box)
+    private fun lands(face: PocketFace, box: Rect): Offset {
+        val l = PocketLayout(box.width, face.recipe.look.shape)
+        return l.origin + l.shape.stickerAt * l.unit
+    }
 
     /** Whether every pocket in sight is made, its canister cut. */
-    private fun ready() = stands.values.mapNotNull { it() }.all { (face, _) -> (face.recipe.film == null || face.sticker != null) && pocketReady(face.recipe, face.tilt) }
+    private fun ready() = stands.values.mapNotNull { it() }.all { (face, _) -> (face.recipe.film == null || face.sticker != null) && pocketKept(face.recipe) != null }
 
     /** The whole of it, once let go: cut at once when Home is left; `landed` as the last canister lands. */
     suspend fun run(left: () -> Boolean, landed: () -> Unit) {
@@ -212,7 +209,7 @@ internal class Overture {
         val shape = face.recipe.look.shape
         val l = PocketLayout(box.width, shape)
         val at = box.topLeft + Offset(0f, drop(path, density))
-        val end = sits(l, tilt(path, face.tilt), face.open * fan(path), at)
+        val end = hinged(l, tilt(path, face.tilt), face.open * fan(path)).stuck(shape, at)
         // Out of its notch, stepping off the ring, upright.
         val a = Math.toRadians(s.from[k].toDouble())
         val away = s.ring * s.markUnit * scale * lerp(1f, s.off, 1f - (1f - (t / s.offFor).coerceIn(0f, 1f)).pow(3))

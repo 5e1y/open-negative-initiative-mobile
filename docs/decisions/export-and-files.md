@@ -16,9 +16,6 @@ Read before touching an export, sharing, or what is written beside the photos.
 - **How far it has gone is one centred line** (owner's call, 2026-12-22; `RunWords`): a small ring filled over the whole run,
   "Photo 12 of 36", and the engine's own step rolling to the next. No bar, no count of steps, no time left: four facts
   under the pocket were too many. A step is held long enough to be read, and never named before the engine is at it.
-- **A roll exported goes back on its shelf** (2026-12-24, « Tranches »; `ui/Homeward.kt`): the end screen closed from the roll's grid,
-  its pocket, shut on its photos, lies back to its place on Home, showing its spine, and opens there. From the editor, or for
-  one photo, the export closes onto what it was opened over.
 - **The pocket stands well above the keys** (owner's call, 2026-12-22): its air under it grows with the screen (`ContactStyle.foot`).
 - **A roll is written from its last photo**, so each leaves from the sheet's foot, the nearest to the pocket, and crosses
   no other; the engine names the files in the roll's order all the same.

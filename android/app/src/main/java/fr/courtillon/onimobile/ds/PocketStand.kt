@@ -21,7 +21,7 @@ class PocketLayout(w: Float, val shape: PocketShape = PocketLook.PLAIN.shape) {
     val origin = Offset((w - PocketStyle.across * unit) / 2, shape.room * unit)
     val slit = origin.y
     /** Where on the front the eye looks, in units. */
-    internal fun eye(tilt: Tilt) = Offset(PocketStyle.across / 2, tilt.eye?.let { shape.front - it } ?: (shape.front * PocketStyle.eyeDown))
+    internal val eye = Offset(PocketStyle.across / 2, shape.front * PocketStyle.eyeDown)
 
     /**
      * Print `k` of `n`, the first one the rightmost, on top: its rect before its lean, the fan `open` from 0 to 1, every
@@ -54,22 +54,9 @@ fun pocketOpen(at: Float, near: Float, plateau: Float, fall: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-/**
- * How a pocket is turned about its foot under the eye, in degrees: `rise` about its width, `turn` about its height. The
- * eye faces its front unless it stands `eye` units over its foot, as the screen's own does over Home's shelf, where a
- * pocket is `deep` units thick, so its spine shows as it lies down.
- */
+/** How a pocket is turned under the eye, in degrees: `rise` about its width, `turn` about its height. */
 @Immutable
-data class Tilt(val rise: Float = PocketStyle.rest, val turn: Float = 0f, val eye: Float? = null, val deep: Float = 0f) {
-    /** How far it lies down on its back, 0 standing to 1 with its spine to the eye. */
-    val lies: Float get() = eased(rise, SpineStyle.upFrom, SpineStyle.lies)
-
-    /** `k` of the way to `to`. */
-    fun toward(to: Tilt, k: Float) = Tilt(
-        lerp(rise, to.rise, k), lerp(turn, to.turn, k),
-        if (eye == to.eye) eye else lerp(eye ?: SpineStyle.eye, to.eye ?: SpineStyle.eye, k), lerp(deep, to.deep, k),
-    )
-}
+data class Tilt(val rise: Float = PocketStyle.rest, val turn: Float = 0f)
 
 /** A turn of `run` degrees asked by the finger, held ever more as it nears `most`; `slack` is the run that gave a turn. */
 fun taut(run: Float, most: Float): Float = most * tanh(run / most)
@@ -86,12 +73,11 @@ internal class Plane(private val at: Offset, private val unit: Float) {
     /** Three rows of four: where a point of the sheet stands. */
     private val m = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f)
 
-    /** The front of the pocket `l` lays, turned by `tilt` about its foot. */
-    constructor(l: PocketLayout, tilt: Tilt) : this(l.origin + l.eye(tilt) * l.unit, l.unit) {
-        move(0f, l.shape.front - l.eye(tilt).y)
+    /** The front of the pocket `l` lays, turned by `tilt` about where the eye looks at it. */
+    constructor(l: PocketLayout, tilt: Tilt) : this(l.origin + l.eye * l.unit, l.unit) {
         pitch(tilt.rise)
         yaw(tilt.turn)
-        move(-PocketStyle.across / 2, -l.shape.front)
+        move(-l.eye.x, -l.eye.y)
     }
 
     fun move(x: Float, y: Float, z: Float = 0f) = apply { for (r in 0..8 step 4) m[r + 3] += m[r] * x + m[r + 1] * y + m[r + 2] * z }
@@ -126,32 +112,13 @@ internal class Plane(private val at: Offset, private val unit: Float) {
 
     /** Where a sticker lies on this front of a pocket of `shape`, its middle the origin, in the pocket's units; `box` its box's corner. */
     fun stuck(shape: PocketShape, box: Offset = Offset.Zero): Matrix = seen().apply {
-        movedBy(box)
-        translate(shape.stickerAt.x, shape.stickerAt.y)
-        rotateZ(PocketStyle.stickerLean)
-    }
-
-    /** Where a sticker lies in this spine, as `stuck` lays it on a front. */
-    fun slid(shape: PocketShape, box: Offset = Offset.Zero): Matrix = seen().apply {
-        movedBy(box)
-        translate(PocketStyle.across - SpineStyle.canEnd, SpineStyle.deep / 2)
-        rotateZ(90f)
-        (SpineStyle.canTall / shape.stickerTall).let { scale(it, it) }
-    }
-
-    /** Moved after the eye has seen it: moved before, it would be seen from elsewhere. */
-    private fun Matrix.movedBy(box: Offset) {
+        // Moved after the eye has seen it: moved before, it would be seen from elsewhere.
         for (column in 0..3) {
             this[column, 0] += box.x * this[column, 3]
             this[column, 1] += box.y * this[column, 3]
         }
-    }
-
-    /** Whether the eye sees the face of a sheet lying in this plane, and not its back. */
-    fun faces(): Boolean {
-        val from = point(0f, 0f)
-        val (across, down) = point(PocketStyle.across, 0f) - from to point(0f, SpineStyle.deep) - from
-        return across.x * down.y - across.y * down.x > 0f
+        translate(shape.stickerAt.x, shape.stickerAt.y)
+        rotateZ(PocketStyle.stickerLean)
     }
 
     /** Where the plane's point stands in the box. */
@@ -169,11 +136,8 @@ internal fun mouth(open: Float, shut: Float = 0f): Float =
 /** The front of the pocket `l` lays, hinged at its foot, its fan `open` and `shut` on it. */
 internal fun hinged(l: PocketLayout, tilt: Tilt, open: Float, shut: Float = 0f): Plane {
     val h = l.shape.front
-    return Plane(l, tilt).move(PocketStyle.across / 2, h).pitch(-mouth(open, shut) * (1f - tilt.lies)).move(-PocketStyle.across / 2, -h)
+    return Plane(l, tilt).move(PocketStyle.across / 2, h).pitch(-mouth(open, shut)).move(-PocketStyle.across / 2, -h)
 }
-
-/** The spine of the pocket `l` lays, from its front's foot back to its back's. */
-internal fun spined(l: PocketLayout, tilt: Tilt): Plane = Plane(l, tilt).move(0f, l.shape.front).pitch(-90f)
 
 /** `k` of the way from `a` to `b`, each as the eye sees the middle of what it lays. */
 internal fun blended(a: Matrix, b: Matrix, k: Float): Matrix = Matrix().also {

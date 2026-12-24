@@ -212,7 +212,7 @@ internal class Workshop {
         if (at == null) return reel.run { draw(there.moved(-origin), 1f, shut, prints, pictures, behind) }
         val half = sin(PI * k.coerceIn(0f, 1f)).toFloat()
         val on = pose(from, stage, at.tilt).toward(there, k)
-        val tilt = on.tilt.copy(rise = on.tilt.rise - s.flyTips * half, turn = on.tilt.turn + kick.at)
+        val tilt = Tilt(on.tilt.rise - s.flyTips * half, on.tilt.turn + kick.at)
         val open = at.open + (1f - at.open) * k.coerceIn(0f, 1f)
         reel.run { draw(on.copy(scale = on.scale * (1f + s.flyNear * half), tilt = tilt).moved(-origin), open, shut, prints, pictures, behind) }
     }

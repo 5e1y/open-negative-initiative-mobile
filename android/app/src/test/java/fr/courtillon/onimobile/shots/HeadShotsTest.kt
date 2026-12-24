@@ -105,7 +105,6 @@ class HeadSideShotsTest {
 class HeadTripTest {
     private var arrival: Arrival? = null
     private var flight: Flight? = null
-    private var root: android.view.View? = null
     private val strip = Strip { arrival?.active == true || flight?.aloft() != null }
 
     @get:Rule
@@ -121,7 +120,6 @@ class HeadTripTest {
             if (photos < 20) roll = roll!!.let { it.copy(photos = it.photos.take(photos), prepared = it.prepared.take(photos)) }.also { flat = null }
         }
         val view = ComposeView(paparazzi.context).apply {
-            root = this
             setContent {
                 Screen {
                     val f = androidx.compose.runtime.remember { Flight { false } }.also { flight = it }
@@ -183,22 +181,6 @@ class HeadTripTest {
         }
         strip.save(name, from = from, most = 20, every = 1)
         assertEquals(false, strip.playing.last())
-    }
-
-    /** An export done with, closed from the grid: its pocket goes back to its place on Home. */
-    @Test
-    fun putAway() {
-        var from = 0
-        val m = play(9000) { m, a, _ ->
-            while (a.active) withFrameNanos {}
-            m.ending = doneRoll()
-            m.exportShown = true
-            repeat(70) { withFrameNanos {} }
-            from = strip.frames.size - 4
-            root?.tap(0.08f, 0.055f)
-        }
-        strip.save("head_trip_put_away", from = from, most = 50, every = 1)
-        assertEquals(Step.HOME, m.step)
     }
 
     private companion object {
