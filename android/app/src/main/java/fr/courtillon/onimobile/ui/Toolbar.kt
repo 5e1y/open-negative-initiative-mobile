@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.WindowGeometry
 import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.baseIcon
+import fr.courtillon.onimobile.ds.dustIcon
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.frameIcon
 import fr.courtillon.onimobile.ds.measuringWindow
@@ -54,17 +56,21 @@ import uniffi.oni_mobile_ffi.Window
 import kotlin.math.roundToInt
 
 /** A tool's glyph and name. */
-private fun toolIcon(e: Effect): ImageVector = if (e == Effect.Base) baseIcon(DS.ButtonStyle.icon) else frameIcon(DS.ButtonStyle.icon)
+private fun toolIcon(e: Effect): ImageVector = when (e) {
+    Effect.Base -> baseIcon(DS.ButtonStyle.icon)
+    Effect.Dust -> dustIcon(DS.ButtonStyle.icon)
+    else -> frameIcon(DS.ButtonStyle.icon)
+}
 
 @Composable
-private fun toolName(e: Effect): String = stringResource(if (e == Effect.Base) R.string.base_tile else R.string.frame_tile)
+private fun toolName(e: Effect): String = nameOf(e)
 
-/** Whether tool `e` is at work: the black's point being laid, the measuring window shown. */
-private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect.Base) logic.open == e else m.windowShown
+/** Whether tool `e` is at work: the measuring window shown, the black's point being laid, the dust under the finger. */
+private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) = if (e == Effect.Frame) m.windowShown else logic.open == e
 
 /**
- * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window. Its
- * height stands whatever the photo offers; a digital photo, which offers neither, has its films' makers there while it tries them.
+ * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window, the dust. Its
+ * height stands whatever the photo offers; a digital photo, which offers none, has its films' makers there while it tries them.
  */
 @Composable
 internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifier: Modifier = Modifier) {
@@ -82,11 +88,13 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
     }
 }
 
-/** The same tools on the phone's side, at the head of the effects' column. */
+/** The same tools on the phone's side, at the head of the effects' column, two to a line: a third would narrow every key. */
 @Composable
 internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
-    Row(modifier.height(ToolsStyle.toolbar).semantics { isTraversalGroup = true }, verticalAlignment = Alignment.CenterVertically) {
-        for (e in logic.tools) ToolKey(m, logic, e, Modifier.weight(1f))
+    Column(modifier.semantics { isTraversalGroup = true }) {
+        for (line in logic.tools.chunked(ToolsStyle.sideTools)) Row(Modifier.height(ToolsStyle.toolbar), verticalAlignment = Alignment.CenterVertically) {
+            for (e in line) ToolKey(m, logic, e, Modifier.weight(1f))
+        }
     }
 }
 
@@ -117,7 +125,7 @@ internal fun WindowOver(m: RollModel, modifier: Modifier = Modifier, image: () -
     val at = m.photo?.window
     val open = m.photo?.index?.toInt()
     val away = m.askedPhoto.let { it != null && it != open } || m.waiting.let { it != null && it != open }
-    val stands = m.windowShown && at != null && !away && m.basePoint == null && !m.comparing && !m.veiled && !m.straightening
+    val stands = m.windowShown && at != null && !away && m.basePoint == null && !m.dusting.up && !m.comparing && !m.veiled && !m.straightening
     val shown by fade(stands)
     if (at == null || (shown == 0f && !stands)) return
     val grips = rememberWindowGrips()

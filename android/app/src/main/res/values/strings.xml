@@ -534,6 +534,17 @@
     <string name="frame_note">Auto settings are read in this window. Drag an edge to adjust it.</string>
     <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>
     <string name="base_note_short">Slide the point onto bare film.</string>
+    <string name="dust_tile">Dust and scratches</string>
+    <string name="dust_note">Tap a defect, trace a scratch.</string>
+    <string name="dust_searching">Searching…</string>
+    <string name="dust_none">No dust found</string>
+    <string name="dust_clean">Nothing left to remove</string>
+    <string name="dust_all">Remove all</string>
+    <string name="dust_restored">Defect put back</string>
+    <plurals name="dust_found">
+        <item quantity="one">%1$d defect found</item>
+        <item quantity="other">%1$d defects found</item>
+    </plurals>
     <string name="base_confirm">Confirm</string>
     <string name="base_confirm_here">Set the black here</string>
     <string name="menu_title">Photo and roll</string>

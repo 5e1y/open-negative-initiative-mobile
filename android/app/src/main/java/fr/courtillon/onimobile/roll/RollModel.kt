@@ -832,6 +832,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var windowShown by mutableStateOf(false)
     /** Whether a finger has a side or a corner of that window: the stage takes nothing from it. */
     var windowHeld = false
+    /** The open photo's dust, while its tool is up. */
+    val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
     /** Where each photo's base was picked, by its folder and its index, and where each roll's last was: the point comes back there. */
     private val basePlaces = HashMap<Pair<String?, Int>, Offset>()
     private val rollPlaces = HashMap<String?, Offset>()
@@ -3272,6 +3274,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The base is no longer asked once skipped or undone: no pick is left armed to swallow a tap.
         if (photo?.awaitingBase != true) picking = false
         if (repicture) repictured++
+        if (dusting.up) dusting.read()
         redraw()
         markSoon()
         keepSoon()

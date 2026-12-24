@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -71,6 +72,7 @@ import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.controlOf
 import fr.courtillon.onimobile.roll.effects
 import fr.courtillon.onimobile.roll.rollWide
+import fr.courtillon.onimobile.roll.tool
 import fr.courtillon.onimobile.roll.holds
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.openOf
@@ -106,7 +108,7 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     fun lower(m: RollModel) {
         if (onRoll == Effect.Base) m.cancelPoint()
         if (onRoll == Effect.Frame) m.windowShown = false
-        if (onRoll == Effect.Base || onRoll == Effect.Frame) onRoll = null
+        if (onRoll?.tool == true) onRoll = null
         raised = false
         handed = true
         convertingOn = null
@@ -220,11 +222,12 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     }
     val blocks = ordered(m.blocks)
     // The tools on the photo (owner): the black's point where its film has a base, the measuring window where
-    // it is measured in one.
+    // it is measured in one, a scan's dust.
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
     val framed = m.photo?.window != null && m.unmeasured == null
-    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed })
+    val dusty = m.photo != null && !m.digital && m.unmeasured == null
+    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed }, Effect.Dust.takeIf { dusty })
     // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // A photo's film where no roll holds it, after the base (owner).
@@ -313,6 +316,13 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     }
     // The window's row stands only where the photo has one.
     LaunchedEffect(framed) { if (!framed) state.dropped(Effect.Frame) }
+    LaunchedEffect(dusty) { if (!dusty) state.dropped(Effect.Dust) }
+    // The dust's tool stays up from photo to photo, each one searched as it opens.
+    val dusting = open == Effect.Dust
+    DisposableEffect(m, dusting, m.photo?.index) {
+        if (dusting) m.dusting.start()
+        onDispose { if (dusting) m.dusting.stop() }
+    }
     // A digital photo's films read ahead, so their row comes whole.
     LaunchedEffect(m.folder, m.digital) { if (m.digital) m.askLooseStocks() }
     // A photo misread, turned digital by its Type: its films open, the next question as they are on one read so.
