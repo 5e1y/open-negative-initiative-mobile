@@ -7,6 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewModelScope
@@ -19,7 +24,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 
 /** One finger on a screen's own view, each move in a frame of its own. */
-internal class Finger(private val root: View) {
+internal class Finger(val root: View) {
     private suspend fun frame() = withFrameMillis { }
 
     /** From `from` by each of `runs` in turn, `steps` moves each `gap` ms apart, lying still `rest` frames before it lifts. */
@@ -51,20 +56,24 @@ internal class Finger(private val root: View) {
         MotionEvent.obtain(t0, t0 + at, action, to.x, to.y, 0).let { root.dispatchTouchEvent(it); it.recycle() }
 }
 
-/** `screen` under the hand of `touches` for `ms`, then the jobs it asked of `m` run to `until`, with a real clock behind the engine's threads. */
-internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = { true }, touches: suspend Finger.() -> Unit, screen: @Composable () -> Unit) {
+/**
+ * `screen` under the hand of `touches` for `ms`, then the jobs it asked of `m` run to `until`, with a real clock behind the engine's
+ * threads; `live`, they run at each frame too, as the hand goes on.
+ */
+internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = { true }, touches: suspend Finger.() -> Unit, live: Boolean = false, screen: @Composable () -> Unit) {
+    val jobs = TestCoroutineScheduler()
     val view = ComposeView(context)
     view.setContent {
         Screen {
             screen()
             val root = LocalView.current
+            if (live) LaunchedEffect(Unit) { while (true) withFrameMillis { jobs.runCurrent() } }
             LaunchedEffect(Unit) {
                 repeat(3) { withFrameMillis { } }
                 Finger(root).touches()
             }
         }
     }
-    val jobs = TestCoroutineScheduler()
     val all = m.viewModelScope.coroutineContext.job
     val asleep = all.children.toSet()
     Dispatchers.setMain(StandardTestDispatcher(jobs))
@@ -84,3 +93,20 @@ internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = {
     all.cancel()
     turned { begun.all { it.isCompleted } }
 }
+
+/** Where what is said to begin with `name` lies on the screen, the first one shown; none if nothing is. */
+internal fun Finger.named(name: String): Rect? = (root as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+    .firstOrNull { n ->
+        val said = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        !n.boundsInWindow.isEmpty && said.any { it.startsWith(name) }
+    }?.boundsInWindow
+
+internal suspend fun Finger.press(name: String) {
+    tap(checkNotNull(named(name)) { "$name is not on the screen" }.center)
+    pause(FRAMES)
+}
+
+internal suspend fun pause(frames: Int) = repeat(frames) { withFrameMillis { } }
+
+/** Long enough for what a tap opens to stand. */
+private const val FRAMES = 25

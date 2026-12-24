@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absolutePadding
@@ -127,7 +125,7 @@ import kotlinx.coroutines.delay
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Block
-import fr.courtillon.onimobile.ds.LazySheet
+import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.Note
 import fr.courtillon.onimobile.ds.ToolsSize
 import fr.courtillon.onimobile.ds.ToolsStyle
@@ -354,8 +352,8 @@ private fun verticalInsets(): Dp {
 @Composable
 private fun BaseWhy(top: Dp, live: Boolean, shown: Boolean, pane: Dp?, clear: (() -> Rect?)?, closed: () -> Unit) {
     Overlay(shown, stringResource(R.string.flat_why), closed, top = top, back = live, pane = pane, clear = clear) {
-        LazySheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth().height(IntrinsicSize.Min), kind = SheetKind.DOCKED, closed = closed) {
-            for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) item { Note(stringResource(paragraph)) }
+        Sheet(stringResource(R.string.flat_why), Modifier.fillMaxWidth(), kind = SheetKind.DOCKED, closed = closed) {
+            for (paragraph in listOf(R.string.base_why_1, R.string.base_why_2)) Note(stringResource(paragraph))
         }
     }
 }

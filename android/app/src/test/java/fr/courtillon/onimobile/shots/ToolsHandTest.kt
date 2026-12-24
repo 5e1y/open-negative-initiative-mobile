@@ -1,0 +1,45 @@
+package fr.courtillon.onimobile.shots
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.cash.paparazzi.DeviceConfig
+import fr.courtillon.onimobile.roll.Effect
+import fr.courtillon.onimobile.roll.Engines
+import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.ui.EditorScreen
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Rule
+import org.junit.Test
+
+/** The tools under a real finger, on the editor's own screen. */
+abstract class ToolsHand(device: DeviceConfig) {
+    @get:Rule
+    val paparazzi = paparazzi("fr", device)
+
+    protected val m: RollModel by lazy { model(paparazzi.context).apply { displayed = DustGestureTest.LAID; waiting = null } }
+
+    @After
+    fun after() {
+        Engines.core = null
+        done()
+    }
+
+    internal fun touched(ms: Long = 4000, tool: Effect? = null, touches: suspend Finger.() -> Unit) {
+        // What the hand finds wrong is thrown among the screen's own coroutines: kept, it fails the test.
+        var ended: Result<Unit>? = null
+        paparazzi.fingered(m, ms, { true }, { ended = runCatching { touches() } }, live = true) { EditorScreen(m, tool = tool, raised = tool != null) }
+        checkNotNull(ended) { "the hand did not run to its end" }.getOrThrow()
+    }
+
+    /** The black's why, two paragraphs whole over the tools. */
+    @Test
+    fun theBlacksWhyOpens() = touched(tool = Effect.Base) {
+        press("Pourquoi")
+        assertNotNull(named("Le film nu"))
+    }
+}
+
+class ToolsHandSideTest : ToolsHand(phoneOnItsSide("fr"))
+
+class ToolsHandTest : ToolsHand(phone("fr"))
