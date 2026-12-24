@@ -189,9 +189,9 @@ private fun rememberFilmScene(m: RollModel, drawn: Boolean = false): FilmScene {
     val path = m.folder
     val facts = pileFacts(m, path)
     val perch = LocalPerches.current.at[path]
-    // A roll comes in once: never again as the phone turns.
-    var come by rememberSaveable(path) { mutableStateOf(false) }
-    LaunchedEffect(path) { come = true }
+    // A roll comes in once, never again as the phone turns; one parted since holds other photos, and comes in with them.
+    var come by rememberSaveable(path, m.roll?.photos?.size) { mutableStateOf(false) }
+    LaunchedEffect(path, m.roll?.photos?.size) { come = true }
     return remember(m.prep) {
         val from = m.filmFrom.takeIf { !still && !come && m.step == Step.FILM }
         FilmScene(
@@ -244,6 +244,12 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
     LaunchedEffect(pressed) {
         if (!pressed) return@LaunchedEffect
         scene.landing?.let { l -> snapshotFlow { l.over }.first { it } }
+        // The scans still looked at come first: a pocket never leaves for a roll whose photos are about to be parted.
+        m.splits.sought()
+        if (m.splits.open != null) {
+            pressed = false
+            return@LaunchedEffect
+        }
         // The pocket that leaves wears its film: drawn once so before it goes.
         if (scene.worn != roll.chosen) scene.dress(roll.chosen)
         repeat(2) { withFrameNanos {} }
@@ -274,6 +280,7 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
         end = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ReadOnlyChip(m.readOnly, bare = true)
+                if (m.parted) TextKey(stringResource(R.string.split_key), clicked = m::partAgain)
                 FlatKey(m, flat)
             }
         },

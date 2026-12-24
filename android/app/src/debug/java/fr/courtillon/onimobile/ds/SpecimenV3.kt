@@ -103,6 +103,8 @@ internal fun GlyphShelf() {
             Box(Modifier.width(DS.Space.l))
             CloseDisc {}
             CloseDisc(enabled = false) {}
+            Box(Modifier.width(DS.Space.l))
+            CheckDisc(help) {}
         }
     }
 }

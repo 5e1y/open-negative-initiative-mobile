@@ -61,6 +61,17 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Étirement** (red, green, blue), a photo's own block, narrows or widens a
   channel's window from the anchored black, the hand's own tuning; a pick or a conversion chosen again keeps it.
 
+## Scans of several photos
+
+- **A strip, a sheet of strips or two half frames on one scan are parted into their photos** (owner's call, 2026-12-24, on a mock-up; `ui/SplitScreen.kt`,
+  `roll/Splits.kt`). The scans are looked at as a roll or photos come in, before the film is laid; a roll of ordinary scans sees nothing of it.
+- **The scans are shown already parted**: one after the other the film goes dark, its photos light up and the key counts them; a touch ends it. One key
+  separates them, the word under it keeps the scans whole; on the key the photos fly to the grid they will lie in.
+- **A scan touched comes up close** (`ui/SplitNear.kt`): four grips on the photo in the middle, the next a swipe or a tap away, one taken out or put back, one added by a
+  tap on bare film, the scan kept whole. A side stops at the photo beside it. No word explains any of it.
+- **A scan is asked about once.** Parted or left whole, the roll's first step then shows « Découpage », and a photo's menu parts its scan by hand, strip found or not.
+- **No scan is ever written**: the engine keeps each photo in a small file beside the sidecars (its own `docs/decisions/rolls-and-files.md`).
+
 ## Single photos
 
 - **Single photos** (owner's call, 2026-12-20) are added from either of Home's spaces (`home-and-grid.md`), whose key
