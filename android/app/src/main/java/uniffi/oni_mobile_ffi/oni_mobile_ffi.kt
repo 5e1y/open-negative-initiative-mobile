@@ -1342,7 +1342,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_exported() != 61029) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_flush() != 8874) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_flush() != 21046) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_measured() != 13176) {
@@ -1531,7 +1531,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_refusal() != 52089) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_linked() != 64879) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_linked() != 54990) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 18993) {
@@ -2251,7 +2251,7 @@ public interface CoreInterface {
     fun `exported`(`since`: kotlin.UInt): List<kotlin.UInt>
     
     /**
-     * Writes the open photo's edits to its sidecar now.
+     * Writes every edit not on its disk now, the open photo's and those a write refused on photos left; the first refusal.
      */
     fun `flush`(): kotlin.String?
     
@@ -2594,7 +2594,7 @@ public interface CoreInterface {
     
     /**
      * The open photo on what its roll's photos, or those read with it, say together, or put back on its own reading
-     * alone; its black and every edit stay, one step. Refused where nothing was read together.
+     * alone; its black and every edit stay, one step. Refused where nothing was read together, or on the photo alone.
      */
     fun `setLinked`(`linked`: kotlin.Boolean): Photo
     
@@ -3002,7 +3002,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Writes the open photo's edits to its sidecar now.
+     * Writes every edit not on its disk now, the open photo's and those a write refused on photos left; the first refusal.
      */override fun `flush`(): kotlin.String? {
             return FfiConverterOptionalString.lift(
     callWithHandle {
@@ -4062,7 +4062,7 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     
     /**
      * The open photo on what its roll's photos, or those read with it, say together, or put back on its own reading
-     * alone; its black and every edit stay, one step. Refused where nothing was read together.
+     * alone; its black and every edit stay, one step. Refused where nothing was read together, or on the photo alone.
      */
     @Throws(OniException::class)override fun `setLinked`(`linked`: kotlin.Boolean): Photo {
             return FfiConverterTypePhoto.lift(
@@ -7778,7 +7778,7 @@ public object FfiConverterTypeStage: FfiConverterRustBuffer<Stage> {
 
 /**
  * Where a negative's whites stand: on its film's proportions, reaching the lights read, each channel's on its own, or on
- * the proportions read off the photo itself or its roll, three ways (`oni_settings::frame::Whites`).
+ * the proportions read off the photo itself or its roll, four ways (`oni_settings::frame::Whites`).
  */
 
 enum class Whites {
@@ -7787,7 +7787,8 @@ enum class Whites {
     EXTREMES,
     CAMPS,
     REGARDS,
-    JURY;
+    JURY,
+    STRAIGHTENED;
 
     
 
