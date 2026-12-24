@@ -11,6 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Act
+import uniffi.oni_mobile_ffi.Doing
 
 /** The model's work signal on a virtual clock: when it shows, how long it holds, what drops it. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -107,5 +109,34 @@ class RollModelSignalTest {
         assertTrue(w.shown)
         assertEquals(2, w.episodes)
         w.job.cancel()
+    }
+
+    /** What the engine says stands between two of its steps, and leaves with the wait or as another photo's begins. */
+    @Test
+    fun theEnginesStepIsToldAsLongAsItsWait() = runTest {
+        val asked = MutableStateFlow<Pair<Boolean, Int?>>(false to null)
+        var engine: Doing? = Doing(Act.READING, 0u, 0u, emptyList())
+        var told: Doing? = null
+        val job = launch { overhear(asked, { engine }) { told = it } }
+        fun run(ms: Long = 200) { advanceTimeBy(ms); runCurrent() }
+        run()
+        // Twin: work no one waits on is not told.
+        assertEquals(null, told)
+        asked.value = true to 3
+        run()
+        assertEquals(Act.READING, told?.act)
+        engine = null
+        run()
+        assertEquals(Act.READING, told?.act)
+        asked.value = true to 4
+        run()
+        assertEquals(null, told)
+        engine = Doing(Act.CONVERTING, 0u, 0u, emptyList())
+        run()
+        assertEquals(Act.CONVERTING, told?.act)
+        asked.value = false to null
+        run()
+        assertEquals(null, told)
+        job.cancel()
     }
 }

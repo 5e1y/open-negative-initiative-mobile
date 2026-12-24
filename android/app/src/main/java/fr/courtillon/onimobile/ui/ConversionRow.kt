@@ -57,6 +57,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Handover
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.LocalHaptics
+import fr.courtillon.onimobile.ds.Spinner
 import fr.courtillon.onimobile.ds.TextRole
 import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsStyle
@@ -90,11 +91,12 @@ internal fun ConversionRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Mod
     val names = offered.map { stringResource(conversionName(it)) }
     val haptics = LocalHaptics.current
     LaunchedEffect(shown, m.photo?.index, m.repictured) { if (shown) m.pictureConversions() }
+    val late = shownWorking(m.picturing != null)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = ConversionsStyle.wide(maxWidth, tall, offered.size)
         val lines = nameLines(names, wide)
         SwatchRow(rememberLazyListState(), offered, { it }, offered.indexOf(m.whitesLit).takeIf { it >= 0 }, shown, wide, tall, ends = DS.Space.none) { i, w, place, ringed ->
-            ConversionSwatch(m.picturedOn(w), names[i], i, offered.size, w == m.whitesLit, wide, tall, lines, place, ringed) {
+            ConversionSwatch(m.picturedOn(w), names[i], i, offered.size, w == m.whitesLit, wide, tall, lines, place, ringed, working = late && m.picturing == w) {
                 if (shown && w != m.whitesLit) {
                     haptics.tick()
                     m.convert(w)
@@ -115,15 +117,19 @@ internal fun nameLines(names: List<String>, wide: Dp): Int {
     }
 }
 
-/** One look: the photo it makes, coming in as it is drawn, over its whole name on the swatches' ground; `dose` names what a second tap opens. */
+/**
+ * One look: the photo it makes, coming in as it is drawn, over its whole name on the swatches' ground, the mark there while
+ * its first picture is `working`; `dose` names what a second tap opens.
+ */
 @Composable
 internal fun ConversionSwatch(
-    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, lines: Int, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, picked: () -> Unit,
+    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, lines: Int, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, working: Boolean = false, picked: () -> Unit,
 ) {
     val s = ConversionsStyle
     val lit = fade(chosen)
     val drawn = fade(picture != null)
     val dosed = fade(dose != null)
+    val worked = fade(working && picture == null)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
@@ -153,6 +159,7 @@ internal fun ConversionSwatch(
                 .drawBehind { if (picture != null) covering(picture, drawn.value) },
             contentAlignment = Alignment.Center,
         ) {
+            if (worked.value > 0f) Spinner(Modifier.graphicsLayer { alpha = worked.value })
             Box(
                 Modifier.size(s.dose).graphicsLayer {
                     alpha = dosed.value
@@ -201,11 +208,10 @@ internal fun TieKey(m: RollModel, open: Boolean) {
     val tie = m.tie ?: Tie.OFFERED
     if (!there) return
     val help = stringResource(when (tie) { Tie.LINKED -> R.string.tie_unlink; Tie.ALONE -> R.string.tie_link; Tie.OFFERED -> R.string.accuracy_title })
-    val working = shownWorking(m.measuringRoll)
     Box(Modifier.growing { share.value }) {
         Button(
             "", help = help, size = ButtonSize.COMPACT, kind = ButtonKind.NEUTRAL, on = tie == Tie.LINKED, enabled = open && m.live,
-            state = stringResource(if (tie == Tie.LINKED) R.string.tie_linked else R.string.tie_alone), working = help.takeIf { working },
+            state = stringResource(if (tie == Tie.LINKED) R.string.tie_linked else R.string.tie_alone),
             face = { tone ->
                 Handover(tie, align = Alignment.Center) {
                     val path = when (it) { Tie.LINKED -> TrinilPaths.LINK; Tie.ALONE -> TrinilPaths.LINK_UNLINKED; Tie.OFFERED -> TrinilPaths.LINK_ADD }

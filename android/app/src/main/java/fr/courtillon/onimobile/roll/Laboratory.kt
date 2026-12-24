@@ -27,16 +27,27 @@ class Tried internal constructor(private val open: () -> Int?, private val draw:
 
     private var on by mutableStateOf<On?>(null)
 
+    /** The option being drawn, and of which choice. */
+    private var at by mutableStateOf<Pair<String, String?>?>(null)
+    val drawing: Boolean get() = at != null
+
+    fun draws(c: Control.Choice, key: String?): Boolean = at == c.id to key
+
     /** The open photo on option `key` of `c`; none until it is drawn. */
     fun picture(c: Control.Choice, key: String?): ImageBitmap? = on?.takeIf { it.photo == open() && it.choice == c.id }?.pictures?.get(key)
 
     /** The open photo drawn on every option of `c`, the one chosen first; what was drawn stays until its next lands. */
     suspend fun read(c: Control.Choice) {
         val here = open() ?: return
-        for (o in c.options.sortedByDescending { it.key == c.chosen }) {
-            val drawn = draw(here, c.id, o.key) ?: continue
-            if (open() != here) return
-            lay(c, mapOf(o.key to drawn))
+        try {
+            for (o in c.options.sortedByDescending { it.key == c.chosen }) {
+                at = c.id to o.key
+                val drawn = draw(here, c.id, o.key) ?: continue
+                if (open() != here) return
+                lay(c, mapOf(o.key to drawn))
+            }
+        } finally {
+            at = null
         }
     }
 

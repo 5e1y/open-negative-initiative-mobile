@@ -31,8 +31,8 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   (`RollModel.openRoll`), and a colour roll reads no photo for a window it has not.
 - **The way to the window takes the front photo out of the pocket** and lays it where it is measured; Back runs it the other way.
 - **Prepare is seen on the roll's own grid, one photo at a time** (owner's call, 2026-12-22): the grid fills with the negatives as
-  the files hold them, then each turns positive in its place, in turn, once it is really laid; the photo in hand and its step (Measuring, Writing, Converting)
-  stand under the roll's name, on the export's own line, small. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
+  the files hold them, then each turns positive in its place, in turn, once it is really laid; its step and how far it goes (« Point noir · 3 sur 6 », then
+  Conversion) stand under the roll's name on one small line, and the photos the black is looked for on wear the mark until read. It ends on the grid it already stands on, then opens the first photo when its base is to be picked. No end screen.
   A tap while the photos turn ends the wait and is answered: the photo under the finger opens, off that grid (`RollModel.tapped`).
 - **A roll is converted photo by photo first, its black alone shared** (owner's call, 2026-12-23): the accuracy card then offers to
   read them together, once the base is answered and only as a hand opens the Conversion's swatch, never as a photo opens nor on the
@@ -43,7 +43,8 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   a tap reads it, so the offer dismissed stays within reach. It is a tool's round key beside the pipette, there while the
   Conversion is open; on its side the phone lays it at the head of the swatches.
 - **A measure asked from the editor opens no screen** (owner's ask, 2026-12-23: every photo was decoded once, so it is instant): each photo
-  was measured in its own window as it was first drawn, so the key answers at once; one not drawn yet is read then, the key at work.
+  was measured in its own window as it was first drawn, so the key answers at once; one not drawn yet is read then, the card giving its
+  place to the count of the photos read.
   The window stays in the editor, photo by photo (Cadre de mesure): moved on a measured roll, the whole roll follows.
 - **The window a roll is measured in is proposed from its own photos** (`Core::found_window`, owner's call, 2026-12-22): the roll's last one first,
   else the one found on its scans, else the last roll's, else the whole frame; Reset goes back to the found one. It is laid on the photo's edges and read 8 % inside them on each side (owner's ask,

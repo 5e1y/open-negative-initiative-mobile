@@ -1,6 +1,8 @@
 package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.ds.Popover
+import fr.courtillon.onimobile.ds.StepCapsule
+import fr.courtillon.onimobile.ds.saidLate
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -95,7 +97,8 @@ import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
 import fr.courtillon.onimobile.ds.DevelopStyle
-import fr.courtillon.onimobile.ds.Spinner
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import fr.courtillon.onimobile.ds.fitted
 import fr.courtillon.onimobile.ds.flightChrome
 import fr.courtillon.onimobile.ds.flightHidden
@@ -754,7 +757,8 @@ private fun StagePlace(m: RollModel, staged: Staged, key: String) {
 
 /**
  * The stage's one wait, past the time a wait takes to show: the small mark on its plate, at the middle of a photo still
- * being read, at the foot of one shown while its edit, a paste or the roll's open runs on; `by` shifts the engine's rects.
+ * being read, at the foot of one shown while its edit, a paste or the roll's open runs on, then what is done beside it;
+ * `by` shifts the engine's rects.
  */
 @Composable
 private fun StageWait(m: RollModel, staged: Staged, modifier: Modifier = Modifier, by: () -> Offset) {
@@ -763,21 +767,24 @@ private fun StageWait(m: RollModel, staged: Staged, modifier: Modifier = Modifie
     val shown = if (LocalInspectionMode.current) (if (m.signalling) 1f else 0f) else faded
     if (shown <= 0f) return
     val reading = m.waiting != null || !m.live
+    val step = saidLate(m.signalling, said(m))
     val said = stringResource(R.string.photo_opening)
-    val s = DS.SpinnerStyle
     Box(
         modifier.fillMaxSize().then(if (reading) Modifier.semantics { contentDescription = said; liveRegion = LiveRegionMode.Polite } else Modifier),
     ) {
-        Box(
-            Modifier.offset {
-                val d = m.displayed.takeIf { !reading }
-                val stage = d?.stage?.rect()?.translate(by()) ?: staged.stage
-                val print = d?.photo?.rect()?.translate(by())?.intersect(stage)?.takeUnless { it.isEmpty } ?: stage
-                val half = s.plate.toPx() / 2
-                val y = if (reading) print.center.y else print.bottom - half - DS.Space.m.toPx()
-                IntOffset((print.center.x - half).roundToInt(), (y - half).roundToInt())
-            }.size(s.plate).graphicsLayer { alpha = shown }.drawBehind { drawCircle(DS.Colour.ground, alpha = s.plateInk) },
-            contentAlignment = Alignment.Center,
-        ) { Spinner() }
+        StepCapsule(
+            step,
+            Modifier.layout { measurable, _ ->
+                val laid = measurable.measure(Constraints())
+                layout(0, 0) {
+                    val d = m.displayed.takeIf { !reading }
+                    val stage = d?.stage?.rect()?.translate(by()) ?: staged.stage
+                    val print = d?.photo?.rect()?.translate(by())?.intersect(stage)?.takeUnless { it.isEmpty } ?: stage
+                    val half = laid.height / 2f
+                    val y = if (reading) print.center.y else print.bottom - half - DS.Space.m.toPx()
+                    laid.place((print.center.x - laid.width / 2f).roundToInt(), (y - half).roundToInt())
+                }
+            }.graphicsLayer { alpha = shown },
+        )
     }
 }

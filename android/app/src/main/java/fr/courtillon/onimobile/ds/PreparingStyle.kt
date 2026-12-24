@@ -9,6 +9,8 @@ object PreparingStyle {
     const val pollMs = 150L
     /** What the photos' measure takes of a run that reads them, the rest its photos turning. */
     const val measures = 0.9f
+    /** What the search for its black takes of a run that measures none, its photos turning the rest. */
+    const val looks = 0.5f
     /** A Prepare begun this lately brings its pocket; one come back to has its photos laid already. */
     const val freshMs = 600L
 }

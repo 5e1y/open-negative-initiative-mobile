@@ -45,7 +45,8 @@ import fr.courtillon.onimobile.ds.LocalMotion
 import fr.courtillon.onimobile.ds.Picture
 import fr.courtillon.onimobile.ds.Plane
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.Spinner
+import fr.courtillon.onimobile.ds.StepWords
+import fr.courtillon.onimobile.ds.saidLate
 import fr.courtillon.onimobile.ds.carryIn
 import fr.courtillon.onimobile.ds.catchOn
 import fr.courtillon.onimobile.ds.crossfade
@@ -624,9 +625,9 @@ internal suspend fun RollModel.sharp(i: Int, flight: Flight): Sharp? {
 /** The least long side of a picture shown whole: a grid tile's is a quarter of it, and blurs. */
 private const val SHARP_SIDE = 800
 
-/** Under the photo at rest in the editor while it is read: the small mark, once the wait is worth saying. */
+/** Under the photo at rest in the editor while it is read: the small mark once the wait is worth saying, then what is done. */
 @Composable
-private fun RestMark(gf: GridFlight, origin: () -> Offset) {
+private fun RestMark(m: RollModel, gf: GridFlight, origin: () -> Offset) {
     // A shot draws one frame: the mark there at once.
     val on by produceState(LocalInspectionMode.current && gf.waiting, gf.waiting) {
         if (value) return@produceState
@@ -639,12 +640,13 @@ private fun RestMark(gf: GridFlight, origin: () -> Offset) {
     val there by remember(gf) { derivedStateOf { gf.p() >= 1f } }
     val shown = fade(on && there)
     if (!(on && there) && shown.value == 0f) return
-    val side = DS.SpinnerStyle.size
+    val step = saidLate(on && there, said(m))
     // Placed as it is drawn, after the photo it stands under: where that rests is known only then.
-    Spinner(
+    StepWords(
+        step,
         Modifier.drawWithContent {
             val r = gf.resting()?.translate(-origin()) ?: return@drawWithContent
-            translate(r.center.x - side.toPx() / 2, r.bottom + PhotoFlightStyle.markGap.toPx()) { this@drawWithContent.drawContent() }
+            translate(r.center.x - size.width / 2, r.bottom + PhotoFlightStyle.markGap.toPx()) { this@drawWithContent.drawContent() }
         }.graphicsLayer { alpha = shown.value },
     )
 }
@@ -705,7 +707,7 @@ internal fun GridLayers(m: RollModel, gf: GridFlight, shown: () -> Float, touche
     }
     if (flying()) {
         Box(Modifier.fillMaxSize().drawBehind { with(gf) { drawFlying(m, flight, origin) } })
-        RestMark(gf) { origin }
+        RestMark(m, gf) { origin }
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -25,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -55,7 +58,8 @@ import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.PreparingStyle
 import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.fade
-import fr.courtillon.onimobile.ds.RunWords
+import fr.courtillon.onimobile.ds.Spinner
+import fr.courtillon.onimobile.ds.StepWords
 import fr.courtillon.onimobile.ds.filled
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.reducedMotion
@@ -68,6 +72,7 @@ import fr.courtillon.onimobile.roll.RunClock
 import fr.courtillon.onimobile.roll.Said
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.readyText
+import uniffi.oni_mobile_ffi.Act
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -141,7 +146,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
     val over by remember { derivedStateOf { turned.value >= 1f } }
     val measuring = m.prepRunning && !finishing
     val converting = finale != null || !m.prepRunning && m.measured.isEmpty()
-    val line: (@Composable () -> Unit)? = if (converting && over) null else { { RunLine(done, total, m.measured.isNotEmpty(), measuring, turned.takeIf { converting }) } }
+    val line: (@Composable () -> Unit)? = if (converting && over) null else { { RunLine(m, done, total, measuring, turned.takeIf { converting }) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val home = min(maxWidth - gutter() * 2, PileStyle.mostCell)
         // Its pocket in the bar, where the grid it opens on then has it come down from.
@@ -167,17 +172,35 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
 
 private const val NANOS = 1e9f
 
-/** The run under the roll's name: the photo in hand, what is done to it, and how far it all is. `turned` once the photos turn. */
+/**
+ * The run under the roll's name: what is done, on which of its photos, and how far it all is. `turned` once the photos
+ * turn. A roll not measured has its black looked for on a few of them, that search and their turning half the run each.
+ */
 @Composable
-private fun RunLine(done: Int, total: Int, read: Boolean, measuring: Boolean, turned: State<Float>?) {
-    val steps = listOf(R.string.step_measuring, R.string.step_writing, R.string.step_converting).map { stringResource(it) }
-    val step = if (turned != null) 2 else if (measuring) 0 else 1
+private fun RunLine(m: RollModel, done: Int, total: Int, measuring: Boolean, turned: State<Float>?) {
     val at by remember(turned, done, total) { derivedStateOf { turned?.let { (total * it.value).toInt() } ?: done } }
-    val photo = stringResource(R.string.export_at, min(at + 1, total), total)
-    // A roll laid with no photo read has nothing to measure: its photos turning are the whole run.
-    val measures = if (read || turned == null) PreparingStyle.measures else 0f
-    val share = at.toFloat() / max(1, total)
-    RunWords(photo, steps, step, if (turned == null) measures * share else measures + (1f - measures) * share, Modifier.said("$photo, ${steps[step]}"), under = true)
+    val doing = m.doing?.takeIf { turned == null }
+    val act = when {
+        turned != null -> Act.CONVERTING
+        doing?.act == Act.BLACK || doing?.act == Act.WRITING -> doing.act
+        !m.measures -> Act.BLACK
+        else -> if (measuring) Act.MEASURING else Act.WRITING
+    }
+    val head = if (m.measures) PreparingStyle.measures else PreparingStyle.looks
+    val (n, of) = when (act) {
+        Act.WRITING -> 0 to 0
+        Act.BLACK -> (doing?.done?.toInt() ?: 0) to (doing?.total?.toInt() ?: 0)
+        else -> at to total
+    }
+    val gone = n.toFloat() / max(1, of)
+    val share = when (act) {
+        Act.CONVERTING -> head + (1f - head) * gone
+        Act.BLACK -> if (m.measures) head else head * gone
+        Act.MEASURING -> head * gone
+        else -> head
+    }
+    val step = said(act, n, of, share)
+    StepWords(step, Modifier.said(listOfNotNull(step.name, step.count).joinToString(" ")), under = true)
 }
 
 /** Whether the run has lasted long enough for its Stop to be worth showing. */
@@ -243,6 +266,8 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
     val shown = fade(negative.value != null)
     val moving by remember(i) { derivedStateOf { share(i).let { it > 0f && it < 1f } } }
     val said = stringResource(R.string.grid_frame, frameNumber(i, m.flat) ?: (i + 1))
+    // Among those the roll's black is looked for on, until it is read.
+    val looked = fade(remember(m, i) { derivedStateOf { m.finale == null && m.doing?.let { it.act == Act.BLACK && i.toUInt() in it.under } == true } }.value)
     Box(
         Modifier.zIndex(if (moving) 1f else 0f).arrivalTile(k).fillMaxWidth().aspectRatio(1f)
             .turned { if (still || negative.value == null) 0f else share(i) }
@@ -260,7 +285,14 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
                 }
             }
             .semantics { contentDescription = said },
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        val plate = DS.SpinnerStyle
+        if (looked.value > 0f) Box(
+            Modifier.size(plate.plate).graphicsLayer { alpha = looked.value }.drawBehind { drawCircle(DS.Colour.ground, alpha = plate.plateInk) }.clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) { Spinner() }
+    }
 }
 
 /**

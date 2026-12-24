@@ -158,6 +158,8 @@ internal fun ProgressV3Shelf() {
         ProgressLine(stringResource(R.string.specimen_progress_words), 4f / 23f, time = stringResource(R.string.specimen_progress_time))
         ProgressLine(stringResource(R.string.specimen_progress_wait), null)
         RunWords(stringResource(R.string.export_at, 12, 36), listOf(R.string.step_reading, R.string.step_demosaicing, R.string.step_rendering, R.string.step_jpeg, R.string.step_writing).map { stringResource(it) }, 1, 12f / 36f)
+        StepWords(StepSaid(stringResource(R.string.step_black), stringResource(R.string.step_count, 3, 6), 2f / 6f), under = true)
+        StepCapsule(StepSaid(stringResource(R.string.step_reading)))
         Name(R.string.specimen_known)
         Spinner(fraction = 0.4f)
     }

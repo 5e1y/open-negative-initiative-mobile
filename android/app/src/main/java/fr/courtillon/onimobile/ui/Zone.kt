@@ -265,7 +265,7 @@ private fun rowName(e: Effect): String = when (e) {
 @Composable
 private fun RowScope.RowKind(m: RollModel) {
     val names = KINDS.map { stringResource(kindName(it)) }
-    Options(m, stringResource(R.string.kind_tile), names, names, KINDS.indexOf(m.photo?.laidFilm), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
+    Options(m, stringResource(R.string.kind_tile), names, names, KINDS.indexOf(m.kindLit), ToolsStyle.sized(false, 1f), Modifier.weight(1f).fillMaxHeight()) {
         m.chooseLooseFilm(KINDS[it])
     }
 }

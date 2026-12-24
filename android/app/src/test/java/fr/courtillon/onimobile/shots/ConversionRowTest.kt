@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Whites
 
 /** The open photo as each conversion it offers would lay it, told apart by their light. */
@@ -61,6 +62,17 @@ class ConversionRowTest : ConversionRowShots("row", phone("fr")) {
         // Twin: another photo opened meanwhile shows its own.
         m.photo = m.photo?.copy(index = 5u, whites = Whites.EXTREMES)
         assertEquals(Whites.EXTREMES, m.whitesLit)
+    }
+
+    /** So does a single photo's type, while the photo is read again as it. */
+    @Test
+    fun aTapLightsItsTypeAtOnce() {
+        val m = negative(null).apply { photo = photo!!.copy(laidFilm = Film.MONOCHROME) }
+        m.chooseLooseFilm(Film.COLOUR)
+        assertEquals(Film.COLOUR, m.kindLit)
+        // Twin: another photo opened meanwhile shows its own.
+        m.photo = m.photo?.copy(index = 5u)
+        assertEquals(Film.MONOCHROME, m.kindLit)
     }
 
     /** The pictures are the open photo's alone. */

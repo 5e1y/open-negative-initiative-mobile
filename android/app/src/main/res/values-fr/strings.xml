@@ -488,6 +488,8 @@
     <string name="step_jpeg">Compression</string>
     <string name="step_tiff">Encodage</string>
     <string name="step_writing">Écriture</string>
+    <string name="step_black">Point noir</string>
+    <string name="step_count">%1$d sur %2$d</string>
     <string name="step_measuring">Mesure</string>
     <string name="step_converting">Conversion</string>
     <plurals name="export_in">

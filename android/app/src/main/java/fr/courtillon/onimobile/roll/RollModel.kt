@@ -29,7 +29,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
+import uniffi.oni_mobile_ffi.Act as EngineAct
 import uniffi.oni_mobile_ffi.BaseProbe
+import uniffi.oni_mobile_ffi.Doing as EngineDoing
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.AndroidViewModel
@@ -554,6 +556,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Whether the app may look for the photos' files; a test answers for the system. */
     internal var allowed: () -> Boolean = { android.os.Environment.isExternalStorageManager() }
     var progress by mutableStateOf<Progress?>(null)
+    /** What the engine last said it does under the wait that runs; none once it ends. */
+    var doing by mutableStateOf<EngineDoing?>(null)
     private var accessNow by mutableStateOf(accessOf(saved))
     /**
      * All-files access as Home shows it, kept with the activity's state: a process the system took while the person
@@ -970,12 +974,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val asked = snapshotFlow {
                 when {
                     comparing -> Work.HIDDEN
+                    // It is told where its offer stood, on the count of its photos.
+                    measuringRoll -> Work.NONE
                     // A restored editor stands drawn before its engine does: its touches wait, and say so.
-                    waiting != null || busy || (!live && step == Step.EDITOR) -> Work.UNDER_WAY
+                    awaited -> Work.UNDER_WAY
                     else -> Work.NONE
                 }
             }
             signal(asked, SystemClock::uptimeMillis) { signalling = it }
+        }
+        viewModelScope.launch {
+            // Read lock-free, off the thread the work holds.
+            overhear(snapshotFlow { (prepRunning || awaited) to waiting }, { withContext(Dispatchers.Default) { engine?.doing() } }) { doing = it }
         }
         viewModelScope.launch {
             for (id in aims) {
@@ -1757,6 +1767,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The engine's own words for what it refused. */
     private fun reasonOf(e: Throwable): String = (e as? OniException.Failed)?.reason ?: e.message ?: e.toString()
 
+    /** Whether the hand waits on the open photo: one being read, or a step it asked that has not landed. */
+    private val awaited: Boolean get() =
+        waiting != null || busy || kindAsked != null || whitesAsked?.let { it.photo == onStage() } == true || (!live && step == Step.EDITOR)
+
+    /** What the wait under way does, as the engine says it, else as the hand asked it; none for work with no name. */
+    val underWay: EngineAct? get() = doing?.act ?: when {
+        measuringRoll -> EngineAct.MEASURING
+        waiting != null || kindAsked != null || !live && step == Step.EDITOR -> EngineAct.READING
+        whitesAsked != null -> EngineAct.CONVERTING
+        else -> null
+    }
+
     /** Work under way: busy while any runs, so a job cancelled for a later one never clears the later's wait. */
     private var running = 0
 
@@ -2321,7 +2343,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun previewOf(i: Int): ImageBitmap? = previews[i]
 
     /** Whether the Prepare under way measures its photos, each negative then shown as it is read, never before. */
-    private var measures = false
+    internal var measures = false
+        private set
 
     /**
      * Photo `i` as Preparing's grid lays it: its negative, or its positive once the roll is written and no negative of it
@@ -2557,12 +2580,33 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         viewModelScope.launch { call { it.stocks(f) }?.let { looseShelves[f] = it } }
     }
 
-    /** The open single photo read as `f` where its picture misread it, the stocks of that type listed then. */
+    /** A type a tap asked of single photo `photo`, until the photo is read as it. */
+    private data class KindAsk(val photo: Int, val to: Film)
+
+    private var kindAsked by mutableStateOf<KindAsk?>(null)
+    private var kinding: Job? = null
+
+    /** The open photo's type as a tap just asked it, lit before the engine answers; else the one it is read as. */
+    val kindLit: Film? get() = photo?.let { p -> kindAsked?.takeIf { it.photo == p.index.toInt() }?.to ?: p.laidFilm }
+
+    /**
+     * The open single photo read as `f` where its picture misread it, the stocks of that type listed then; tapped faster than
+     * it is read, only the latest waits.
+     */
     fun chooseLooseFilm(f: Film) {
-        if (photo?.laidFilm == f) return
-        viewModelScope.launch {
-            edited { it.setFilm(f) }.join()
-            call { it.stocks(f) }?.let { looseShelves[f] = it }
+        if (kindLit == f) return
+        kindAsked = KindAsk(handOn ?: return, f)
+        if (kinding?.isActive == true) return
+        kinding = viewModelScope.launch {
+            while (true) {
+                val next = kindAsked ?: break
+                // A photo left takes no type meant for it, nor gives it to the next.
+                if (onStage() == next.photo) {
+                    edited { it.setFilm(next.to) }.join()
+                    call { it.stocks(next.to) }?.let { looseShelves[next.to] = it }
+                }
+                if (kindAsked == next) kindAsked = null
+            }
         }
     }
 
@@ -2631,14 +2675,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var repictured by mutableIntStateOf(0)
         private set
 
+    /** The conversion the open photo is being drawn on, for its picture. */
+    var picturing by mutableStateOf<Whites?>(null)
+        private set
+
     /** The open photo drawn on every conversion it offers, the one it stands on first; what was drawn stays until its next lands. */
     suspend fun pictureConversions() {
         val p = photo ?: return
         val i = p.index.toInt()
-        for (w in p.conversions.sortedByDescending { it == p.whites }) {
-            val drawn = quiet { it.whitesPicture(p.index, w, ConversionsStyle.side) }?.image() ?: continue
-            if (photo?.index?.toInt() != i) return
-            pictured = Pictured(i, pictured?.takeIf { it.photo == i }?.on.orEmpty() + (w to drawn))
+        try {
+            for (w in p.conversions.sortedByDescending { it == p.whites }) {
+                picturing = w
+                val drawn = quiet { it.whitesPicture(p.index, w, ConversionsStyle.side) }?.image() ?: continue
+                if (photo?.index?.toInt() != i) return
+                pictured = Pictured(i, pictured?.takeIf { it.photo == i }?.on.orEmpty() + (w to drawn))
+            }
+        } finally {
+            picturing = null
         }
     }
 
@@ -2685,10 +2738,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         measuringRoll = true
         val t = ticket
         launchBusy {
-            val read = try { attempt(preparing) { it.measureRoll(to) } } finally { measuringRoll = false }
-            // A roll left meanwhile keeps its own lights, and says nothing of it here.
-            if (t != ticket) return@launchBusy
-            read.onFailure { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }.onSuccess { edited(whole = true) {}.join() }
+            // Told until the photo shows what it changed.
+            try {
+                val read = attempt(preparing) { it.measureRoll(to) }
+                // A roll left meanwhile keeps its own lights, and says nothing of it here.
+                if (t != ticket) return@launchBusy
+                read.onFailure { raise(Trouble(OTHER, reasonOf(it), fault = true, recover = null)) }.onSuccess { edited(whole = true) {}.join() }
+            } finally {
+                measuringRoll = false
+            }
         }
     }
 
