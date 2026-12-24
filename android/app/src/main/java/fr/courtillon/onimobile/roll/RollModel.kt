@@ -877,9 +877,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key -> quiet { it.choicePicture(i.toUInt(), id, key, ConversionsStyle.side) }?.image() }
     /** The open photo's dust, while its tool is up. */
     val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
-    /** Where each photo's base was picked, by its file, and where each roll's last was, on the scan: the point comes back there. */
-    private val basePlaces = HashMap<String, Offset>()
-    private val rollPlaces = HashMap<String?, Offset>()
+    /** Where the black's point was laid by itself on the open photo: let go there, it reads nothing new. */
+    private var placedAt: Offset? = null
+    /** The single photos whose black was said laid, or laid by the hand: a photo opened again says it no more. */
+    private val blackTold = HashSet<String>()
     private val aimed = MutableStateFlow<Aim?>(null)
     private var presses = 0
     /** How many photos earlier runs of a resumed export wrote. */
@@ -2337,12 +2338,24 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         settled()
         val t = ticket
         started(measures = false)
-        val tried = attempt(preparing) { it.prepareGeneric(chosen) }
+        stopWanted = false
+        commitAsked = false
+        begun = false
+        // Its black is looked for on its photos: as long as a measured one, no other roll opens under it and Stop ends it.
+        prepRunning = true
+        val watch = viewModelScope.launch {
+            while (!seen(runCatching { withContext(Dispatchers.Default) { engine?.progress() } }.getOrNull())) delay(PreparingStyle.pollMs)
+        }
+        val tried = try { attempt(preparing) { it.prepareGeneric(chosen) } } finally {
+            prepRunning = false
+            watch.cancel()
+        }
         val path = folder
         if (t != ticket || path == null) return
         tried.exceptionOrNull()?.let { e ->
             step = Step.FILM
             val res = getApplication<Application>().resources
+            if (stopWanted) return notify(NoticeKind.PREP_STOPPED, null, Step.FILM, res.getString(R.string.prep_stopped_film))
             val why = attempt { it.prepareFailure() }.getOrNull()?.reason ?: reasonOf(e)
             return notify(NoticeKind.PREP_FAILED, NoticeAction.Details(why), Step.FILM, res.getString(R.string.prep_unwritten))
         }
@@ -2939,9 +2952,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The roll read again as prepared, then its finale: the grid's tiles are drawn anew, each turned as it lands. */
     private suspend fun finish(path: String, seconds: Int, partial: Boolean) {
-        // The roll stands on another base: where the last was picked says nothing of it.
-        rollPlaces.remove(path)
-        basePlaces.keys.removeAll { File(it).parent == path }
         call(OTHER) { it.openRoll(path) }?.let {
             // A roll opened holds no flat-field: what the window step reads next is read once it is given again.
             flatGiven = false
@@ -2986,8 +2996,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             this.tapped = tapped
             viewModelScope.launch {
                 shown(first, anew = true, under = true)
-                // Laid by the Prepare itself, the black is told as a hand's is: its tool shows where it was read.
-                if (grid && photo?.baseShown != null && photo?.awaitingBase == false) rollBased()
+                if (grid) blackFound()
             }
             return
         }
@@ -3004,7 +3013,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             readPanel()
             toEditor()
             redraw()
+            blackFound()
         }
+    }
+
+    /** Laid by the Prepare itself, the roll's black is told as a hand's is: its tool shows where it was read. */
+    private fun blackFound() {
+        if (photo?.baseLaid == true) rollBased()
     }
 
     /**
@@ -3152,6 +3167,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readMarks()
         if (left != null && left != index) tile(left, true)
         ahead(index, ask)
+        // Found as it opened, a single photo's black is told as a hand's is.
+        if (loose && o.photo.baseShown != null && o.photo.baseLaid && openFile?.let(blackTold::add) == true) based()
     }
 
     /**
@@ -4039,13 +4056,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun skipBase() = edited { it.skipBase() }
 
     /**
-     * The base's point laid on the open photo: where its base was picked, else its roll's, whose one black it wears, else where
-     * the engine found its bare film, else at its centre.
+     * The base's point laid on the open photo where the engine shows the black it wears, looked for on this photo where it is
+     * not known yet, else at its centre.
      */
-    fun placePoint() {
-        val found = photo?.baseShown?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
-        val on = openFile?.let(basePlaces::get) ?: rollPlaces[folder].takeIf { !loose } ?: found ?: Offset(0.5f, 0.5f)
+    suspend fun placePoint() {
+        val index = photo?.index
+        val found = photo?.baseShown ?: attempt { it.findBase() }.getOrNull()
+        if (photo?.index != index) return
+        val on = found?.let { Offset(it.x.toFloat(), it.y.toFloat()) } ?: Offset(0.5f, 0.5f)
         basePoint = photo?.pose()?.laid(on) ?: on
+        placedAt = basePoint
     }
 
     /** The point moved by `by`, a share of the photo across and down, kept on the photo. */
@@ -4063,14 +4083,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Where the open photo lies: its frame on show, else the place read for it before its open. */
     fun photoRect(): Rect? = displayed?.photo?.rect() ?: laid?.takeIf { it.photo == photo?.index?.toInt() }?.at?.photo?.rect()
 
-    /** The point let go or confirmed: it goes at once, the hand free, and the base is picked under it, one undo step. */
+    /**
+     * The point let go or confirmed: it goes at once, the hand free, and the base is picked under it, one undo step. Never
+     * moved over a black read on bare film, it leaves that black as it is.
+     */
     fun dropPoint() {
         val at = basePoint ?: return
+        if (at == placedAt && photo?.baseLaid == true) return cancelPoint()
         basePoint = null
         loupeGone(laid = true)
-        val on = photo?.pose()?.scanned(at) ?: at
-        openFile?.let { basePlaces[it] = on }
-        rollPlaces[folder] = on
+        openFile?.let(blackTold::add)
         pickAt(at.x.toDouble(), at.y.toDouble())
     }
 
@@ -4107,11 +4129,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             var laid = false
             try { edited { it.pickBase(x, y); laid = true }.join() } finally { bases-- }
             if (!laid || photo?.awaitingBase != false) return@launch
-            val res = getApplication<Application>().resources
-            if (loose) did(res.getString(R.string.notice_base_set), kind = NoticeKind.BASE_SET)
-            else rollBased()
+            if (loose) based() else rollBased()
         }
     }
+
+    /** The single photo's black said laid. */
+    private fun based() = did(getApplication<Application>().resources.getString(R.string.notice_base_set), kind = NoticeKind.BASE_SET)
 
     /** The roll's one black said laid. */
     private fun rollBased() = did(getApplication<Application>().resources.getString(R.string.notice_roll_base_set), kind = NoticeKind.ROLL_BASE_SET)

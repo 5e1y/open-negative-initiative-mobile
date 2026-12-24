@@ -467,6 +467,7 @@
     <string name="window_adjusted">Cadre ajusté</string>
     <string name="dot_between">\u00A0·\u0020</string>
     <string name="prep_stopped">Mesure arrêtée. Votre cadre est gardé.</string>
+    <string name="prep_stopped_film">Préparation arrêtée. Votre pellicule est gardée.</string>
     <string name="prep_failed">La mesure a échoué. Vos choix sont gardés.</string>
     <string name="prep_failed_hint">Ajustez le cadre ou relancez.</string>
     <string name="prep_unwritten">Le rouleau n’a pas pu être enregistré. Vos choix sont gardés.</string>

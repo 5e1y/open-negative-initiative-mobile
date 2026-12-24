@@ -469,6 +469,7 @@
     <string name="window_adjusted">Window adjusted</string>
     <string name="dot_between">\u00A0·\u0020</string>
     <string name="prep_stopped">Measuring stopped. Your window is kept.</string>
+    <string name="prep_stopped_film">Preparing stopped. Your film is kept.</string>
     <string name="prep_failed">Measuring failed. Your choices are kept.</string>
     <string name="prep_failed_hint">Adjust the window or try again.</string>
     <string name="prep_unwritten">The roll couldn’t be saved. Your choices are kept.</string>

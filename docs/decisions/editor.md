@@ -168,11 +168,12 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   **A flick along is the next photo's, never a pick** (owner's call, 2026-12-23): quick and still at a page's pace as it lifts, it leaves the
   black as it was and pages (`flicked`); while the base is still asked the point waits on the photo it lands on.
 - **The black is laid with no hand where the bare film is sure** (owner's ask, 2026-12-24): by Prepare for a roll, said on its grid in the words a
-  hand's pick has, and as a photo alone opens. The tool's point then stands where it was read (`Photo.baseShown`), for a hand to move; not
+  hand's pick has, and as a photo alone opens, said once. The tool's point stands where the photo on screen holds that black, asked of the engine on
+  each photo (`Core::find_base`), never the place of another photo's pick; left unmoved over a black already laid, its check lays nothing. Not
   sure, the base is asked as before with the point already on the best guess, so its check is often enough. No new screen.
 - **A photo paged opens as it arrives**, half a pixel from its place (`pageRest`), never held for its spring's unseen tail.
   In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the word said aside tells it, and on the next photo the point
-  comes back where the roll's was last picked. A photo opened alone keeps its own.
+  stands where that photo holds it. A photo opened alone keeps its own.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame
