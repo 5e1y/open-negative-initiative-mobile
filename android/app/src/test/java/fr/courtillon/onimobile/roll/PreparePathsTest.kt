@@ -42,13 +42,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** An engine that notes what Prepare asks of it, its read of a flat-field held at `flat`, its Prepares refused where `refuses`. */
-private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var refuses: Boolean = false) : Core(NoHandle) {
+private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var refuses: Boolean = false, private val search: CountDownLatch? = null) : Core(NoHandle) {
+    @Volatile private var searching = false
     /** What was asked, in turn. */
     val asked = CopyOnWriteArrayList<String>()
 
     override fun watch(watcher: Watcher) {}
     override fun flush(): String? = null
-    override fun progress() = Progress(0u, 24u, false, false, Stage.RENDERING, null)
+    override fun progress() = Progress(0u, 24u, searching, false, Stage.RENDERING, null)
     override fun measured(since: UInt): List<Measured> = emptyList()
     override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16)).also { asked += "frame" }
     override fun photoPreview(index: UInt, side: UInt): Picture? = null
@@ -63,7 +64,14 @@ private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var
         asked += "flat read"
     }
 
-    override fun prepareGeneric(stock: String): UInt = prepared()
+    override fun stop() { asked += "stop"; search?.countDown() }
+    override fun prepareGeneric(stock: String): UInt {
+        if (search == null) return prepared()
+        searching = true
+        search.await(10, TimeUnit.SECONDS)
+        searching = false
+        throw OniException.Failed("stopped")
+    }
     override fun prepare(film: Film, stock: String, window: Window): UInt = prepared()
     private fun prepared(): UInt {
         asked += "prepare"
@@ -172,6 +180,26 @@ class PreparePathsTest {
             assertEquals(Step.EDITOR, m.step)
             clock.until { "open $open" in core.asked }
         }
+    }
+
+    /** A colour roll's black is looked for as its Prepare runs: no roll opens under it, and Stop goes back to its film. */
+    @Test
+    fun aColourPrepareHoldsTheEngineAndStops() = alone {
+        val core = PathCore(search = CountDownLatch(1))
+        val (m, clock) = on(core)
+        m.startPrepare()
+        clock.until { m.step == Step.FILM }
+        m.filmNext()
+        clock.until { m.prepRunning }
+        m.leavePrepare()
+        m.openRoll("another")
+        assertEquals(NoticeKind.PREPARE_WAITS, m.notice?.kind)
+        m.openRoll(m.folder!!)
+        assertEquals(Step.PREPARING, m.step)
+        m.stop()
+        clock.until { !m.prepRunning && m.step == Step.FILM }
+        assertTrue("stop" in core.asked)
+        assertEquals(NoticeKind.PREP_STOPPED, m.notice?.kind)
     }
 
     @Test
