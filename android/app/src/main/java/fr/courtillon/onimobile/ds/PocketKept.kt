@@ -34,7 +34,12 @@ private class Pockets(share: Int) : LruCache<PocketRecipe, PocketArt>((Runtime.g
 }
 
 /** The app is cached by the system: only the pockets used last stay. */
-internal fun letPocketsGo() = listOf(made, drafts).forEach { it.trimToSize(it.maxSize() / 4) }
+internal fun letPocketsGo() = listOf(made, drafts, spines).forEach { it.trimToSize(it.maxSize() / 4) }
+
+/** The spines made, a name and a colour each: light enough to keep a whole shelf's. */
+private val spines = object : LruCache<PocketRecipe, PocketSpine>(24 * 1024 * 1024) {
+    override fun sizeOf(key: PocketRecipe, value: PocketSpine) = value.sheet.image.width * value.sheet.image.height * 4
+}
 
 /** The grains read last: each is needed only while a pocket is made of it. */
 private val grains = LruCache<PocketPaper, ImageBitmap>(3)
@@ -48,18 +53,30 @@ private val swatches = LruCache<Swatch, ImageBitmap>(4 * PocketPaper.entries.siz
 private data class Swatch(val look: PocketLook, val film: PocketColours?, val side: Int)
 
 /**
- * The pocket `recipe` says, made off the main thread; until it is, the one before, else its draft where one is `drafted`, null when there is none. It `waits` that
- * many milliseconds first, so what matters less is made once what moves has landed; asked another meanwhile, it is never made.
+ * The pocket `recipe` says, made off the main thread; until it is, the one before, else its draft where one is `drafted`, null when
+ * there is none. It `waits` that many milliseconds first, so what matters less is made once what moves has landed; asked
+ * another meanwhile, it is never made, nor is one not `asked`.
  */
 @Composable
-internal fun rememberPocketArt(recipe: PocketRecipe, waits: Int = 0, drafted: Boolean = false): PocketArt? {
+internal fun rememberPocketArt(recipe: PocketRecipe, waits: Int = 0, asked: Boolean = true, drafted: Boolean = false): PocketArt? {
     val resources = LocalContext.current.resources
     val fonts = LocalFontFamilyResolver.current
-    return kept(recipe, made, waits, if (drafted) drafts[recipe] else null) { pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
+    return kept(recipe, made, waits, asked, if (drafted) drafts[recipe] else null) { pocketArt(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
+}
+
+/** The spine of the pocket `recipe` says, made as it is; none unless `asked`. */
+@Composable
+internal fun rememberPocketSpine(recipe: PocketRecipe, waits: Int = 0, asked: Boolean = true): PocketSpine? {
+    val resources = LocalContext.current.resources
+    val fonts = LocalFontFamilyResolver.current
+    return kept(recipe, spines, waits, asked) { pocketSpine(recipe, measurer(fonts), { grain(resources, it) }, ::soften) }
 }
 
 /** The pocket `recipe` says when it is made already, as Home's own is. */
 internal fun pocketKept(recipe: PocketRecipe): PocketArt? = made[recipe]
+
+/** Whether the pocket `recipe` says can be drawn as `tilt` has it: whole, or by its spine alone when it lies down. */
+internal fun pocketReady(recipe: PocketRecipe, tilt: Tilt): Boolean = made[recipe] != null || tilt.lies >= SpineStyle.shut && spines[recipe] != null
 
 /** Makes a pocket off the main thread, at once when it is kept: for a screen that shows several in turn. */
 @Composable
@@ -81,6 +98,16 @@ internal fun rememberPocketDrafter(): suspend (PocketRecipe) -> Unit {
     }
 }
 
+/** Makes a pocket's spine off the main thread, unless it is kept. */
+@Composable
+internal fun rememberSpineMaker(): suspend (PocketRecipe) -> Unit {
+    val resources = LocalContext.current.resources
+    val fonts = LocalFontFamilyResolver.current
+    return remember(resources, fonts) {
+        { recipe -> if (spines[recipe] == null) withContext(bench) { spines.put(recipe, pocketSpine(recipe, measurer(fonts), { grain(resources, it) }, ::soften)) } }
+    }
+}
+
 /** `look`'s paper as a swatch `side` pixels wide, made as the pockets are. */
 @Composable
 internal fun rememberSwatch(look: PocketLook, film: PocketColours?, side: Int): ImageBitmap? {
@@ -89,15 +116,17 @@ internal fun rememberSwatch(look: PocketLook, film: PocketColours?, side: Int): 
     val density = LocalDensity.current.density
     // A swatch shows the paper alone: one is made for every shape.
     val key = Swatch(look.copy(shape = PocketLook.PLAIN.shape), film, side)
-    return kept(key, swatches, 0, null) { paperArt(key.look, film, side, density, measurer(fonts), { grain(resources, it) }, ::soften) }
+    return kept(key, swatches, 0) { paperArt(key.look, film, side, density, measurer(fonts), { grain(resources, it) }, ::soften) }
 }
 
 /** What `make` gives for `key`, kept in `cache`, `before` standing in for the first: made on the bench, or at once in a shot, which takes one frame. */
 @Composable
-private fun <K : Any, V : Any> kept(key: K, cache: LruCache<K, V>, waits: Int, before: V?, make: () -> V): V? {
+private fun <K : Any, V : Any> kept(key: K, cache: LruCache<K, V>, waits: Int, asked: Boolean = true, before: V? = null, make: () -> V): V? {
     fun made() = cache[key] ?: make().also { cache.put(key, it) }
-    if (LocalInspectionMode.current) return remember(key) { made() }
-    val value by produceState(cache[key] ?: before, key) {
+    if (LocalInspectionMode.current) return remember(key, asked) { if (asked) made() else null }
+    val value by produceState(cache[key] ?: before.takeIf { asked }, key, asked) {
+        if (!asked) return@produceState
+        if (value == null) value = cache[key] ?: before
         if (value != null && value === cache[key]) return@produceState
         delay(waits.toLong())
         value = withContext(bench) { made() }

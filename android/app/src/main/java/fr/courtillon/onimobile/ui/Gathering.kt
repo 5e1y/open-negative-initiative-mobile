@@ -109,7 +109,8 @@ internal class Gathering(
         shutAt?.let { if (t - it >= s.shuts(flapped)) done = true }
     }
 
-    private fun pose(): PocketPose {
+    /** Where the pocket stands now. */
+    fun pose(): PocketPose {
         val waits = PocketPose(foot, scale, Tilt())
         val x = shutAt?.let { t - it } ?: 0f
         val middle = PocketPose(rest ?: Offset(window.width / 2, window.height * s.atHeight + cast.front * shutScale / 2), shutScale, Tilt())
