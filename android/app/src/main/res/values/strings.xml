@@ -254,6 +254,11 @@
     <string name="prepare_busy">A roll is being prepared. Open it to follow or stop it; anything else opens once it ends.</string>
     <string name="prepare_waits">An export is running. Prepare waits until it ends.</string>
 
+    <string name="export_measuring">The roll is being measured. The export waits until it ends.</string>
+    <plurals name="export_unmeasured">
+        <item quantity="one">%d photo is left out: not measured yet</item>
+        <item quantity="other">%d photos are left out: not measured yet</item>
+    </plurals>
     <string name="export_no_room">Not enough space: %1$s needed, %2$s free</string>
     <string name="share_tiffs">Share the TIFFs</string>
     <string name="share_as_jpeg">Share as JPEG</string>

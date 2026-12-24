@@ -81,11 +81,12 @@ class ExportSessionTest {
         engine: Exporter? = Fake(),
         path: String = "/r",
         dispatcher: kotlinx.coroutines.CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+        prepared: (Int) -> Boolean = { true },
     ) = ExportSession(
         path = path, photos = 6, flat = 5, engine = { engine }, memory = memory,
         scope = CoroutineScope(dispatcher + Job().also { scopes += it }),
         work = dispatcher, poll = dispatcher, io = dispatcher,
-        now = { testScheduler.currentTime }, sizes = { it.size * 1000L },
+        now = { testScheduler.currentTime }, sizes = { it.size * 1000L }, prepared = prepared,
     )
 
     @Test
@@ -260,6 +261,22 @@ class ExportSessionTest {
         halted.finish(wrote(listOf(0u), stopped = true), 0)
         halted.closed(told = false)
         assertTrue(halted.phase is ExportPhase.Stopped)
+    }
+
+    @Test
+    fun aPhotoNeverMeasuredIsLeftOutOfTheRollAndItsSheet() = isolated {
+        val engine = Fake()
+        val s = session(Kept("export:/r" to "roll;jpeg"), engine, prepared = { it != 1 })
+        assertEquals(listOf(0, 2, 3, 4), s.exportable())
+        assertEquals(listOf(1), s.unmeasured())
+        s.start(open = 3)
+        advanceUntilIdle()
+        assertEquals(listOf(0u, 2u, 3u, 4u), engine.written)
+        assertTrue((s.phase as ExportPhase.Done).whole)
+        s.writes = Writes.SHEET
+        s.start(open = 3)
+        advanceUntilIdle()
+        assertEquals(listOf(0u, 2u, 3u, 4u), engine.written)
     }
 
     @Test

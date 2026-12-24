@@ -252,6 +252,11 @@
     <string name="prepare_busy">Un rouleau est en préparation. Ouvrez-le pour le suivre ou l’arrêter ; le reste s’ouvrira ensuite.</string>
     <string name="prepare_waits">Un export est en cours. La préparation attend qu’il se termine.</string>
 
+    <string name="export_measuring">La mesure du rouleau est en cours. L’export attend qu’elle se termine.</string>
+    <plurals name="export_unmeasured">
+        <item quantity="one">%d photo laissée de côté\u202F: pas encore mesurée</item>
+        <item quantity="other">%d photos laissées de côté\u202F: pas encore mesurées</item>
+    </plurals>
     <string name="export_no_room">Pas assez de place\u202F: %1$s pour %2$s libres</string>
     <string name="share_tiffs">Partager les TIFF</string>
     <string name="share_as_jpeg">Partager en JPEG</string>

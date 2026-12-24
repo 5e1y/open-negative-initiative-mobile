@@ -4031,6 +4031,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         failed = { e, which, before, total -> refused(e, path, which, before, total) },
         runner = { which, jpeg -> runOnProcess(which, jpeg) },
         stopping = { Exports.stop() },
+        prepared = { i -> roll?.prepared?.getOrNull(i) != false },
     )
 
     /** The export of roll `r` still under way as it is opened again: its session takes it up, its count and its Stop with it. */
@@ -4139,7 +4140,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun export(all: Boolean, jpeg: Boolean) {
         val r = roll ?: return
         val open = photo?.index?.toInt() ?: return
-        export(if (all) r.photos.indices.filter { it != flat } else listOf(open), jpeg)
+        export(if (all) export.exportable() else listOf(open), jpeg)
     }
 
     /** The photos the ending left written now, in its format: those never written, and those edited since. */

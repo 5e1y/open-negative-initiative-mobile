@@ -93,6 +93,8 @@ class ExportSession(
     private val runner: (suspend (which: List<Int>, jpeg: Boolean) -> Exported?)? = null,
     /** A stop asked before the engine began, held where the run is. */
     private val stopping: () -> Unit = {},
+    /** Whether a photo has been measured: one that has not holds no conversion of its own, and no roll export takes it. */
+    val prepared: (Int) -> Boolean = { true },
 ) {
     var phase by mutableStateOf<ExportPhase>(ExportPhase.Idle)
         private set
@@ -149,8 +151,11 @@ class ExportSession(
 
     val running: Boolean get() = phase is ExportPhase.Running
 
-    /** The photos an export of the whole roll writes: every one but the flat-field. */
-    fun exportable(): List<Int> = (0 until photos).filter { it != flat }
+    /** The photos an export of the whole roll writes: every one measured, but the flat-field. */
+    fun exportable(): List<Int> = (0 until photos).filter { it != flat && prepared(it) }
+
+    /** The roll's photos an export of it leaves aside, not measured yet. */
+    fun unmeasured(): List<Int> = (0 until photos).filter { it != flat && !prepared(it) }
 
     private fun key() = "export:$path"
 

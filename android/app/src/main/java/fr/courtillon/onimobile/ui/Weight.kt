@@ -2,7 +2,9 @@ package fr.courtillon.onimobile.ui
 
 import fr.courtillon.onimobile.ds.WeightStyle
 import fr.courtillon.onimobile.roll.ExportSession
+import fr.courtillon.onimobile.roll.Plan
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.plan
 
 private const val NARROW = '\u202F'
 private const val NO_BREAK = '\u00A0'
@@ -25,6 +27,10 @@ fun lacksRoom(bytes: Long?, free: Long?): Boolean = bytes != null && free != nul
 
 /** What the session's choices would weigh; a contact sheet, one file of a few megabytes, is not weighed. */
 internal fun RollModel.weight(session: ExportSession): Long? = if (session.sheet) null else weight(session.roll, session.jpeg)
+
+/** What the session's choices would write in `jpeg` or TIFF, read from the roll's marks. */
+internal fun RollModel.planned(session: ExportSession, jpeg: Boolean): Plan =
+    plan(marks, flat, photo?.index?.toInt(), session.roll, jpeg, session.prepared)
 
 /** What the photo, or the whole `roll`, would weigh in the format chosen; none until the engine has weighed it. */
 internal fun RollModel.weight(roll: Boolean, jpeg: Boolean): Long? =

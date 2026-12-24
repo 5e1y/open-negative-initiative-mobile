@@ -19,21 +19,21 @@ private fun FrameMark.standsIn(jpeg: Boolean) = export != Mark.NONE && this.jpeg
 fun FrameMark.currentIn(jpeg: Boolean) = export == Mark.CURRENT && this.jpeg == jpeg
 
 /**
- * The export of the roll but its flat-field (`scopeRoll`), or of the `open` photo, in `jpeg` or TIFF, read from each
- * photo's mark: once the scope holds files in this format, only the photos not current are offered.
+ * The export of the roll's `prepared` photos but its flat-field (`scopeRoll`), or of the `open` photo, in `jpeg` or TIFF,
+ * read from each photo's mark: once the scope holds files in this format, only the photos not current are offered.
  */
-fun plan(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, jpeg: Boolean): Plan {
+fun plan(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, jpeg: Boolean, prepared: (Int) -> Boolean = { true }): Plan {
     val mark = { i: Int -> marks.getOrElse(i) { UNMARKED } }
-    val scope = scope(marks, flat, open, scopeRoll)
+    val scope = scope(marks, flat, open, scopeRoll, prepared)
     val behind = scope.filter { !mark(it).currentIn(jpeg) }
     val recorded = scope.any { mark(it).standsIn(jpeg) }
     val which = if (recorded && behind.size in 1 until scope.size) behind else scope
     return Plan(which, behind.size, scope.size, which.any { mark(it).standsIn(jpeg) }, scope.isNotEmpty() && behind.isEmpty())
 }
 
-/** Every photo of the roll but its flat-field, or the `open` photo alone. */
-fun scope(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean): List<Int> =
-    if (scopeRoll) marks.indices.filter { it != flat } else listOfNotNull(open)
+/** Every `prepared` photo of the roll but its flat-field, or the `open` photo alone. */
+fun scope(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, prepared: (Int) -> Boolean = { true }): List<Int> =
+    if (scopeRoll) marks.indices.filter { it != flat && prepared(it) } else listOfNotNull(open)
 
 /** A photo not yet read by the engine: nothing retouched, nothing exported, no look known. */
 val UNMARKED = FrameMark(edited = false, export = Mark.NONE, jpeg = null, look = 0uL)
