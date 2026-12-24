@@ -2241,14 +2241,28 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         launchBusy { try { laidGeneric(chosen) } finally { laying = false } }
     }
 
-    private suspend fun laidGeneric(chosen: String) {
-        // A flat-field the engine refuses keeps the step, said on it, as the window's way does.
-        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
-        flatUnread = !read
-        if (!read) return
+    /**
+     * The step's flat-field handed to the engine; one it refuses keeps the step, said on it, never in a dialog. False too
+     * once the step is left meanwhile: what its key asked is given up with it.
+     */
+    private suspend fun flatLaid(): Boolean {
+        val (t, p) = ticket to prep
+        // From the ask on: a Back during the read gives the photo's own back behind it.
         flatSent = true
+        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
+        if (!filming(t, p)) return false
+        flatUnread = !read
+        if (!read) return false
         given = flatFile
         flatGiven = true
+        return true
+    }
+
+    /** Whether the film step asked at `t` with choices `p` is still the one on screen. */
+    private fun filming(t: Int, p: Prepare): Boolean = t == ticket && prep === p && step == Step.FILM
+
+    private suspend fun laidGeneric(chosen: String) {
+        if (!flatLaid()) return
         settled()
         val t = ticket
         started(measures = false)
@@ -2674,14 +2688,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun moveWindow(w: Window) = prep.moved(w)
 
     fun toWindow() = launchBusy {
-        // A flat-field the engine refuses keeps the step, said on it, never in a dialog.
-        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
-        flatUnread = !read
-        if (!read) return@launchBusy
-        flatSent = true
-        given = flatFile
-        flatGiven = true
-        windowFound = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
+        val (t, p) = ticket to prep
+        if (!flatLaid()) return@launchBusy
+        val found = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
+        if (!filming(t, p)) return@launchBusy
+        windowFound = found
         // The window in hand on this roll wins; else the one it was last prepared with, the one its photos hold, the last
         // roll's, the default.
         if (!prep.windowLaid) windows.read(folder, windowFound).let { (w, from) -> prep.opened(w); windowSource = from }

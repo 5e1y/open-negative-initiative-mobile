@@ -1,0 +1,145 @@
+package fr.courtillon.onimobile.roll
+
+import fr.courtillon.onimobile.shots.alone
+import fr.courtillon.onimobile.shots.done
+import fr.courtillon.onimobile.shots.model
+import fr.courtillon.onimobile.shots.paparazzi
+import fr.courtillon.onimobile.shots.roll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import uniffi.oni_mobile_ffi.Brand
+import uniffi.oni_mobile_ffi.Core
+import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FrameMark
+import uniffi.oni_mobile_ffi.Measured
+import uniffi.oni_mobile_ffi.NoHandle
+import uniffi.oni_mobile_ffi.OniException
+import uniffi.oni_mobile_ffi.Photo
+import uniffi.oni_mobile_ffi.Picture
+import uniffi.oni_mobile_ffi.PrepareFailure
+import uniffi.oni_mobile_ffi.Progress
+import uniffi.oni_mobile_ffi.Roll
+import uniffi.oni_mobile_ffi.Stage
+import uniffi.oni_mobile_ffi.Stock
+import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Window
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** An engine that notes what Prepare asks of it, its read of a flat-field held at `flat`, its Prepares refused where `refuses`. */
+private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var refuses: Boolean = false) : Core(NoHandle) {
+    /** What was asked, in turn. */
+    val asked = CopyOnWriteArrayList<String>()
+
+    override fun watch(watcher: Watcher) {}
+    override fun flush(): String? = null
+    override fun progress() = Progress(0u, 24u, false, false, Stage.RENDERING, null)
+    override fun measured(since: UInt): List<Measured> = emptyList()
+    override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16)).also { asked += "frame" }
+    override fun photoPreview(index: UInt, side: UInt): Picture? = null
+    override fun prepareAhead(film: Film) {}
+    override fun prepareFailure(): PrepareFailure? = null
+    override fun foundWindow(): Window? = null
+    override fun stocks(film: Film): List<Brand> = listOf(Brand("Kodak", listOf(Stock("kodak-portra400", "Portra 400"))))
+    override fun defaultStock(film: Film): String = "kodak-portra400"
+    override fun setFlat(path: String?) {
+        asked += "flat"
+        flat.await(10, TimeUnit.SECONDS)
+        asked += "flat read"
+    }
+
+    override fun prepareGeneric(stock: String): UInt = prepared()
+    override fun prepare(film: Film, stock: String, window: Window): UInt = prepared()
+    private fun prepared(): UInt {
+        asked += "prepare"
+        if (refuses) throw OniException.Failed("disk full")
+        return 24u
+    }
+
+    override fun openRoll(folder: String): Roll = roll()
+    override fun frames(): List<FrameMark> = emptyList()
+    override fun askPhoto(index: UInt) {}
+    override fun compare(t: Double) {}
+    override fun openPhoto(index: UInt): Photo {
+        asked += "open $index"
+        throw OniException.Failed("not read here")
+    }
+}
+
+/** Prepare left, refused or prepared again: what the hand gave up never runs, and what it goes back to answers. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PreparePathsTest {
+    @get:Rule
+    val paparazzi = paparazzi("fr")
+
+    @After
+    fun after() {
+        Engines.core = null
+        done()
+    }
+
+    private fun on(core: Core): Pair<RollModel, TestCoroutineScheduler> {
+        Engines.core = core
+        val m = model(paparazzi.context, step = Step.EDITOR)
+        val main = StandardTestDispatcher()
+        Dispatchers.setMain(main)
+        return m to main.scheduler
+    }
+
+    private fun TestCoroutineScheduler.until(what: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!what() && System.currentTimeMillis() < end) {
+            advanceTimeBy(150)
+            runCurrent()
+            Thread.sleep(5)
+        }
+        assertTrue("timed out", what())
+    }
+
+    /** The queues run on a while, for what must not come. */
+    private fun TestCoroutineScheduler.settle() = repeat(40) {
+        advanceTimeBy(150)
+        runCurrent()
+        Thread.sleep(5)
+    }
+
+    private fun prepareLeft(film: Film, back: Boolean): Pair<RollModel, PathCore> {
+        val gate = CountDownLatch(1)
+        val core = PathCore(gate)
+        val (m, clock) = on(core)
+        m.startPrepare()
+        clock.until { m.step == Step.FILM }
+        if (film != Film.COLOUR) m.chooseStock("kodak-portra400", film)
+        m.filmNext()
+        clock.until { "flat" in core.asked }
+        if (back) m.leaveFilm()
+        gate.countDown()
+        clock.until { "flat read" in core.asked }
+        clock.settle()
+        return m to core
+    }
+
+    @Test
+    fun aPrepareLeftWhileItsFlatIsReadNeverRuns() = alone {
+        val (m, core) = prepareLeft(Film.COLOUR, back = true)
+        assertEquals(Step.EDITOR, m.step)
+        assertTrue("prepare" !in core.asked)
+        // Twin: waited for, it runs.
+        assertTrue("prepare" in prepareLeft(Film.COLOUR, back = false).second.asked)
+    }
+
+    @Test
+    fun aWindowLeftWhileItsFlatIsReadNeverOpens() = alone {
+        assertEquals(Step.EDITOR, prepareLeft(Film.MONOCHROME, back = true).first.step)
+        assertEquals(Step.WINDOW, prepareLeft(Film.MONOCHROME, back = false).first.step)
+    }
+}
