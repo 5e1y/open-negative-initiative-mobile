@@ -142,6 +142,7 @@
     <string name="fold_hidden">Collapsed</string>
     <string name="share">Share</string>
     <string name="view">Open photo</string>
+    <string name="view_first">View first</string>
     <string name="percent">%1$d%%</string>
     <string name="cannot_lend">No app here can open this file.</string>
     <string name="not_measured">This photo hasn’t been measured yet.</string>
@@ -424,7 +425,7 @@
     <string name="stock_search">Search stocks</string>
     <string name="stock_none_found">No stock matches.</string>
     <string name="stock_all">All</string>
-    <string name="flat_key">Flat-field</string>
+    <string name="flat_key">Light source</string>
     <string name="a11y_pocket_film">%1$s, %2$s film</string>
     <string name="stock_recent">Recent</string>
     <plurals name="prepare_photos">
@@ -511,7 +512,7 @@
     <string name="stage_pick">Take bare film at the centre</string>
     <string name="photo_opening">Opening the photo…</string>
     <string name="ending_details_title">Export details</string>
-    <string name="ending_technical">Technical text</string>
+    <string name="ending_technical">Technical details</string>
     <string name="copy_log">Copy</string>
     <string name="log_copied">Log copied</string>
     <string name="ending_more">More options</string>

@@ -88,7 +88,7 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
             }
         }
         FootKeys(Modifier.padding(top = DS.Space.s)) {
-            Button(stringResource(if (e.sheet) R.string.view_sheet else R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
+            Button(stringResource(viewWords(e.sheet, files.size)), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
             ShareKey(m, files, sharing, ButtonKind.ACCENT, it)
         }
     }
@@ -107,7 +107,7 @@ internal fun Halted(m: RollModel, e: Ending, titled: Boolean, details: () -> Uni
 
 /**
  * An end's details in a docked sheet over the export: the summary in the person's words first, the engine's own text
- * folded under "Texte technique", then Copier and Partager le journal.
+ * folded under "Détails techniques", then Copier and Partager le journal.
  */
 @Composable
 internal fun EndingDetails(m: RollModel, e: Ending, dismissed: () -> Unit) {
@@ -165,6 +165,13 @@ private fun kept(e: Ending): String {
     return pluralStringResource(R.plurals.ending_kept, n, n, e.asked.size, leaf(e.folder))
 }
 
+/** What the key that opens an export says: one file opens, so past one it is the first; a sheet is one file of many photos. */
+private fun viewWords(sheet: Boolean, files: Int): Int = when {
+    sheet -> R.string.view_sheet
+    files > 1 -> R.string.view_first
+    else -> R.string.view
+}
+
 /** The time the export took and each stage's share of it, for the desktop's next speed-up; none untimed. */
 @Composable
 private fun times(e: Ending): String? {
@@ -216,7 +223,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
         if (!more) TextKey(stringResource(R.string.ending_more), Modifier.padding(top = DS.Space.s)) { more = true }
         if (more) {
             if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
-                Button(stringResource(R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
+                Button(stringResource(viewWords(e.sheet, files.size)), it, kind = ButtonKind.NEUTRAL) { view() }
                 ShareKey(m, files, sharing, ButtonKind.NEUTRAL, it)
             }
             TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }
