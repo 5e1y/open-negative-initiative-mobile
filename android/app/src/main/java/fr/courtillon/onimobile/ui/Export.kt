@@ -385,7 +385,7 @@ private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
     val open = m.photo?.index?.toInt()
     val ask = notifyAsk()
     // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
-    if (Exports.running || lacksRoom(m.weight(session), m.free)) return null
+    if (Exports.running || m.measuringRoll || lacksRoom(m.going(session, session.jpeg), m.free)) return null
     return {
         val which = part(m, session)
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
@@ -460,7 +460,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
 private fun Hindrance(m: RollModel, session: ExportSession) {
     val context = LocalContext.current
     val format = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    val bytes = m.weight(session)
+    val bytes = m.going(session, session.jpeg)
     val free = m.free
     val other = Exports.job?.takeIf { it.running && !session.running }
     if (other != null) return Label(stringResource(R.string.export_busy, other.roll, other.progress?.done?.toInt() ?: 0, other.total), Modifier.fillMaxWidth(), wrap = true)
@@ -468,7 +468,7 @@ private fun Hindrance(m: RollModel, session: ExportSession) {
     Label(stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format)), Modifier.fillMaxWidth(), wrap = true)
     // The way to free some, and what JPEG would weigh where TIFF is chosen.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.inline, verticalAlignment = Alignment.CenterVertically) {
-        val small = if (!session.jpeg) m.weight(session.roll, true) else null
+        val small = if (!session.jpeg) m.going(session, true) else null
         val about = stringResource(R.string.export_about)
         if (small != null) Label(stringResource(R.string.export_jpeg_instead, weightText(small, format, about)), Modifier.weight(1f), tone = Tone.INK2, wrap = true)
         else Spacer(Modifier.weight(1f))

@@ -28,6 +28,10 @@ fun lacksRoom(bytes: Long?, free: Long?): Boolean = bytes != null && free != nul
 /** What the session's choices would weigh; a contact sheet, one file of a few megabytes, is not weighed. */
 internal fun RollModel.weight(session: ExportSession): Long? = if (session.sheet) null else weight(session.roll, session.jpeg)
 
+/** What the photos the key writes in `jpeg` or TIFF would weigh: of a roll exported before, those left alone. */
+internal fun RollModel.going(session: ExportSession, jpeg: Boolean): Long? =
+    if (session.sheet) null else weight(session.roll, jpeg)?.let(planned(session, jpeg)::share)
+
 /** What the session's choices would write in `jpeg` or TIFF, read from the roll's marks. */
 internal fun RollModel.planned(session: ExportSession, jpeg: Boolean): Plan =
     plan(marks, flat, photo?.index?.toInt(), session.roll, jpeg, session.prepared)

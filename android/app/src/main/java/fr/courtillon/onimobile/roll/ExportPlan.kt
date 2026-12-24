@@ -10,6 +10,9 @@ import uniffi.oni_mobile_ffi.Mark
 data class Plan(val which: List<Int>, val changed: Int, val all: Int, val replaces: Boolean, val current: Boolean) {
     /** Some photos stand exported in this format and others changed: the key offers only those. */
     val partial: Boolean get() = which.size < all
+
+    /** The bytes its photos weigh, their share of the `whole` scope's. */
+    fun share(whole: Long): Long = if (partial) whole * which.size / all else whole
 }
 
 /** A photo's file in format `jpeg` stands, current or not. */

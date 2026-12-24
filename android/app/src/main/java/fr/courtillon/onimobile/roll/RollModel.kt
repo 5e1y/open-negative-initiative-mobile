@@ -873,7 +873,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var exportShown by mutableStateOf(false)
     /** What an export would weigh in each format, the whole roll's under true, the open photo's under false. */
     var weights by mutableStateOf<Map<Boolean, Weights>>(emptyMap())
-    /** The room left where the roll lies, in bytes, as the export sheet last opened; none if the system would not say. */
+    /** The room left where the export goes, in bytes, as the export sheet last opened; none if the system would not say. */
     var free by mutableStateOf<Long?>(null)
     private var weighing: Job? = null
     /** The JPEG copies made of the TIFFs being shared, and of how many; none while no share is readied. */
@@ -4094,8 +4094,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         private set
 
     private suspend fun weighed(core: Core, r: Roll, open: UInt, path: String) {
-        free = withContext(Dispatchers.IO) { runCatching { StatFs(path).availableBytes }.getOrNull() }
-        val all = r.photos.indices.filter { it != flat }.map { it.toUInt() }
+        val to = elsewhere() ?: path
+        free = withContext(Dispatchers.IO) { runCatching { StatFs(standing(to)?.path).availableBytes }.getOrNull() }
+        val all = export.exportable().map { it.toUInt() }
         for ((scope, which) in listOf(false to listOf(open), true to all)) {
             // An estimate refused leaves the format's purpose alone on the line: the export itself says what is wrong.
             withContext(scales) { runCatching { core.weigh(which) } }
