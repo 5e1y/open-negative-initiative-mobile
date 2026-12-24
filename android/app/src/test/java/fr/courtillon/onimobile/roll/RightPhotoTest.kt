@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.roll
 
+import androidx.compose.ui.geometry.Offset
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.held
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -287,5 +289,39 @@ class RightPhotoTest {
         core.reading.countDown()
         until { core.asked.size == 4 }
         assertEquals(listOf("begin@3", "press soft@3", "press warm@3", "end@3"), core.asked.toList())
+    }
+
+    @Test
+    fun aBlackRefusedIsNotSaidLaid() = roll {
+        core.refuses = true
+        m.pickAt(0.2, 0.3)
+        until { !m.basing }
+        assertNotNull(m.trouble)
+        assertNull(m.aside)
+        core.refuses = false
+        m.pickAt(0.2, 0.3)
+        until { m.aside != null }
+    }
+
+    /** The point comes back on the same place of the scan, whichever way the photo lies since. */
+    @Test
+    fun theBlacksPointTurnsWithItsPhoto() = roll {
+        m.basePoint = Offset(0.1f, 0.2f)
+        m.dropPoint()
+        val back = { turns: Int, mirrored: Boolean ->
+            m.photo = m.photo!!.copy(quarterTurns = turns.toUInt(), mirrored = mirrored)
+            m.placePoint()
+            m.basePoint!!
+        }
+        val near = { a: Offset, b: Offset -> assertEquals("$a, $b", 0f, (a - b).getDistance(), 0.001f) }
+        near(Offset(0.1f, 0.2f), back(0, false))
+        // A quarter counter-clockwise takes the left edge to the foot.
+        near(Offset(0.2f, 0.9f), back(1, false))
+        near(Offset(0.9f, 0.8f), back(2, false))
+        near(Offset(0.9f, 0.2f), back(0, true))
+        near(Offset(0.8f, 0.9f), back(1, true))
+        // Another photo of the roll takes the roll's, on the same place of its own scan.
+        m.photo = m.photo!!.copy(index = 5u)
+        near(Offset(0.2f, 0.9f), back(1, false))
     }
 }

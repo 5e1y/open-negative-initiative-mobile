@@ -115,6 +115,7 @@ import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
 import fr.courtillon.onimobile.ui.TurnPose
+import fr.courtillon.onimobile.ui.pose
 import fr.courtillon.onimobile.ui.rect
 
 /** A gesture told once over the photo, each under its own preference: Before by holding it, 100 % by a double tap; the strip's marks. */
@@ -862,8 +863,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key -> quiet { it.choicePicture(i.toUInt(), id, key, ConversionsStyle.side) }?.image() }
     /** The open photo's dust, while its tool is up. */
     val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
-    /** Where each photo's base was picked, by its folder and its index, and where each roll's last was: the point comes back there. */
-    private val basePlaces = HashMap<Pair<String?, Int>, Offset>()
+    /** Where each photo's base was picked, by its file, and where each roll's last was, on the scan: the point comes back there. */
+    private val basePlaces = HashMap<String, Offset>()
     private val rollPlaces = HashMap<String?, Offset>()
     private val aimed = MutableStateFlow<Aim?>(null)
     private var presses = 0
@@ -3941,7 +3942,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The base's point laid on the open photo: where its base was picked, else its roll's, whose one black it wears, else at its centre. */
     fun placePoint() {
-        basePoint = photo?.index?.toInt()?.let { basePlaces[folder to it] } ?: rollPlaces[folder].takeIf { !loose } ?: Offset(0.5f, 0.5f)
+        val on = openFile?.let(basePlaces::get) ?: rollPlaces[folder].takeIf { !loose } ?: Offset(0.5f, 0.5f)
+        basePoint = photo?.pose()?.laid(on) ?: on
     }
 
     /** The point moved by `by`, a share of the photo across and down, kept on the photo. */
@@ -3964,8 +3966,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val at = basePoint ?: return
         basePoint = null
         loupeGone(laid = true)
-        photo?.index?.toInt()?.let { basePlaces[folder to it] = at }
-        rollPlaces[folder] = at
+        val on = photo?.pose()?.scanned(at) ?: at
+        openFile?.let { basePlaces[it] = on }
+        rollPlaces[folder] = on
         pickAt(at.x.toDouble(), at.y.toDouble())
     }
 
@@ -3999,8 +4002,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         basePicked++
         // No key waits on it: what the hand does next queues behind it on the engine's thread.
         viewModelScope.launch {
-            try { edited { it.pickBase(x, y) }.join() } finally { bases-- }
-            if (photo?.awaitingBase != false) return@launch
+            var laid = false
+            try { edited { it.pickBase(x, y); laid = true }.join() } finally { bases-- }
+            if (!laid || photo?.awaitingBase != false) return@launch
             val res = getApplication<Application>().resources
             if (loose) did(res.getString(R.string.notice_base_set), kind = NoticeKind.BASE_SET)
             else did(res.getString(R.string.notice_roll_base_set), kind = NoticeKind.ROLL_BASE_SET)

@@ -1,10 +1,12 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.ds.DS
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
+import uniffi.oni_mobile_ffi.Photo
 
 /** A photo `aspect` wide for one high fitted whole and centred in `stage`, as the engine lays it at fit. */
 fun fitted(aspect: Float, stage: Rect): Rect {
@@ -38,4 +40,21 @@ data class TurnPose(val quarters: Int, val mirrored: Boolean) {
      * desktop's Rotate sends three) and its mirror is laid after them, so once mirrored a turn reads the other way.
      */
     val clockwise: Int get() = if (mirrored) 1 else -1
+
+    /** Where the scan's place `at`, a share of it across and down, lies on the photo laid so; its crop and angle left out. */
+    fun laid(at: Offset): Offset {
+        var p = at
+        repeat(quarters) { p = Offset(p.y, 1f - p.x) }
+        return if (mirrored) Offset(1f - p.x, p.y) else p
+    }
+
+    /** The scan's place under `at` on the photo laid so. */
+    fun scanned(at: Offset): Offset {
+        var p = if (mirrored) Offset(1f - at.x, at.y) else at
+        repeat(quarters) { p = Offset(1f - p.y, p.x) }
+        return p
+    }
 }
+
+/** How photo `this` is laid, as its settings hold it. */
+internal fun Photo.pose() = TurnPose(quarterTurns.toInt(), mirrored)
