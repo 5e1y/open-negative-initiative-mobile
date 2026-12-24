@@ -228,7 +228,7 @@ class PreparePathsTest {
     @Test
     fun aWindowKeptOnItsRollIsSaidItsOwn() = alone {
         val (m, clock) = on(PathCore())
-        m.kept().edit().putString("prep:${m.folder}", "MONOCHROME;kodak-portra400;-1;0.1,0.1,0.8,0.8;FILM").apply()
+        m.kept().edit().putString("prep:${m.folder}", "MONOCHROME;kodak-portra400;-1;0.1,0.1,0.8,0.8,edge;FILM").apply()
         // The roll before was measured in the window of the one before it.
         m.windowSource = WindowSource.PREVIOUS
         m.startPrepare()
