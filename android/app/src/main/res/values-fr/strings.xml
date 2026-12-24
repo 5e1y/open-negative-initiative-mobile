@@ -620,4 +620,25 @@
     <string name="a11y_pocket">Pochette de %1$s\u202F: %2$s, %3$s</string>
     <string name="pocket_close">Fermer la pochette</string>
     <string name="pocket_open">Ouvrir la pochette</string>
+    <!-- A scan of several photos, parted into them. -->
+    <plurals name="split_photos">
+        <item quantity="one">Continuer</item>
+        <item quantity="other">Séparer les %1$d photos</item>
+    </plurals>
+    <plurals name="split_keep">
+        <item quantity="one">Garder le scan entier</item>
+        <item quantity="other">Garder les scans entiers</item>
+    </plurals>
+    <string name="split_out">Retirer</string>
+    <string name="split_whole">Garder entier</string>
+    <string name="split_cut">Découper</string>
+    <string name="split_done">Terminé, revenir aux scans</string>
+    <string name="split_scan">Scan %1$d, %2$s</string>
+    <string name="split_left">Bord gauche</string>
+    <string name="split_top">Bord haut</string>
+    <string name="split_right">Bord droit</string>
+    <string name="split_bottom">Bord bas</string>
+    <string name="split_key">Découpage</string>
+    <string name="split_again">Revoir le découpage</string>
+    <string name="split_photo">Découper en plusieurs photos</string>
 </resources>

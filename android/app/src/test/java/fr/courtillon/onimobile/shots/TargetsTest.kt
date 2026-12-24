@@ -12,6 +12,7 @@ import app.cash.paparazzi.Paparazzi
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.ButtonSize
+import fr.courtillon.onimobile.ds.CheckDisc
 import fr.courtillon.onimobile.ds.CloseDisc
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.GlyphKey
@@ -51,6 +52,7 @@ class TargetsTest {
             "text" to { m -> TextKey("Fermer", m) {} },
             "glyph" to { m -> GlyphKey(Icons.undo, "Annuler", m) {} },
             "close" to { m -> CloseDisc(m) {} },
+            "check" to { m -> CheckDisc("Terminé", m) {} },
             "segmented" to { m -> Tabs(listOf("A", "B"), 0, m) {} },
             "value" to { m -> ValueRow("Pellicule", "Portra 400", m) {} },
             "menu" to { m -> Column(m) { PopoverRow("Partager") {} } },

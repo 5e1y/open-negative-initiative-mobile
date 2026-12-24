@@ -52,6 +52,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 | The pocket's movements: the way a photo takes, how long each scene lasts, a photo turned in its place | `PocketTrip.kt`, `TripStyle.kt`, `ArrivalStyle.kt`, `GatherStyle.kt`, `ConversionStyle.kt`, `Pace.kt`, `Sweep.kt` |
 | The app's opening: the splash's mark, its times | `SplashMark.kt`, `OpeningStyle.kt` |
 | The export's contact sheet over the pocket: its room, its way in, its pull | `ContactStyle.kt` |
+| Scans parted into their photos: the table, one up close, the flight, their times; the round check `CheckDisc` | `SplitStyle.kt`, `CheckDisc.kt` |
 | Film and prints: `Pile`, `Print`, the measuring window, the loupe | `Pile.kt`, `Print.kt`, `MeasuringWindow.kt`, `Loupe.kt` |
 | Flights between screens: `Flight` and its modifiers | `Flight.kt` |
 | Glyphs: `Icons`, `effectIcon` and the like, the Trinil loader, ONI's own drawings | `Icon.kt`, `EffectGlyph.kt`, `Trinil.kt`, `OniPaths.kt` |

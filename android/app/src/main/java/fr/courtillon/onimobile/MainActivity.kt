@@ -122,6 +122,7 @@ import fr.courtillon.onimobile.ui.Moments
 import fr.courtillon.onimobile.ui.OpeningScreen
 import fr.courtillon.onimobile.ui.PocketStudio
 import fr.courtillon.onimobile.ui.PreparingStep
+import fr.courtillon.onimobile.ui.SplitScreen
 import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.GridBack
 import fr.courtillon.onimobile.ui.FolderSheet
@@ -586,6 +587,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    SplitScreen(roll)
                     // How the last run ended, told by the screen the launch landed on.
                     ToldNotices(roll, ::crashLog)
                     RelinkDoubt(roll, relink)

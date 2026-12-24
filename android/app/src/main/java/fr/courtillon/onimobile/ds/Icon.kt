@@ -88,6 +88,8 @@ object Icons {
     val paste = oni("M8.5 4.5H6.5A2 2 0 0 0 4.5 6.5V18.5A2 2 0 0 0 6.5 20.5H17.5A2 2 0 0 0 19.5 18.5V6.5A2 2 0 0 0 17.5 4.5H15.5M9.5 3H14.5A1 1 0 0 1 15.5 4V5A1 1 0 0 1 14.5 6H9.5A1 1 0 0 1 8.5 5V4A1 1 0 0 1 9.5 3Z")
     /** Prepare again: the scan. */
     val scan = trinil(24f, 1.5f, TrinilPaths.SCAN)
+    /** A scan parted into its photos: a strip, and two cuts across it. */
+    val split = oni("M4.5 6.5H19.5A1.5 1.5 0 0 1 21 8V16A1.5 1.5 0 0 1 19.5 17.5H4.5A1.5 1.5 0 0 1 3 16V8A1.5 1.5 0 0 1 4.5 6.5ZM9 3.5V20.5M15 3.5V20.5")
     /** A paste on the whole roll. */
     val roll = trinil(24f, 1.5f, TrinilPaths.FILM_ROLL)
     /** A value sent back to its rest. */

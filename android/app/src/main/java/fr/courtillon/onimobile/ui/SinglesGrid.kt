@@ -58,6 +58,7 @@ import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.loosePaper
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.isCut
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -131,7 +132,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
     val sunk by animatePress(picked)
     val shown = fade(tile != null)
     val mark = if (unread) GridMark.UNREAD else GridMark.NONE
-    val name = stringResource(R.string.single_photo, File(path).name)
+    val name = stringResource(R.string.single_photo, File(path).name.let { if (isCut(it)) bare(it) else it })
     val said = if (unread) name + ", " + stringResource(R.string.tile_mark_unread) else name
     val out = stringResource(R.string.remove_home)
     val pick = { home.picked = if (picked) home.picked - path else home.picked + path }
