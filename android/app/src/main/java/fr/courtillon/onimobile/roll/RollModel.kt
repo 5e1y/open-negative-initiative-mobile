@@ -2173,6 +2173,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         brands = stocksOf(f)
         p.start(r, brands, stocked[f]?.default, again = photo != null && !anew, exists = ::exists)
         prep = p
+        // A window its record keeps is this roll's own, whatever the last roll's came from.
+        if (p.windowLaid) windowSource = WindowSource.ROLL
         filmFrom = openedFrom.takeIf { anew }
         flatUnread = false
         flatSent = false

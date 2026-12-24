@@ -225,6 +225,20 @@ class PreparePathsTest {
         }
     }
 
+    @Test
+    fun aWindowKeptOnItsRollIsSaidItsOwn() = alone {
+        val (m, clock) = on(PathCore())
+        m.kept().edit().putString("prep:${m.folder}", "MONOCHROME;kodak-portra400;-1;0.1,0.1,0.8,0.8;FILM").apply()
+        // The roll before was measured in the window of the one before it.
+        m.windowSource = WindowSource.PREVIOUS
+        m.startPrepare()
+        clock.until { m.step == Step.FILM }
+        m.filmNext()
+        clock.until { m.step == Step.WINDOW }
+        assertEquals(Window(0.1, 0.1, 0.8, 0.8), m.window)
+        assertEquals(WindowSource.ROLL, m.windowSource)
+    }
+
     private fun RollModel.kept() = getApplication<Application>().getSharedPreferences("roll", 0)
 
     private companion object {
