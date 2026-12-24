@@ -92,6 +92,9 @@ Read before touching Home's two spaces, the pockets, the grids, or the way from 
   tiles in sight fly, so a half frame's 72 photos cost what 12 do.
 - **Each photo leaves the pocket as it is really loaded** (owner's call, 2026-12-22): the grid is laid as soon as the roll is read, its
   tiles drawn one by one while its first photo opens under it, never after; the pocket's fan breathes while the next is read.
+- **The fan is the reading's gauge** (owner's yes on a mock-up, 2026-12-24): past a wait's grace it gathers, then opens photo by photo as
+  the disk gives the roll, the step said under the pocket, which swings with it; gone once the grid is laid. A roll still to prepare waits in
+  the middle of Home (`HomeWait`), its pocket gone there from its place, taken from there by Prepare, sent back by a stop.
 - **An open roll keeps its own pocket at its head** (owner's calls, 2026-12-23; `ui/RollHead.kt`, `ui/HeadPlan.kt`,
   `ds/HeadStyle.kt`): it stands over the grid as Home draws it, open and empty since its photos lie under it, never shown
   twice. The grid need not start as high as it can: that room is the pocket's.

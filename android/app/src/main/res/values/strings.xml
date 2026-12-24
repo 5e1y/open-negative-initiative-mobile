@@ -476,7 +476,6 @@
     <string name="prep_unwritten_hint">Try again.</string>
     <string name="prep_reading">Opening roll…</string>
     <string name="stop_reading">Cancel opening</string>
-    <string name="reading_count">Reading scans · %1$d of %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Ready · %d photo</item>
         <item quantity="other">Ready · %d photos</item>
@@ -484,6 +483,7 @@
     <string name="exporting_photo">Export · %1$d of %2$d</string>
     <!-- An export under way, in words: the photo in hand, the engine's step on it, which step that is; then where the photos lie. -->
     <string name="export_at">Photo %1$d of %2$d</string>
+    <string name="step_waiting">Waiting for the disk</string>
     <string name="step_reading">Reading</string>
     <string name="step_demosaicing">Demosaicing</string>
     <string name="step_rendering">Settings</string>

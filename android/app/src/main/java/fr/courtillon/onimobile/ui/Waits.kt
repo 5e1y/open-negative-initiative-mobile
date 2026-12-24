@@ -12,12 +12,11 @@ import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.roll.Opening
 import kotlinx.coroutines.delay
 
-/** How far a wait has come: nothing yet, the pressed thing working, a Stop offered, then words. */
+/** How far a wait has come: nothing yet, the pressed thing working, a Stop offered. */
 enum class WaitPhase(val at: Long) {
     NONE(0),
     SHOWN(DS.Motion.waitMs),
     STOP(DS.Motion.stopAfterMs),
-    WORDS(DS.Motion.wordsAfterMs),
 }
 
 /** The phase a wait is in `elapsedMs` after it began. */

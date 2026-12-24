@@ -1773,6 +1773,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** What the wait under way does, as the engine says it, else as the hand asked it; none for work with no name. */
     val underWay: EngineAct? get() = doing?.act ?: when {
+        opening != null -> EngineAct.WAITING
         measuringRoll -> EngineAct.MEASURING
         waiting != null || kindAsked != null || !live && step == Step.EDITOR -> EngineAct.READING
         whitesAsked != null -> EngineAct.CONVERTING
@@ -3468,6 +3469,29 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         landedAt = null
     }
 
+    /** The photo whose tile is being drawn, and the one read again behind the hand over the roll's new black. */
+    var drawing by mutableStateOf<Int?>(null)
+    var rereading by mutableStateOf<Int?>(null)
+    private var heeding: Job? = null
+
+    /** The photos the engine reads again behind the hand followed one after the other, until none is left. */
+    private fun heedBehind() {
+        heeding?.cancel()
+        heeding = viewModelScope.launch {
+            try {
+                while (withContext(Dispatchers.Default) { engine?.readsBehind() } == true) {
+                    rereading = withContext(Dispatchers.Default) { engine?.readingBehind() }?.toInt()
+                    delay(PreparingStyle.pollMs)
+                }
+            } finally {
+                rereading = null
+            }
+        }
+    }
+
+    /** Whether tile `i` waits on its photo's file. */
+    fun reads(i: Int): Boolean = drawing == i && !tiles.containsKey(i) || rereading == i
+
     /** The worker started, if none draws this roll's tiles. */
     private fun develop() {
         if (developing?.isActive == true) return
@@ -3480,7 +3504,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 snapshotFlow { step == Step.EDITOR && (waiting == null || grid) || step == Step.PREPARING && finale != null }.first { it }
                 firstAsked.remove(i)
                 val lag = lagging[i]
-                val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image()
+                drawing = i
+                val tile = try { quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() } finally { drawing = null }
                 if (g != generation) return@launch
                 // A photo turned while its tile was drawn is asked again: this picture may be either side of the turn.
                 if (tile == null) failed[i] = Unit else if (lagging[i] == lag) landed(i, tile)
@@ -4236,6 +4261,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             try { edited { it.pickBase(x, y); laid = true }.join() } finally { bases-- }
             if (!laid || photo?.awaitingBase != false) return@launch
             if (loose) based() else rollBased()
+            heedBehind()
         }
     }
 

@@ -474,7 +474,6 @@
     <string name="prep_unwritten_hint">Réessayez.</string>
     <string name="prep_reading">Ouverture du rouleau…</string>
     <string name="stop_reading">Annuler l’ouverture</string>
-    <string name="reading_count">Lecture des scans · %1$d sur %2$d</string>
     <plurals name="roll_ready_all">
         <item quantity="one">Prêt · %d photo</item>
         <item quantity="other">Prêt · %d photos</item>
@@ -482,6 +481,7 @@
     <string name="exporting_photo">Export · %1$d sur %2$d</string>
     <!-- An export under way, in words: the photo in hand, the engine's step on it, which step that is; then where the photos lie. -->
     <string name="export_at">Photo %1$d sur %2$d</string>
+    <string name="step_waiting">Attente du disque</string>
     <string name="step_reading">Lecture</string>
     <string name="step_demosaicing">Dématriçage</string>
     <string name="step_rendering">Réglages</string>

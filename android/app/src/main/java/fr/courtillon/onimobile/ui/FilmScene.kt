@@ -25,11 +25,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import uniffi.oni_mobile_ffi.Film
 
-/** Where Home last laid each unprepared roll's pocket, in the root, and the roll whose pocket Prepare's first step has `taken`. */
+/**
+ * Where Home last laid each unprepared roll's pocket, in the root, the roll `waiting` in the middle of it while it is read
+ * and its place there, and the roll whose pocket Prepare's first step has `taken`.
+ */
 @Stable
 internal class Perches {
     val at = HashMap<String, Rect>()
     var taken by mutableStateOf<String?>(null)
+    var waiting by mutableStateOf<String?>(null)
+    var middle: Pair<String, Rect>? = null
 }
 
 internal val LocalPerches = staticCompositionLocalOf { Perches() }

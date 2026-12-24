@@ -115,7 +115,7 @@ class RollModelSignalTest {
     @Test
     fun theEnginesStepIsToldAsLongAsItsWait() = runTest {
         val asked = MutableStateFlow<Pair<Boolean, Int?>>(false to null)
-        var engine: Doing? = Doing(Act.READING, 0u, 0u, emptyList())
+        var engine: Doing? = Doing(Act.READING, 0u, 0u, emptyList(), null)
         var told: Doing? = null
         val job = launch { overhear(asked, { engine }) { told = it } }
         fun run(ms: Long = 200) { advanceTimeBy(ms); runCurrent() }
@@ -131,7 +131,7 @@ class RollModelSignalTest {
         asked.value = true to 4
         run()
         assertEquals(null, told)
-        engine = Doing(Act.CONVERTING, 0u, 0u, emptyList())
+        engine = Doing(Act.CONVERTING, 0u, 0u, emptyList(), null)
         run()
         assertEquals(Act.CONVERTING, told?.act)
         asked.value = false to null

@@ -6,6 +6,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -45,6 +53,35 @@ fun Tag(text: String, modifier: Modifier = Modifier, figure: Boolean = false) {
 
 /** A photo's tile in the strip: its corners rounded on the tile's dark, as the studio's column lays its photos. */
 fun Modifier.tile(): Modifier = clip(RoundedCornerShape(DS.StripStyle.radius)).background(DS.Colour.ground)
+
+/** Whether `waiting` has lasted past the grace a short wait keeps silent for. */
+@Composable
+fun waited(waiting: Boolean): Boolean {
+    // A shot draws one frame: the wait there at once.
+    val inShot = LocalInspectionMode.current
+    var past by remember { mutableStateOf(waiting && inShot) }
+    LaunchedEffect(waiting) {
+        if (waiting && !inShot) delay(DS.Motion.waitMs)
+        past = waiting
+    }
+    return waiting && past
+}
+
+/** On a photo's tile while the photo is read: ONI's mark on a disc of the ground, clear of whatever the tile shows; `late`, past a short wait's grace. */
+@Composable
+fun ReadingMark(on: Boolean, modifier: Modifier = Modifier, move: MarkMove = MarkMove.FILM, late: Boolean = true) {
+    // A tile that never waits lays nothing.
+    val used = remember { booleanArrayOf(false) }
+    if (on) used[0] = true
+    if (!used[0]) return
+    val shown = fade(if (late) waited(on) else on)
+    if (shown.value == 0f) return
+    val s = DS.SpinnerStyle
+    Box(
+        modifier.size(s.plate).graphicsLayer { alpha = shown.value }.drawBehind { drawCircle(DS.Colour.ground, alpha = s.plateInk) }.clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) { Spinner(move = move) }
+}
 
 /**
  * Whether a tile is picked, in its corner while some are being: a ring, then a disc in ink with its check once `picked`,

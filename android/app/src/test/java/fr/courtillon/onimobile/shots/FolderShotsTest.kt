@@ -8,9 +8,13 @@ import fr.courtillon.onimobile.roll.PRINT_SIDE
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.FolderSheet
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Rule
@@ -34,16 +38,24 @@ abstract class FolderShots(private val suffix: String, device: DeviceConfig) {
         done()
     }
 
+    private var asleep = false
+    private val slow = object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (!asleep) block.run()
+        }
+    }
+
     private val filled = listOf("2026-11-02 Portra 400" to 36, "2026-10-19 Gold 200" to 24, "2026-10-02 Candido 400" to 17, "Mariage de Jeanne et Paul, seconde pellicule" to 38)
 
     /** The chooser at `at` on the disk, its pictures made up: scans in their orange mask, a roll already converted. */
-    protected fun shot(name: String, at: String, whole: Boolean = true, disks: List<Drive> = listOf(ssd, phone), begun: Folders.() -> Unit = {}) {
+    protected fun shot(name: String, at: String, whole: Boolean = true, disks: List<Drive> = listOf(ssd, phone), read: Int = 24, begun: Folders.() -> Unit = {}) {
         for ((roll, n) in filled) repeat(n) { File(ssd.root, "Scans/$roll/DSC_${100 + it}.NEF").run { parentFile!!.mkdirs(); createNewFile() } }
         File(ssd.root, "Scans/Archives/2025").mkdirs()
-        val f = Folders(scope, Dispatchers.Unconfined, { disks }) { null }
+        // A disk `asleep` answers nothing asked from then on; a photo past the `read` ones is never given.
+        val f = Folders(scope, slow, { disks }) { if (read < 24) awaitCancellation() else null }
         f.ask(File(ssd.root, at).path, whole)
         val shown = f.shelf!!
-        for (path in shown.photos.take(24) + shown.folders.flatMap { f.glances[it]?.first.orEmpty() }) {
+        for (path in shown.photos.take(read) + shown.folders.flatMap { f.glances[it]?.first.orEmpty() }) {
             f.pictures[path] = toned(scene(PRINT_SIDE, PRINT_SIDE * 2 / 3, path.hashCode() and 0x3F), mono = false, negative = "Gold" !in path)
         }
         f.begun()
@@ -63,6 +75,17 @@ abstract class FolderShots(private val suffix: String, device: DeviceConfig) {
 
     @Test
     fun roll() = shot("roll", "Scans/${filled[1].first}")
+
+    /** A folder touched on a disk asleep. */
+    @Test
+    fun asked() = shot("asked", "Scans") {
+        asleep = true
+        go(shelf!!.folders[2])
+    }
+
+    /** A folder just opened on a slow disk: seven photos given, three being read. */
+    @Test
+    fun reading() = shot("reading", "Scans/${filled[0].first}", read = 7)
 
     @Test
     fun picking() = shot("picking", "Scans/${filled[0].first}") { shelf!!.photos.let { p -> listOf(1, 4, 5).forEach { pick(p[it]) } } }

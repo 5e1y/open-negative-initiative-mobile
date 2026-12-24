@@ -10,6 +10,7 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.ConversionSwatch
 import fr.courtillon.onimobile.ui.EditorScreen
+import fr.courtillon.onimobile.ui.GridScreen
 import fr.courtillon.onimobile.ui.PreparingStep
 import org.junit.After
 import org.junit.Rule
@@ -26,10 +27,10 @@ class WaitsSaidTest {
     @After
     fun after() = done()
 
-    private fun on(act: Act, done: Int = 0, total: Int = 0, under: List<Int> = emptyList()): RollModel = model(paparazzi.context).apply {
+    private fun on(act: Act, done: Int = 0, total: Int = 0, under: List<Int> = emptyList(), share: Float? = null): RollModel = model(paparazzi.context).apply {
         photo = photo!!.negative(true)
         signalling = true
-        doing = Doing(act, done.toUInt(), total.toUInt(), under.map { it.toUInt() })
+        doing = Doing(act, done.toUInt(), total.toUInt(), under.map { it.toUInt() }, share)
     }
 
     /** Two of the six photos a roll's black is looked for on read, the other four marked. */
@@ -55,6 +56,25 @@ class WaitsSaidTest {
     fun together() {
         val m = on(Act.MEASURING, 1, 4).apply { pictures() }
         paparazzi.settled("wait_together", SETTLED) { Inspected { EditorScreen(m, tool = Effect.Conversion, raised = true) } }
+    }
+
+    /** A photo open on a slow disk, two fifths of its file come. */
+    @Test
+    fun read() {
+        val m = on(Act.READING, share = 0.4f)
+        paparazzi.settled("wait_read", SETTLED) { Inspected { EditorScreen(m) } }
+    }
+
+    /** The grid while two photos wait: one whose tile is not drawn yet, one read again over the roll's new black. */
+    @Test
+    fun tiles() {
+        val m = model(paparazzi.context).apply {
+            grid = true
+            tiles.remove(7)
+            drawing = 7
+            rereading = 4
+        }
+        paparazzi.settled("wait_tiles", SETTLED) { Inspected { GridScreen(m, back = {}) {} } }
     }
 
     /** A swatch whose first picture is being drawn, beside one waiting its turn. */

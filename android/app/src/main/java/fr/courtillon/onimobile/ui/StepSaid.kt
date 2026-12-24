@@ -9,6 +9,7 @@ import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Act
 
 private fun actName(act: Act): Int = when (act) {
+    Act.WAITING -> R.string.step_waiting
     Act.READING -> R.string.step_reading
     Act.BLACK -> R.string.step_black
     Act.MEASURING -> R.string.step_measuring
@@ -37,5 +38,6 @@ internal fun said(act: Act, done: Int = 0, total: Int = 0, share: Float? = if (t
 @Composable
 internal fun said(m: RollModel): StepSaid? = m.underWay?.let { act ->
     val counted = m.doing?.takeIf { it.act == act }
-    said(act, counted?.done?.toInt() ?: 0, counted?.total?.toInt() ?: 0)
+    val (done, total) = (counted?.done?.toInt() ?: 0) to (counted?.total?.toInt() ?: 0)
+    counted?.share?.let { said(act, share = it) } ?: said(act, done, total)
 }
