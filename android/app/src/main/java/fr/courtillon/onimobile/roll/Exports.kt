@@ -26,6 +26,8 @@ import kotlin.coroutines.CoroutineContext
 /** What an export asks of the engine: the photos written, how far it has gone, a stop. A test stands a fake in its place. */
 interface Exporter {
     fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported
+    /** The photos on one contact sheet, a JPEG. */
+    fun sheet(indices: List<UInt>, to: String?): Exported
     fun progress(): Progress
     fun stop()
     /** The photos landed past the first `since`, in the order they landed. */
@@ -58,6 +60,8 @@ data class ExportJob(
     val progress: Progress? = null,
     val ended: Exported? = null,
     val failed: String? = null,
+    /** Its photos go on one contact sheet, not to a file each. */
+    val sheet: Boolean = false,
 ) {
     val total: Int get() = indices.size
     val running: Boolean get() = ended == null && failed == null
@@ -100,21 +104,21 @@ object Exports {
      */
     fun start(
         app: Context, folder: String, indices: List<UInt>, names: List<String>, jpeg: Boolean, whole: Boolean, tiles: Map<Int, Bitmap>,
-        to: String? = null,
+        to: String? = null, sheet: Boolean = false,
     ): Boolean {
         val core = Engines.core ?: return false
         if (running) return false
         this.tiles = tiles
-        return start(Phone(app.applicationContext), Engine(core), scope, thread, Dispatchers.Default, folder, indices, names, jpeg, whole, to)
+        return start(Phone(app.applicationContext), Engine(core), scope, thread, Dispatchers.Default, folder, indices, names, jpeg, whole, to, sheet)
     }
 
     /** The same on what a test hands it: `engine` runs the export, `poll` reads its count beside it. */
     internal fun start(
         around: Around, exporter: Exporter, scope: CoroutineScope, engine: CoroutineContext, poll: CoroutineContext,
-        folder: String, indices: List<UInt>, names: List<String>, jpeg: Boolean, whole: Boolean, to: String? = null,
+        folder: String, indices: List<UInt>, names: List<String>, jpeg: Boolean, whole: Boolean, to: String? = null, sheet: Boolean = false,
     ): Boolean {
         if (running || indices.isEmpty()) return false
-        val fresh = ExportJob(folder, java.io.File(folder).name, indices, names, jpeg, whole, around.now())
+        val fresh = ExportJob(folder, java.io.File(folder).name, indices, names, jpeg, whole, around.now(), sheet = sheet)
         this.exporter = exporter
         stopAsked = false
         begun = false
@@ -138,8 +142,9 @@ object Exports {
                     delay(POLL_MS)
                 }
             }
-            // The last photo first: on screen each leaves its sheet from the row nearest the pocket.
-            val result = withContext(engine) { runCatching { exporter.export(indices.asReversed(), jpeg, to) } }
+            // The last photo first: on screen each leaves its sheet from the row nearest the pocket. A contact sheet is
+            // printed from its top.
+            val result = withContext(engine) { runCatching { if (sheet) exporter.sheet(indices, to) else exporter.export(indices.asReversed(), jpeg, to) } }
             watch.cancel()
             val ended = result.getOrNull()
             // A photo or the folder refused keeps the files written before it; an export that never began has none.
@@ -180,6 +185,7 @@ object Exports {
 
     private class Engine(private val core: Core) : Exporter {
         override fun export(indices: List<UInt>, jpeg: Boolean, to: String?): Exported = core.export(indices, jpeg, to)
+        override fun sheet(indices: List<UInt>, to: String?): Exported = core.exportSheet(indices, to)
         override fun progress(): Progress = core.progress()
         override fun stop() = core.stop()
     }

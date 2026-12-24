@@ -4069,7 +4069,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (left.isEmpty()) return
         exportedBefore = e.asked.size - left.size - e.skipped.size
         nextInto = e
-        export.jpeg = e.jpeg
+        if (!e.sheet) export.jpeg = e.jpeg
         export.resume(left, exportedBefore, e.asked.size)
     }
 
@@ -4088,7 +4088,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         ending = e.copy(skipped = e.skipped - i, tries = e.tries - i)
         nextInto = ending
         exportedBefore = e.asked.size - 1 - (e.skipped.size - 1)
-        export.jpeg = e.jpeg
+        if (!e.sheet) export.jpeg = e.jpeg
         export.resume(listOf(i), exportedBefore, e.asked.size)
     }
 
@@ -4109,8 +4109,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val r = roll ?: return null
         val path = folder ?: return null
         if (Exports.running) return null
-        this@RollModel.jpeg = jpeg
-        prefs.edit().putString("format:$path", if (jpeg) "jpeg" else "tiff").apply()
+        val sheet = export.sheet
+        // A contact sheet is a JPEG whatever the roll's photos are exported in.
+        if (!sheet) {
+            this@RollModel.jpeg = jpeg
+            prefs.edit().putString("format:$path", if (jpeg) "jpeg" else "tiff").apply()
+        }
         reward = null
         val indices = which.map { it.toUInt() }
         val names = which.map { r.photos.getOrElse(it) { "" } }
@@ -4120,7 +4124,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         this@RollModel.into = into
         exportAsked = into?.asked ?: which
         // A roll whose folder takes no write is exported to the phone's pictures, where the Gallery finds it.
-        if (!Exports.start(getApplication(), path, indices, names, jpeg, exportAsked.size > 1, drawn, exportsFor(readOnly, r.name))) return null
+        if (!Exports.start(getApplication(), path, indices, names, jpeg, exportAsked.size > 1, drawn, exportsFor(readOnly, r.name), sheet)) return null
         val began = Exports.job?.began
         ran = began
         val end = snapshotFlow { Exports.job }.first { it == null || it.began != began || !it.running }
@@ -4135,14 +4139,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readMarks()
         // A refusal before any photo has no ending: it is said as any fault is.
         val written = job.ended ?: return
-        val e = into?.then(written) ?: Ending.of(exportAsked, job.jpeg, written)
+        val e = into?.then(written) ?: Ending.of(exportAsked, job.jpeg, written, job.sheet)
         into = null
         // A failure is the sheet's to tell; the log keeps the engine's words for the desktop.
         e.reason?.takeIf { e.how == How.FAILED }?.let { why ->
             appendLog(getApplication(), "export failed at photo ${e.failedAt?.let { e.position(it) } ?: "none"}: $why")
         }
         ending = e
-        reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
+        if (!job.sheet) reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
         // A lone photo written behind the closed export is told by a notice, which offers to see it.
         if (e.how == How.DONE && e.asked.size == 1 && !exportShown) {
             notify(NoticeKind.PHOTO_EXPORTED, e.written.values.firstOrNull()?.let { NoticeAction.View(it) }, on = null)

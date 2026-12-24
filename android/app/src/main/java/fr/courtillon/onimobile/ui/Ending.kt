@@ -71,10 +71,10 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
     val scope = rememberCoroutineScope()
     val gone = stringResource(R.string.files_gone)
     val unlent = stringResource(R.string.cannot_lend)
-    val files = e.asked.mapNotNull { e.written[it] }
+    val files = e.files
     val n = e.written.size
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FolderLine(m, e.folder, pluralStringResource(R.plurals.export_in, n, n, leaf(e.folder)))
+        FolderLine(m, e.folder, if (e.sheet) stringResource(R.string.sheet_in, leaf(e.folder)) else pluralStringResource(R.plurals.export_in, n, n, leaf(e.folder)))
         if (m.folder?.let { e.elsewhere(it) } == true) Label(stringResource(R.string.elsewhere_note), tone = Tone.INK2, centred = true, wrap = true)
         val passed = e.skipped.singleOrNull()
         // One photo passed over is named; several are counted.
@@ -88,7 +88,7 @@ internal fun Exported(m: RollModel, e: Ending, sharing: Sharing) {
             }
         }
         FootKeys(Modifier.padding(top = DS.Space.s)) {
-            Button(stringResource(if (files.size > 1) R.string.view_first else R.string.view), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
+            Button(stringResource(viewWords(e.sheet, files.size)), it, kind = ButtonKind.NEUTRAL) { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
             ShareKey(m, files, sharing, ButtonKind.ACCENT, it)
         }
     }
@@ -165,6 +165,13 @@ private fun kept(e: Ending): String {
     return pluralStringResource(R.plurals.ending_kept, n, n, e.asked.size, leaf(e.folder))
 }
 
+/** What the key that opens an export says: one file opens, so past one it is the first; a sheet is one file of many photos. */
+private fun viewWords(sheet: Boolean, files: Int): Int = when {
+    sheet -> R.string.view_sheet
+    files > 1 -> R.string.view_first
+    else -> R.string.view
+}
+
 /** The time the export took and each stage's share of it, for the desktop's next speed-up; none untimed. */
 @Composable
 private fun times(e: Ending): String? {
@@ -183,7 +190,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
     val scope = rememberCoroutineScope()
     val gone = stringResource(R.string.files_gone)
     val unlent = stringResource(R.string.cannot_lend)
-    val files = e.asked.mapNotNull { e.written[it] }
+    val files = e.files
     val view = { lend(scope, context, m, files.take(1), gone, unlent, all = false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val left = e.left { m.marks.getOrNull(it)?.currentIn(e.jpeg) == true }.size
@@ -216,7 +223,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
         if (!more) TextKey(stringResource(R.string.ending_more), Modifier.padding(top = DS.Space.s)) { more = true }
         if (more) {
             if (n > 0) FootKeys(Modifier.padding(top = DS.Rhythm.keys)) {
-                Button(stringResource(if (n > 1) R.string.view_first else R.string.view), it, kind = ButtonKind.NEUTRAL) { view() }
+                Button(stringResource(viewWords(e.sheet, files.size)), it, kind = ButtonKind.NEUTRAL) { view() }
                 ShareKey(m, files, sharing, ButtonKind.NEUTRAL, it)
             }
             TextKey(stringResource(R.string.export_change), Modifier.padding(top = DS.Space.s)) { again() }

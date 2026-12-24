@@ -74,11 +74,11 @@ internal class Gathering(
     /** Whether the next of `n` photos may leave now, for a run whose work is already done to last `Pace.exporting`. */
     fun turn(n: Int): Boolean = t >= last + Pace.turn(n, Pace.exporting - flight - s.shuts(flapped), s.turnMost)
 
-    /** Photo `i` leaves `cell` (window) for the pocket now, as `picture`. */
-    fun take(i: Int, picture: ImageBitmap, cell: Rect) {
+    /** Photo `i` leaves `cell` (window) for the pocket now, as `picture`; `bare`, a sheet kept whole, with no print's border. */
+    fun take(i: Int, picture: ImageBitmap, cell: Rect, bare: Boolean = false) {
         if (taken(i)) return
         last = t
-        if (reduced) gone += i else going += Going(i, Picture(picture), cell, t)
+        if (reduced) gone += i else going += Going(i, Picture(picture, bare), cell, t)
     }
 
     /** Every photo asked is in or on its way: once the last is in, the pocket shuts. */
@@ -134,7 +134,7 @@ internal class Gathering(
             stand.run { front() }
         }
         for (g in going) {
-            val (from, climb) = clear(stand, pose, slot(0), PocketStyle.prints, s.fan)
+            val (from, climb) = clear(stand, pose, slot(0), PocketStyle.prints, s.fan, g.picture)
             val side = (g.cell.center.x / window.width * 2 - 1f).coerceIn(-1f, 1f)
             val w = 1f - (t - g.at) / TripStyle.fly
             airborne(g.picture, flown(from, climb, g.cell, side, w, unit, TripStyle.leaves.value * density, TripStyle.lands.value * density), unit)

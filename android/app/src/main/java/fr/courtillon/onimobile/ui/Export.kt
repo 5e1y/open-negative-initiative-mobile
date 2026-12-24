@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Appear
@@ -78,12 +79,14 @@ import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.windowWidth
 import fr.courtillon.onimobile.roll.Cause
 import fr.courtillon.onimobile.roll.Ending
+import fr.courtillon.onimobile.roll.ExportChoice
 import fr.courtillon.onimobile.roll.ExportMark
 import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.Exports
 import fr.courtillon.onimobile.roll.How
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Writes
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.scope
 import kotlinx.coroutines.delay
@@ -224,8 +227,9 @@ private fun ExportPhase.ending(session: ExportSession): Ending? {
         is ExportPhase.Failed -> exported
         else -> return null
     }
-    val asked = if (session.last?.first == true) session.exportable() else e.photos.map { it.toInt() }
-    return Ending.of(asked, session.last?.second ?: session.jpeg, e)
+    val last = session.last ?: session.choice
+    val asked = if (last.writes != Writes.PHOTO) session.exportable() else e.photos.map { it.toInt() }
+    return Ending.of(asked, last.jpeg, e, last.writes == Writes.SHEET)
 }
 
 /** The scene told what the export does: as it stands when the screen opens on it, then each photo as its file lands. */
@@ -267,6 +271,7 @@ private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast:
     val bottom = WindowInsets.safeDrawing.getBottom(density)
     val still = LocalInspectionMode.current
     val open = m.photo?.index?.toInt()
+    val measurer = rememberTextMeasurer()
     var large by remember { mutableStateOf<Pair<Int, ImageBitmap>?>(null) }
     val going = now.asked ?: part(m, session) ?: if (session.roll) session.exportable() else listOfNotNull(open)
     val roll = if (now.asked == null) session.roll else now.asked != listOf(open)
@@ -275,14 +280,15 @@ private fun Laid(m: RollModel, session: ExportSession, scene: ExportScene, cast:
         if (cast == null || keys == 0) return@lay
         with(density) {
             val foot = window.height - (keys ?: bottom) - ContactStyle.foot(window.height.toDp()).toPx()
-            scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + ContactStyle.top.toPx(), foot, density, { i -> large?.takeIf { it.first == i }?.second ?: m.standIn(i) }) { i ->
+            scene.lay(cast, Size(window.width.toFloat(), window.height.toFloat()), top + ContactStyle.top.toPx(), foot, density, { i -> large?.takeIf { it.first == i }?.second ?: m.standIn(i) }, { it.inks(scene.photos.map { i -> i + 1 }, density, measurer) }) { i ->
                 m.tiles[i]?.let { it.width.toFloat() / it.height } ?: m.aspects.getOrNull(i) ?: ContactStyle.aspect
             }
         }
-        scene.choose(roll || scene.photos.size == 1, going.toHashSet()::contains)
+        scene.choose(roll || scene.photos.size == 1, now.ending?.sheet ?: session.sheet, going.toHashSet()::contains)
         if (still) {
             scene.show(true)
             if (now.at == At.DONE) scene.finish()
+            now.running?.let { scene.begin(it.which.size) }
             scene.put(now.written(session))
             scene.settle()
         }
@@ -368,7 +374,7 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
 
 /** The part of the roll the key writes, its photos changed since; none when it writes all of what is chosen. */
 private fun part(m: RollModel, session: ExportSession): List<Int>? =
-    plan(m.marks, m.flat, m.photo?.index?.toInt(), session.roll, session.jpeg).takeIf { session.roll && it.partial }?.which
+    plan(m.marks, m.flat, m.photo?.index?.toInt(), session.roll, session.jpeg).takeIf { session.roll && !session.sheet && it.partial }?.which
 
 /** What starts the export the choices ask for; null while it cannot: another one runs, or the phone lacks the room. */
 @Composable
@@ -376,7 +382,7 @@ private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
     val open = m.photo?.index?.toInt()
     val ask = notifyAsk()
     // One export at a time, of any roll; and none the phone has no room for, which waits for another choice.
-    if (Exports.running || lacksRoom(m.weight(session.roll, session.jpeg), m.free)) return null
+    if (Exports.running || lacksRoom(m.weight(session), m.free)) return null
     return {
         val which = part(m, session)
         if (session.roll) ask { session.start(open, which) } else session.start(open, which)
@@ -384,8 +390,8 @@ private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
 }
 
 /**
- * What the export writes: this photo or the whole roll (only when the roll has more than one), JPEG or TIFF, on one line,
- * both remembered for the roll; over them only what the hand must know; the one key says how many and about what weight.
+ * What the export writes: this photo, the whole roll or its contact sheet (only when the roll has more than one), JPEG or
+ * TIFF, on one line where it is wide enough for their words, both remembered for the roll; over them only what the hand must know; the one key says how many and about what weight.
  */
 @Composable
 private fun Choices(m: RollModel, session: ExportSession) {
@@ -396,7 +402,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val asked = if (session.roll) exportable else listOfNotNull(open)
     val waiting = session.awaiting.filter { it in asked }
     val p = plan(m.marks, m.flat, open, session.roll, session.jpeg)
-    val changed = session.roll && p.partial
+    val changed = session.roll && !session.sheet && p.partial
     Hindrance(m, session)
     // Never a bar to the export: the note and the way to the photos, which the export does not wait for.
     Fold(waiting.isNotEmpty()) {
@@ -416,20 +422,31 @@ private fun Choices(m: RollModel, session: ExportSession) {
         val ask = notifyAsk()
         TextKey(stringResource(R.string.export_all_again, p.all), enabled = !Exports.running) { ask { session.start(open, scope(m.marks, m.flat, open, true)) } }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arranged.keys) {
-        if (exportable.size > 1) Tabs(listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll)), if (session.roll) 1 else 0, Modifier.weight(1f)) { session.roll = it == 1 }
-        Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.jpeg) 0 else 1, Modifier.weight(1f)) { session.jpeg = it == 0 }
+    val writes = listOf(stringResource(R.string.export_photo), stringResource(R.string.export_roll), stringResource(R.string.export_sheet))
+    val several = exportable.size > 1
+    val scopes = @Composable { modifier: Modifier -> if (several) Tabs(writes, session.writes.ordinal, modifier) { session.writes = Writes.entries[it] } }
+    // A contact sheet is a JPEG: the format rests on it, and the roll's own is back with its photos.
+    val formats = @Composable { modifier: Modifier -> Tabs(listOf(stringResource(R.string.jpeg), stringResource(R.string.tiff)), if (session.choice.jpeg) 0 else 1, modifier, enabled = !session.sheet) { session.jpeg = it == 0 } }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (several && maxWidth < ContactStyle.abreast * LocalDensity.current.fontScale) Column(verticalArrangement = Arranged.keys) {
+            scopes(Modifier)
+            formats(Modifier)
+        } else Row(horizontalArrangement = Arranged.keys) {
+            scopes(Modifier.weight(writes.size.toFloat()))
+            formats(Modifier.weight(FORMATS))
+        }
     }
     val start = starts(m, session)
     val count = exportable.size
     val words = when {
         changed -> pluralStringResource(R.plurals.export_changed, p.changed, p.changed)
-        session.again && session.last == (session.roll to session.jpeg) -> stringResource(R.string.export_again)
+        session.again && session.last == session.choice -> stringResource(R.string.export_again)
+        session.sheet -> stringResource(R.string.export_sheet_one)
         !session.roll -> stringResource(R.string.export_one)
         else -> pluralStringResource(R.plurals.export_n, count, count)
     }
     // The weight read is the whole scope's: a part of it is not weighed.
-    val weighs = m.weight(session.roll, session.jpeg)?.takeIf { !changed }?.let { bytes -> weightText(bytes, { Formatter.formatShortFileSize(context, it) }, stringResource(R.string.export_about)) }
+    val weighs = m.weight(session)?.takeIf { !changed }?.let { bytes -> weightText(bytes, { Formatter.formatShortFileSize(context, it) }, stringResource(R.string.export_about)) }
     Button(listOfNotNull(words, weighs).joinToString(SEPARATOR), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = start != null) { start?.invoke() }
 }
 
@@ -438,7 +455,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
 private fun Hindrance(m: RollModel, session: ExportSession) {
     val context = LocalContext.current
     val format = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
-    val bytes = m.weight(session.roll, session.jpeg)
+    val bytes = m.weight(session)
     val free = m.free
     val other = Exports.job?.takeIf { it.running && it.folder != m.folder }
     if (other != null) return Label(stringResource(R.string.export_busy, other.roll, other.progress?.done?.toInt() ?: 0, other.total), Modifier.fillMaxWidth(), wrap = true)
@@ -456,18 +473,19 @@ private fun Hindrance(m: RollModel, session: ExportSession) {
 
 /** The engine's own steps through a photo, in order, as the hand reads them. */
 @Composable
-private fun steps(jpeg: Boolean): List<Pair<Stage, String>> = listOf(
+private fun steps(choice: ExportChoice): List<Pair<Stage, String>> = listOfNotNull(
     Stage.DECODING to stringResource(R.string.step_reading),
-    Stage.DEMOSAICING to stringResource(R.string.step_demosaicing),
+    // A contact sheet's tiles are read at half size, which needs none.
+    if (choice.writes == Writes.SHEET) null else Stage.DEMOSAICING to stringResource(R.string.step_demosaicing),
     Stage.RENDERING to stringResource(R.string.step_rendering),
-    Stage.ENCODING to stringResource(if (jpeg) R.string.step_jpeg else R.string.step_tiff),
+    Stage.ENCODING to stringResource(if (choice.jpeg) R.string.step_jpeg else R.string.step_tiff),
     Stage.WRITING to stringResource(R.string.step_writing),
 )
 
 /** The run on one line: the photo in hand out of all asked, `before` of them written by the runs this one resumes, and its step. */
 @Composable
 private fun Doing(session: ExportSession, p: ExportPhase.Running, before: Int) {
-    val steps = steps(session.last?.second ?: session.jpeg)
+    val steps = steps(session.last ?: session.choice)
     val at = steps.indexOfFirst { it.first == p.stage }.coerceAtLeast(0)
     val total = before + p.which.size
     val done = before + p.done
@@ -478,6 +496,9 @@ private fun Doing(session: ExportSession, p: ExportPhase.Running, before: Int) {
         Modifier.padding(bottom = DS.Space.sm),
     )
 }
+
+/** The two formats' share of the line, beside the scopes'. */
+private const val FORMATS = 2f
 
 /** The dot the voice sets between two facts of a line. */
 private const val SEPARATOR = " · "

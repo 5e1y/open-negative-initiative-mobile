@@ -1077,6 +1077,20 @@ fun exportDoneRoll(m: RollModel, folder: String = exportsFolder()) = exports(m, 
     finish(exportedRoll().copy(folder = folder), 186_000_000L)
 }
 
+/** The roll's contact sheet being printed: its first two rows laid, the third in hand. */
+fun sheetRunning(m: RollModel) = exports(m, "sheet;jpeg").apply {
+    begin(exportable())
+    for (i in 0 until 10) landed(i)
+    progressed(exportingProgress().copy(done = 10u, at = 10u))
+}
+
+/** The roll's contact sheet written. */
+fun sheetDone(m: RollModel) = exports(m, "sheet;jpeg").apply {
+    begin(exportable())
+    exportable().forEach(::landed)
+    finish(exportedRoll().copy(files = listOf("${exportsFolder()}/Planche-contact.jpg")), 9_000_000L)
+}
+
 /** One photo written. */
 fun exportDoneSingle(m: RollModel) = exports(m, "photo;jpeg").apply {
     begin(listOf(3))
