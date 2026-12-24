@@ -43,16 +43,16 @@ class OnePocketTest {
 
     /** A film's canister as each screen's sticker draws it, `side` pixels wide. */
     private fun coloursAt(side: Int): PocketColours {
-        val art = ImageIO.read(File("src/test/resources/canisters/fujifilm-c200.png"))
+        val art = ImageIO.read(File("src/test/resources/canisters/kodak-portra160.png"))
         val drawn = BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB)
         drawn.createGraphics().apply { setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR) }.drawImage(art, 0, 0, side, side, null)
         return pocketColours(drawn.getRGB(0, 0, side, side, null, 0, side), side)
     }
 
-    /** Why a film's colours are read once, at one size: a C200's pocket turns dark green on a screen that draws it smaller. */
+    /** Why a film's colours are read once, at one size: a Portra 160's foot goes from pale to yellow on a screen that draws it smaller. */
     @Test
     fun aFilmsColoursDependOnTheSizeTheyAreReadAt() {
         assertEquals(coloursAt(COLOURS_READ_AT), coloursAt(COLOURS_READ_AT))
-        assertNotEquals(coloursAt(COLOURS_READ_AT), coloursAt(160))
+        assertNotEquals(coloursAt(COLOURS_READ_AT), coloursAt(200))
     }
 }
