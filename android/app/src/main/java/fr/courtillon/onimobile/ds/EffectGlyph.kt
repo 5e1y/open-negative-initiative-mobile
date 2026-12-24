@@ -30,6 +30,8 @@ private val EFFECT_PATHS = mapOf(
     "BLACK_LIFT" to OniPaths.BLACK_LIFT,
     "WHITE_LIFT" to OniPaths.WHITE_LIFT,
     "VIGNETTE" to OniPaths.VIGNETTE,
+    "VIGNETTE_REACH" to OniPaths.VIGNETTE_REACH,
+    "VIGNETTE_SHAPE" to OniPaths.VIGNETTE_SHAPE,
     "CHROME" to OniPaths.CHROME,
     "CANISTER" to TrinilPaths.FILM_ROLL,
     "APERTURE" to OniPaths.APERTURE,

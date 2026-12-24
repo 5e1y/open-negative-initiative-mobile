@@ -50,7 +50,7 @@ class EffectGlyphsTest {
 
     @Test
     fun everyConstantIsDrawn() {
-        assertEquals(35, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        assertEquals(37, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
         // Every constant the engine names is drawn, but its NONE.
         assertEquals(Glyph.entries.map { it.name } - "NONE", EFFECT_GLYPHS)
         // Jaune and vert take their own letter; cyan reads the same in both.
