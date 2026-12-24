@@ -173,7 +173,7 @@ private fun times(e: Ending): String? {
 }
 
 /**
- * The keys of an export stopped or failed: the way on as the one blue, one secondary beside it, and Voir · Partager ·
+ * The keys of an export stopped or failed: the way on as the one accent, one secondary beside it, and Voir · Partager ·
  * Changer de format behind "Plus".
  */
 @Composable
@@ -191,7 +191,7 @@ internal fun EndingKeys(m: RollModel, e: Ending, sharing: Sharing, again: () -> 
         // A read-only roll with nothing written has no next step until such exports go elsewhere: the choices alone.
         val readOnly = causeOf(e.reason) == Cause.READ_ONLY
         val commits = left > 0 && !readOnly && !(m.readOnly != null && n == 0)
-        // A cause with a way of its own (room to free, access to give) takes the blue; resuming waits beside it.
+        // A cause with a way of its own (room to free, access to give) takes the accent; resuming waits beside it.
         val cause = causeWords(causeOf(e.reason))?.takeIf { it.way != null }
         EqualKeys {
             // The folder takes no write: the rest goes to the phone's pictures, as a read-only roll's exports do.

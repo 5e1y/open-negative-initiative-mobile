@@ -7,7 +7,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-/** The shot roll with two frames its Prepare left out, the first of them on show: its tile on the stage, its band's key the one blue. */
+/** The shot roll with two frames its Prepare left out, the first of them on show: its tile on the stage, its band's key the one accent. */
 private fun unmeasured(context: Context): RollModel = model(context).apply {
     roll = roll().let { r -> r.copy(prepared = r.prepared.mapIndexed { i, measured -> measured && i != 5 && i != 6 }) }
     unmeasured = 5

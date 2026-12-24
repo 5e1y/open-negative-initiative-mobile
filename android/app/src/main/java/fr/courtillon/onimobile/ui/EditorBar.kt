@@ -156,7 +156,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
     }
 }
 
-/** Export as a 48 disc on the rail, its glyph on the one blue, worded under it; a run counted there in its place. */
+/** Export as a 48 disc on the rail, its glyph on the one accent, worded under it; a run counted there in its place. */
 @Composable
 private fun ExportDisc(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
     val run = m.export.phase as? ExportPhase.Running
@@ -218,7 +218,7 @@ private fun backSaid(m: RollModel): String {
 }
 
 /**
- * Export: the screen's one blue, worded "Exporter" on every bar. While its sheet is up or a run goes on, it gives the blue
+ * Export: the screen's one accent, worded "Exporter" on every bar. While its sheet is up or a run goes on, it gives the accent
  * up and sits held in its hollow, the mark turning in it for one photo and a roll's counted on it ("5 sur 23"), never cut.
  */
 @Composable

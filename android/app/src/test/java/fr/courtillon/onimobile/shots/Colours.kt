@@ -84,7 +84,7 @@ private val pairs = listOf(
 
 /**
  * The design system's colours side by side: the stack from the hollow up, each a step from its parent with the inks on
- * it; every ramp pair at rest and under the hand; the export key at rest, the one blue, and sunk beside a neutral cap.
+ * it; every ramp pair at rest and under the hand; the export key at rest, the one accent, and sunk beside a neutral cap.
  */
 @Composable
 fun Colours() {

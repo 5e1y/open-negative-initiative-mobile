@@ -30,14 +30,14 @@ abstract class ToldShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("editor_told_memory$suffix") { Screen { Notice(m, Step.EDITOR, Ended.Memory(kept = true)) { EditorScreen(m) } } }
     }
 
-    /** A crash: the same notice, its neutral key opening the log, the export key the one blue. */
+    /** A crash: the same notice, its neutral key opening the log, the export key the one accent. */
     @Test
     fun editorToldCrash() {
         val m = model(paparazzi.context, french)
         paparazzi.snapshot("editor_told_crash$suffix") { Screen { Notice(m, Step.EDITOR, Ended.Crash) { EditorScreen(m) } } }
     }
 
-    /** A Prepare cut short and Home the first screen: the line under the mark, its link the one blue. */
+    /** A Prepare cut short and Home the first screen: the line under the mark, its link the one accent. */
     @Test
     fun homeToldPrepare() {
         val m = model(paparazzi.context, french, Step.HOME).apply {

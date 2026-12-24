@@ -68,7 +68,7 @@ fun DrawScope.cap(face: Color, at: Offset, box: Size, r: Float, depth: Float = 0
     val dst = IntOffset(at.x.roundToInt(), at.y.roundToInt())
     val dstSize = IntSize(box.width.roundToInt(), box.height.roundToInt())
     lay(face, w, h, radius, dst, dstSize, 1f)
-    if (depth > 0f) lay(DS.CapStyle.press, w, h, radius, dst, dstSize, depth.coerceIn(0f, 1f))
+    if (depth > 0f) lay(DS.CapStyle.press(face), w, h, radius, dst, dstSize, depth.coerceIn(0f, 1f))
 }
 
 /**

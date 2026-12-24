@@ -83,16 +83,16 @@ private val signs = mapOf(
             Modifier.fillMaxSize().drawBehind {
                 val r = size.minDimension / 2
                 val c = Offset(size.width / 2, size.height / 2)
-                drawCircle(DS.Colour.ground, r * DS.NoticeStyle.signRing, c, style = Stroke(r * DS.NoticeStyle.signStroke))
-                drawCircle(DS.Colour.ground, r * DS.NoticeStyle.signDot, c)
+                drawCircle(DS.Colour.ink, r * DS.NoticeStyle.signRing, c, style = Stroke(r * DS.NoticeStyle.signStroke))
+                drawCircle(DS.Colour.ink, r * DS.NoticeStyle.signDot, c)
             },
         )
     },
 )
 
 /**
- * `ds::snackbar` (direction §4.14): an `ink` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ground`, an
- * `action` at its end in Body Medium `ground`, never blue, or the whole card a key where `onTap` is given. It is
+ * `ds::snackbar` (direction §4.14): a `control` card, radius 16, at least 48 tall; `glyph` and `text` in Body `ink`, an
+ * `action` at its end in Body Medium `ink`, never the accent, or the whole card a key where `onTap` is given. It is
  * `onGone` once its `life` (lengthened as TalkBack asks) is spent or a swipe sends it away. Told politely; a `failed` one at once.
  */
 @Composable
@@ -148,12 +148,12 @@ fun NoticeCapsule(
         horizontalArrangement = Arranged.inline,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Colour.ground)
+        Icon(glyph, Modifier.size(DS.NoticeStyle.glyph), DS.Colour.ink)
         BasicText(
             signed(text),
             Modifier.weight(1f, fill = false).padding(vertical = DS.NoticeStyle.paddingV),
             inlineContent = signs,
-            style = textStyle(TextRole.BODY, Tone.ON_INK),
+            style = textStyle(TextRole.BODY, Tone.INK),
             maxLines = DS.NoticeStyle.lines,
             overflow = TextOverflow.Ellipsis,
         )
@@ -165,7 +165,7 @@ fun NoticeCapsule(
                 .padding(horizontal = DS.NoticeStyle.padding),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(action, style = textStyle(TextRole.BODY, Tone.ON_INK, emphasis = true), maxLines = 1)
+            BasicText(action, style = textStyle(TextRole.BODY, Tone.INK, emphasis = true), maxLines = 1)
         }
     }
 }

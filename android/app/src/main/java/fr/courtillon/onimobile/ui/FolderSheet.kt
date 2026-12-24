@@ -93,7 +93,7 @@ import java.io.File
 
 /**
  * ONI's own way to a roll or a photo, over Home: folders as rows, their first photos fanned; a folder's photos as tiles.
- * A tap opens a photo alone, a long press picks several, the blue key opens them or the folder as a roll. Annuler never
+ * A tap opens a photo alone, a long press picks several, the accent key opens them or the folder as a roll. Annuler never
  * moves and puts the whole of it away; Back goes up one folder. `chosen` hears the photos, none for the folder itself.
  */
 @Composable
@@ -165,7 +165,7 @@ private fun Disks(f: Folders, modifier: Modifier, turn: (Drive) -> Unit) {
     Tabs(f.drives.map { named(it) }, at, modifier) { turn(f.drives[it]) }
 }
 
-/** Annuler, always there at the foot's start; the blue key at its end once there is something to open, over it where one row does not hold both. */
+/** Annuler, always there at the foot's start; the accent key at its end once there is something to open, over it where one row does not hold both. */
 @Composable
 private fun FolderKeys(f: Folders, chosen: (List<String>) -> Unit) {
     val s = f.shelf

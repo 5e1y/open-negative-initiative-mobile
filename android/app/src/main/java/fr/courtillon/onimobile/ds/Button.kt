@@ -50,11 +50,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Whether the blue is held by a card or a question over the screen: provided at the root, and false again inside them. */
+/** Whether the accent is held by a card or a question over the screen: provided at the root, and false again inside them. */
 val LocalAccentHeld = staticCompositionLocalOf { false }
 
 /**
- * The keys (direction §4.1): ACCENT, the screen state's one blue, a `cap()` in `accent` with a white label; NEUTRAL a
+ * The keys (direction §4.1): ACCENT, the screen state's one accent, a `cap()` in `accent` with a dark label; NEUTRAL a
  * `cap()` in `control` with `ink`; DESTRUCTIVE a red `cap()` with a `ground` label, on a destructive confirm only; QUIET a
  * text key, its words in `ink2`, a press fill under the finger.
  */
@@ -107,7 +107,7 @@ fun Button(
     words: Tone? = null,
     clicked: () -> Unit,
 ) {
-    // While a card or a question holds the screen's one blue, this screen's own accent stands neutral.
+    // While a card or a question holds the screen's one accent, this screen's own accent stands neutral.
     val drawn = if (kind == ButtonKind.ACCENT && LocalAccentHeld.current) ButtonKind.NEUTRAL else kind
     val bar = size == ButtonSize.BAR
     val docked = size == ButtonSize.DOCK
