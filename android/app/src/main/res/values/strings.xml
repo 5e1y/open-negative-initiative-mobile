@@ -564,7 +564,6 @@
         <item quantity="one">%1$d defect found</item>
         <item quantity="other">%1$d defects found</item>
     </plurals>
-    <string name="base_confirm">Confirm</string>
     <string name="base_confirm_here">Set the black here</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>

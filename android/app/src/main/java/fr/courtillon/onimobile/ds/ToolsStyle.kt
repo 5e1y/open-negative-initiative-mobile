@@ -147,7 +147,6 @@ object ToolsStyle {
     const val zoneLag = 40
     /** The line's parts: its keys, track, value and reset apart. */
     val lineGap = DS.Space.s
-    val bandKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
     /** − and + either side of a track: their glyph, small in a whole target. */
     val stepGlyph = DS.Space.m
     /** Held this long (ms), − or + repeats every `stepRepeatMs`, the hold one undo step. */
