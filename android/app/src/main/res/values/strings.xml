@@ -165,6 +165,10 @@
         <item quantity="one">Export the changed photo</item>
         <item quantity="other">Export the %d changed</item>
     </plurals>
+    <plurals name="export_left">
+        <item quantity="one">Export the remaining photo</item>
+        <item quantity="other">Export the remaining %d</item>
+    </plurals>
     <string name="export_all_again">Re-export all (%1$d)</string>
     <plurals name="export_resume">
         <item quantity="one">Resume the last photo</item>

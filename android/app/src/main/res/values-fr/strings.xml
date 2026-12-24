@@ -163,6 +163,10 @@
         <item quantity="one">Exporter la photo modifiée</item>
         <item quantity="other">Exporter les %d modifiées</item>
     </plurals>
+    <plurals name="export_left">
+        <item quantity="one">Exporter la photo restante</item>
+        <item quantity="other">Exporter les %d restantes</item>
+    </plurals>
     <string name="export_all_again">Tout réexporter (%1$d)</string>
     <plurals name="export_resume">
         <item quantity="one">Reprendre la dernière photo</item>

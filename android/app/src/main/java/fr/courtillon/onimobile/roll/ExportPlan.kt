@@ -5,9 +5,10 @@ import uniffi.oni_mobile_ffi.Mark
 
 /**
  * An export of a scope: `which` the photos its key writes, `changed` those not current in this format, `all` the scope,
- * `replaces` whether a file in this format is written over, `current` every photo exported as it stands.
+ * `replaces` whether a file in this format is written over, `current` every photo exported as it stands, `fresh` whether
+ * some of them have no file in this format yet.
  */
-data class Plan(val which: List<Int>, val changed: Int, val all: Int, val replaces: Boolean, val current: Boolean) {
+data class Plan(val which: List<Int>, val changed: Int, val all: Int, val replaces: Boolean, val current: Boolean, val fresh: Boolean) {
     /** Some photos stand exported in this format and others changed: the key offers only those. */
     val partial: Boolean get() = which.size < all
 
@@ -31,7 +32,7 @@ fun plan(marks: List<FrameMark>, flat: Int?, open: Int?, scopeRoll: Boolean, jpe
     val behind = scope.filter { !mark(it).currentIn(jpeg) }
     val recorded = scope.any { mark(it).standsIn(jpeg) }
     val which = if (recorded && behind.size in 1 until scope.size) behind else scope
-    return Plan(which, behind.size, scope.size, which.any { mark(it).standsIn(jpeg) }, scope.isNotEmpty() && behind.isEmpty())
+    return Plan(which, behind.size, scope.size, which.any { mark(it).standsIn(jpeg) }, scope.isNotEmpty() && behind.isEmpty(), which.any { !mark(it).standsIn(jpeg) })
 }
 
 /** Every `prepared` photo of the roll but its flat-field, or the `open` photo alone. */

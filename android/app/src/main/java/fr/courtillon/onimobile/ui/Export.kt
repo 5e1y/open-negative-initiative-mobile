@@ -444,7 +444,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
     val start = starts(m, session)
     val count = exportable.size
     val words = when {
-        changed -> pluralStringResource(R.plurals.export_changed, p.changed, p.changed)
+        changed -> pluralStringResource(if (p.fresh) R.plurals.export_left else R.plurals.export_changed, p.changed, p.changed)
         session.again && session.last == session.choice -> stringResource(R.string.export_again)
         session.sheet -> stringResource(R.string.export_sheet_one)
         !session.roll -> stringResource(R.string.export_one)
