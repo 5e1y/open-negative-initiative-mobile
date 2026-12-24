@@ -261,4 +261,22 @@ class ExportSessionTest {
         halted.closed(told = false)
         assertTrue(halted.phase is ExportPhase.Stopped)
     }
+
+    @Test
+    fun aRollOpenedAgainTakesItsExportUpWhereItStands() = isolated {
+        val engine = Fake().apply { written = listOf(4u, 3u); running = true }
+        val s = session(Kept("export:/r" to "photo;tiff"), engine)
+        val end = kotlinx.coroutines.CompletableDeferred<Exported?>()
+        s.adopt(listOf(0, 2, 3, 4), ExportChoice(Writes.ROLL, jpeg = true), 0, 4) { end.await() }
+        testScheduler.advanceTimeBy(1000)
+        assertEquals(2, (s.phase as ExportPhase.Running).done)
+        assertEquals(ExportMark.WRITTEN, s.marks[3])
+        assertEquals(ExportMark.WAITING, s.marks[0])
+        assertEquals(ExportChoice(Writes.ROLL, jpeg = true), s.last)
+        s.stop()
+        assertEquals("the export under way hears the stop", 1, engine.stops)
+        end.complete(wrote(listOf(4u, 3u), stopped = true))
+        advanceUntilIdle()
+        assertTrue(s.phase is ExportPhase.Stopped)
+    }
 }

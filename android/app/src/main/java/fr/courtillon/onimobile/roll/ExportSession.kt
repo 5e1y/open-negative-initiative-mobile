@@ -211,7 +211,16 @@ class ExportSession(
     /** The photos `which` left by a failed export written, `before` of its `total` already written. */
     fun resume(which: List<Int>, before: Int, total: Int): Job? = if (running || which.isEmpty()) null else run(which, before, total)
 
-    private fun run(which: List<Int>, before: Int, total: Int): Job? {
+    /** The process's export of this roll already writing `which` as `choice`, taken up where it stands, `ended` waiting for its end. */
+    fun adopt(which: List<Int>, choice: ExportChoice, before: Int, total: Int, ended: suspend () -> Exported?): Job? {
+        if (running) return null
+        writes = choice.writes
+        // A contact sheet's JPEG says nothing of the roll's own format.
+        if (choice.writes != Writes.SHEET) jpeg = choice.jpeg
+        return run(which, before, total) { _, _ -> ended() }
+    }
+
+    private fun run(which: List<Int>, before: Int, total: Int, runner: (suspend (which: List<Int>, jpeg: Boolean) -> Exported?)? = this.runner): Job? {
         val e = engine() ?: return null
         val (writes, jpeg) = choice
         begin(which)

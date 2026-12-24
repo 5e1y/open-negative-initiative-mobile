@@ -2030,6 +2030,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prep = Prepare(prefs, path, viewModelScope, lastStock).apply { open(r, ::exists) }
         export.close()
         export = session()
+        takeUp(r)
         // A single photo is known by its file, wherever the list now puts it.
         val hand = if (loose) (handAsked?.let(asked::getOrNull) ?: storedSingle())?.let(openList::indexOf) else handAsked?.takeIf { it in r.photos.indices && r.prepared[it] && it != flat }
         handAsked = null
@@ -4015,8 +4016,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
 
     /** The session of the roll open, its choices remembered in `prefs` under the roll's folder. */
-    private fun session(): ExportSession = ExportSession(
-        path = folder.orEmpty(),
+    private fun session(path: String? = folder): ExportSession = ExportSession(
+        path = path.orEmpty(),
         photos = roll?.photos?.size ?: 0,
         flat = flat,
         engine = { engine?.let(::CoreExporter) },
@@ -4027,17 +4028,35 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         scope = viewModelScope,
         work = work,
         log = { appendLog(getApplication(), it) },
-        failed = { e, which, before, total ->
-            // An open sheet tells the failure in its ending; elsewhere it is a card, resumed at the first not written.
-            if (!exportShown) {
-                val (rest, n) = resumed(which.map { it.toUInt() }, e.photos, before)
-                val resume = { export.resume(rest.map { it.toInt() }, n, total); Unit }
-                raise(Trouble(EXPORT, e.failure?.reason.orEmpty(), fault = true, n = n, total = total, recover = resume), before > 0)
-            }
-        },
+        failed = { e, which, before, total -> refused(e, path, which, before, total) },
         runner = { which, jpeg -> runOnProcess(which, jpeg) },
         stopping = { Exports.stop() },
     )
+
+    /** The export of roll `r` still under way as it is opened again: its session takes it up, its count and its Stop with it. */
+    private fun takeUp(r: Roll) {
+        val job = Exports.job?.takeIf { it.running && it.isOf(folder, r.photos) } ?: return
+        val which = job.indices.map { it.toInt() }
+        if (ran != job.began) {
+            ran = job.began
+            exportAsked = which
+            into = null
+            exportedBefore = 0
+        }
+        val writes = if (job.sheet) Writes.SHEET else if (job.whole) Writes.ROLL else Writes.PHOTO
+        export.adopt(which, ExportChoice(writes, job.jpeg), exportedBefore, exportedBefore + which.size) { ended(job.began) }
+    }
+
+    /** The export of roll `path` ended by a failure, `before` of its `total` photos written by the runs ahead of `which`. */
+    internal fun refused(e: Exported, path: String?, which: List<Int>, before: Int, total: Int) {
+        val here = folder == path
+        // The roll's own sheet, open, tells the failure in its ending; elsewhere it is a card, resumed at the first not written.
+        if (here && exportShown) return
+        val (rest, n) = resumed(which.map { it.toUInt() }, e.photos, before)
+        // The photos are that roll's: with another one open, there is nothing here to resume.
+        val resume = { if (folder == path) export.resume(rest.map { it.toInt() }, n, total); Unit }
+        raise(Trouble(EXPORT, e.failure?.reason.orEmpty(), fault = true, n = n, total = total, recover = resume.takeIf { here }), before > 0)
+    }
 
     /** Photo `i` opened for its film base to be picked, as the export's note sends the hand there. */
     fun pickBase(i: Int) = viewModelScope.launch {
@@ -4179,22 +4198,32 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val drawn = tiles.mapValues { it.value.asAndroidBitmap() }
         // The edits still on their way land first, on their own thread: the export reads each photo as it is kept.
         call { it.flush() }?.let { if (readOnly == null) raise(Trouble(KEEP, it, fault = true, recover = null)) }
+        // The engine writes the roll it holds: with another opened meanwhile, these photos are no longer its own.
+        if (folder != path) return null
         this@RollModel.into = into
         exportAsked = into?.asked ?: which
         // A roll whose folder takes no write is exported to the phone's pictures, where the Gallery finds it.
         if (!Exports.start(getApplication(), path, indices, names, jpeg, exportAsked.size > 1, drawn, exportsFor(readOnly, r.name), sheet)) return null
         val began = Exports.job?.began
         ran = began
+        return began?.let { ended(it) }
+    }
+
+    /** How the process's export begun at `began` ended, once it has; none once another took its place. */
+    private suspend fun ended(began: Long): Exported? {
         val end = snapshotFlow { Exports.job }.first { it == null || it.began != began || !it.running }
         return end?.takeIf { it.began == began }?.let { j ->
             j.ended ?: Exported("", emptyList(), emptyList(), false, ExportFailure(null, false, j.failed.orEmpty()), emptyList(), 0.0)
         }
     }
 
-    /** This model's run ended: the marks read again, then the ending told over every run it resumed, the strip's pops. */
-    private suspend fun landed(job: ExportJob) {
+    /**
+     * This model's run ended: the marks read again, then the ending told over every run it resumed, the strip's pops. A
+     * roll left meanwhile is told by its files' marks once opened again, never on the one open since.
+     */
+    internal suspend fun landed(job: ExportJob) {
         ran = null
-        readMarks()
+        if (job.folder == folder) readMarks()
         // A refusal before any photo has no ending: it is said as any fault is.
         val written = job.ended ?: return
         val e = into?.then(written) ?: Ending.of(exportAsked, job.jpeg, written, job.sheet)
@@ -4203,10 +4232,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         e.reason?.takeIf { e.how == How.FAILED }?.let { why ->
             appendLog(getApplication(), "export failed at photo ${e.failedAt?.let { e.position(it) } ?: "none"}: $why")
         }
-        ending = e
-        if (!job.sheet) reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
+        val here = roll?.let { job.isOf(folder, it.photos) } == true
+        if (here) {
+            ending = e
+            if (!job.sheet) reward = Reward(written.photos.map { p -> p.toInt() }, ++rewards)
+        }
         // A lone photo written behind the closed export is told by a notice, which offers to see it.
-        if (e.how == How.DONE && e.asked.size == 1 && !exportShown) {
+        if (e.how == How.DONE && e.asked.size == 1 && !(here && exportShown)) {
             notify(NoticeKind.PHOTO_EXPORTED, e.written.values.firstOrNull()?.let { NoticeAction.View(it) }, on = null)
         }
     }

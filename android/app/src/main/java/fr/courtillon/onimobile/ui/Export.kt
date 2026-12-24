@@ -460,7 +460,7 @@ private fun Hindrance(m: RollModel, session: ExportSession) {
     val format = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     val bytes = m.weight(session)
     val free = m.free
-    val other = Exports.job?.takeIf { it.running && it.folder != m.folder }
+    val other = Exports.job?.takeIf { it.running && !session.running }
     if (other != null) return Label(stringResource(R.string.export_busy, other.roll, other.progress?.done?.toInt() ?: 0, other.total), Modifier.fillMaxWidth(), wrap = true)
     if (!lacksRoom(bytes, free) || bytes == null || free == null) return
     Label(stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format)), Modifier.fillMaxWidth(), wrap = true)
