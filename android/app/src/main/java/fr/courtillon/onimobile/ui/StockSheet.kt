@@ -212,6 +212,17 @@ private fun LazyGridItemScope.StockCell(stock: Stock, name: String, film: Film, 
 internal fun CanCell(
     key: String, film: Film, name: String, whole: String, chosen: Boolean, side: Dp, modifier: Modifier = Modifier, can: Modifier = Modifier,
     lines: Int = Int.MAX_VALUE, grown: () -> Float = { 1f }, picked: () -> Unit,
+) = PickCell(name, whole, chosen, modifier.fillMaxWidth(), lines, picked) { held ->
+    CanisterArt(rememberCanister(key, film, side), developed = true, can.size(side).graphicsLayer {
+        scaleX = held() * grown()
+        scaleY = held() * grown()
+    })
+}
+
+/** One of several to pick: what it is, drawn by `art` at the scale a finger holds it to, over its name, on a lifted ground once chosen. */
+@Composable
+internal fun PickCell(
+    name: String, whole: String, chosen: Boolean, modifier: Modifier, lines: Int, picked: () -> Unit, art: @Composable (held: () -> Float) -> Unit,
 ) {
     val s = StockStyle
     val interaction = remember { MutableInteractionSource() }
@@ -219,7 +230,6 @@ internal fun CanCell(
     val press = itemPress(pressed)
     Column(
         modifier
-            .fillMaxWidth()
             .background(if (chosen) DS.Colour.control else Color.Transparent, RoundedCornerShape(s.corner))
             .clickable(interaction, null, onClick = picked)
             .semantics(mergeDescendants = true) {
@@ -230,10 +240,7 @@ internal fun CanCell(
             .padding(s.pad),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CanisterArt(rememberCanister(key, film, side), developed = true, can.size(side).graphicsLayer {
-            scaleX = press.held * grown()
-            scaleY = press.held * grown()
-        })
+        art { press.held }
         Label(name, role = TextRole.CAPTION, tone = if (chosen) Tone.INK else Tone.INK2, centred = true, emphasis = chosen, wrap = true, lines = lines)
     }
 }

@@ -287,15 +287,17 @@ private fun Modifier.spreading(scene: FilmScene, unit: Float, at: Offset, room: 
 @Composable
 private fun CanRow(scene: FilmScene, row: List<FilmCan>, few: List<FilmCan>, pick: (FilmCan) -> Unit, all: () -> Unit, modifier: Modifier) {
     val s = FilmStepStyle
-    Row(modifier.fillMaxWidth().clearsCutout().padding(horizontal = s.side).selectableGroup()) {
-        for (can in row) key(can.key) {
-            CanCell(
-                can.key, can.film, can.name, can.whole, can == (scene.coming ?: scene.worn), s.can, Modifier.weight(1f),
-                can = Modifier.onGloballyPositioned { scene.cans[can.key] = it.wholeInRoot() }, lines = s.lines,
-            ) { pick(can) }
+    BoxWithConstraints(modifier.fillMaxWidth().clearsCutout()) {
+        val card = Modifier.width(s.card(maxWidth))
+        Row(Modifier.padding(horizontal = s.side).selectableGroup()) {
+            for (can in row) key(can.key) {
+                CanCell(
+                    can.key, can.film, can.name, can.whole, can == (scene.coming ?: scene.worn), s.can, card,
+                    can = Modifier.onGloballyPositioned { scene.cans[can.key] = it.wholeInRoot() }, lines = s.lines,
+                ) { pick(can) }
+            }
+            FewCell(few, card, all)
         }
-        FewCell(few, Modifier.weight(1f), all)
-        repeat(s.cans - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

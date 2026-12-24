@@ -12,6 +12,7 @@ import fr.courtillon.onimobile.ui.WindowStep
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.FilmFormat
 import java.awt.image.BufferedImage
 
@@ -70,6 +71,9 @@ class PrepareFormatTest {
 
     @Test
     fun half() = paparazzi.format("prepare_1_format_half", FilmFormat.HALF)
+
+    @Test
+    fun widest() = paparazzi.format("prepare_1_format_panoramic", FilmFormat.PANORAMIC)
 }
 
 class PrepareFormatLandscapeTest {
@@ -80,16 +84,17 @@ class PrepareFormatLandscapeTest {
     fun after() = done()
 
     @Test
-    fun auto() = paparazzi.format("prepare_1_format_auto_landscape", null)
+    fun auto() = paparazzi.format("prepare_1_format_auto_landscape", null, Film.MONOCHROME)
 
     @Test
     fun half() = paparazzi.format("prepare_1_format_half_landscape", FilmFormat.HALF)
 }
 
-private fun Paparazzi.format(name: String, format: FilmFormat?) {
+private fun Paparazzi.format(name: String, format: FilmFormat?, film: Film = Film.COLOUR) {
     val m = model(context, step = Step.FILM).allTiles()
-    m.prep.lay(m.prep.choice.copy(format = format))
-    snapshot(name) { Screen { Cutout { Inspected { FilmStep(m) } } } }
+    m.prep.lay(m.prep.choice.copy(format = format, film = film))
+    // Long enough for the row to have slid to the format chosen.
+    settled(name, FORMAT_SLID) { Cutout { Inspected { FilmStep(m) } } }
 }
 
 /** The three steps with type at 200 %, upright: what does not fit scrolls above the pinned key, nothing is cut. */
@@ -127,6 +132,8 @@ class PrepareLargeTypeLandscapeTest {
     @Test
     fun preparing() = paparazzi.snapshot("prepare_3_large_type_landscape") { Screen { PreparingStep(underWay(model(paparazzi.context))) } }
 }
+
+private const val FORMAT_SLID = 1500L
 
 /** 640 dp high at 2.625. */
 private const val SHORT = 1680

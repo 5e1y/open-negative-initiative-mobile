@@ -12,12 +12,14 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
 - **Prepare's first step is the roll's own pocket** (approved on its mock-up by the owner, 2026-12-22: extreme simplicity, no
   information added): its negatives standing out of it, three canisters under it and All, which opens the stock list, and one
   key. No title, no explanation, no film type to choose; the flat-field is two words at the head's end, « Lumière seule ».
-- **The frame's format can be said there, and never has to be** (asked by the owner, 2026-12-24, to help the window be found): one quiet
-  row under the canisters, each format a small outline at its true proportions over its name, Auto, 24×36, half frame, 6×4.5,
-  6×6, 6×7, 6×9, panoramic; the row runs past the edge rather than shrink, and a digital roll shows none. Auto first and chosen at
-  rest is a proposal, not yet judged: a new roll starts on it, never on the last roll's. The format is kept in the roll's record,
-  shown again when it is prepared again, and told to the engine as the roll opens and as it changes (`Core::set_format`); once
-  changed, the window found on the scans comes before the one laid for the former format.
+- **The frame's format can be said there, and never has to be** (asked by the owner, 2026-12-24, to help the window be
+  found): on cards of the canisters' own size (`FilmStepStyle.card`), in a row that slides past the edge and ends on no key
+  to a list (owner, 2026-12-24): Auto, 24×36, half frame, 6×4.5, 6×6, 6×7, 6×9, panoramic. Each is a piece of its own film
+  at its true proportions, perforated in 35 mm and not in 120, two frames for the half, grey once a black-and-white film is
+  chosen; the edge of a fifth card shows upright, so the row is seen to slide. A digital roll shows none. Auto first and
+  chosen at rest is a proposal, not yet judged: a new roll starts on it, never on the last roll's. The format is kept in the
+  roll's record, shown again when it is prepared again, and told to the engine as the roll opens and as it changes
+  (`Core::set_format`); once changed, the window found on the scans comes before the one laid for the former format.
 - **A film chosen is stuck on the pocket**: its canister flies from the row onto the paper, and the film's colours spread from
   where it lands. A roll never given a film stands in bare paper, here and on Home, and the film offered lands by itself.
 - **The way in says where the roll comes from** (owner, 2026-12-22): picked in the system's folders, its pocket rises empty and

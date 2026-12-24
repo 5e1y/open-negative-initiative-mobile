@@ -247,7 +247,7 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
     FilmBody(
         roll, scene, row, few, wide, still, m::leaveFilm,
         pick = { m.chooseStock(it.key, it.film) }, all = open, leap = leap, frame = frame,
-        format = { if (m.film != Film.DIGITAL) FormatRow(m.prep.choice.format, it, m::chooseFormat) },
+        format = { if (m.film != Film.DIGITAL) FormatRow(m.prep.choice.format, m.film, it, m::chooseFormat) },
         end = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ReadOnlyChip(m.readOnly, bare = true)
