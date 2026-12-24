@@ -4047,6 +4047,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         export.adopt(which, ExportChoice(writes, job.jpeg), exportedBefore, exportedBefore + which.size) { ended(job.began) }
     }
 
+    /** Where the open roll's exports go when not into its own folder. */
+    private fun elsewhere(): String? = exportsFor(readOnly, roll?.name.orEmpty(), loose)
+
     /** The export of roll `path` ended by a failure, `before` of its `total` photos written by the runs ahead of `which`. */
     internal fun refused(e: Exported, path: String?, which: List<Int>, before: Int, total: Int) {
         val here = folder == path
@@ -4196,14 +4199,15 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         val indices = which.map { it.toUInt() }
         val names = which.map { r.photos.getOrElse(it) { "" } }
         val drawn = tiles.mapValues { it.value.asAndroidBitmap() }
+        // A roll whose folder takes no write, and single photos, go to the phone's pictures, where the Gallery finds them.
+        val to = elsewhere()
         // The edits still on their way land first, on their own thread: the export reads each photo as it is kept.
         call { it.flush() }?.let { if (readOnly == null) raise(Trouble(KEEP, it, fault = true, recover = null)) }
         // The engine writes the roll it holds: with another opened meanwhile, these photos are no longer its own.
         if (folder != path) return null
         this@RollModel.into = into
         exportAsked = into?.asked ?: which
-        // A roll whose folder takes no write is exported to the phone's pictures, where the Gallery finds it.
-        if (!Exports.start(getApplication(), path, indices, names, jpeg, exportAsked.size > 1, drawn, exportsFor(readOnly, r.name), sheet)) return null
+        if (!Exports.start(getApplication(), path, indices, names, jpeg, exportAsked.size > 1, drawn, to, sheet)) return null
         val began = Exports.job?.began
         ran = began
         return began?.let { ended(it) }
