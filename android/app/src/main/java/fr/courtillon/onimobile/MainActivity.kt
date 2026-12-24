@@ -95,6 +95,7 @@ import fr.courtillon.onimobile.roll.resumed
 import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.update.UpdateKey
+import fr.courtillon.onimobile.update.Updater
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.EngineCanisters
@@ -382,12 +383,14 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 roll.inView(true)
+                Updater.question.inView = true
                 WorkingService.visible = true
                 // Back on screen, a run's end is seen here: its notice goes.
                 getSystemService(NotificationManager::class.java).cancel(WorkingService.ENDED)
             }
             override fun onStop(owner: LifecycleOwner) {
                 roll.inView(false)
+                Updater.question.inView = false
                 WorkingService.visible = false
                 roll.flush()
             }

@@ -37,14 +37,50 @@ internal sealed interface Update {
     data object Failed : Update
 }
 
+/**
+ * The installer's question, held from its coming to its answer: Android drops without a word a screen raised by an app out
+ * of sight, so one that comes then waits for the app's return, and the key raises it again.
+ */
+internal class Question {
+    private var raise: (() -> Unit)? = null
+    private var raised = false
+    /** Whether the app is on the screen. */
+    var inView = false
+        set(on) {
+            field = on
+            if (on && !raised) again()
+        }
+
+    fun ask(raise: () -> Unit) {
+        this.raise = raise
+        raised = false
+        if (inView) again()
+    }
+
+    /** The question raised, if one waits for its answer; false with none. */
+    fun again(): Boolean {
+        val r = raise ?: return false
+        raised = true
+        r()
+        return true
+    }
+
+    fun answered() {
+        raise = null
+    }
+}
+
 /** The one update under way, read by Home's key and ended by the system's installer. */
 internal object Updater {
     var state by mutableStateOf<Update>(Update.Idle)
+    val question = Question()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Downloads and installs the latest release if it is newer; first asks the system's leave to install, once. */
     fun start(context: Context) {
         if (state == Update.Checking || state is Update.Downloading) return
+        // Downloaded already, it waits for its answer alone.
+        if (state == Update.Installing && question.again()) return
         val app = context.applicationContext
         if (!app.packageManager.canRequestPackageInstalls()) {
             context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")))
@@ -127,7 +163,9 @@ class UpdateReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val question = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val app = context.applicationContext
+                Updater.question.ask { app.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                return
             }
             PackageInstaller.STATUS_SUCCESS -> {}
             PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.state = Update.Idle
@@ -136,5 +174,6 @@ class UpdateReceiver : BroadcastReceiver() {
                 Updater.state = Update.Failed
             }
         }
+        Updater.question.answered()
     }
 }
