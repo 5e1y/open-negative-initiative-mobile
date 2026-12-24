@@ -93,6 +93,8 @@ class ExportSession(
     private val runner: (suspend (which: List<Int>, jpeg: Boolean) -> Exported?)? = null,
     /** A stop asked before the engine began, held where the run is. */
     private val stopping: () -> Unit = {},
+    /** Whether a photo has been measured: one that has not holds no conversion of its own, and no roll export takes it. */
+    val prepared: (Int) -> Boolean = { true },
 ) {
     var phase by mutableStateOf<ExportPhase>(ExportPhase.Idle)
         private set
@@ -149,8 +151,11 @@ class ExportSession(
 
     val running: Boolean get() = phase is ExportPhase.Running
 
-    /** The photos an export of the whole roll writes: every one but the flat-field. */
-    fun exportable(): List<Int> = (0 until photos).filter { it != flat }
+    /** The photos an export of the whole roll writes: every one measured, but the flat-field. */
+    fun exportable(): List<Int> = (0 until photos).filter { it != flat && prepared(it) }
+
+    /** The roll's photos an export of it leaves aside, not measured yet. */
+    fun unmeasured(): List<Int> = (0 until photos).filter { it != flat && !prepared(it) }
 
     private fun key() = "export:$path"
 
@@ -183,6 +188,11 @@ class ExportSession(
         phase = ExportPhase.Idle
     }
 
+    /** The export screen closed: an end it `told` is told once, the choices next time, whatever was edited since it ended. */
+    fun closed(told: Boolean) {
+        if (told || phase is ExportPhase.Done) reconsider()
+    }
+
     /** Photo `i` edited: a file written for it no longer says it, and an export done that wrote it is stale. */
     fun edited(i: Int) {
         if (marks.getOrNull(i) == ExportMark.WRITTEN) marks[i] = ExportMark.CHANGED
@@ -206,7 +216,16 @@ class ExportSession(
     /** The photos `which` left by a failed export written, `before` of its `total` already written. */
     fun resume(which: List<Int>, before: Int, total: Int): Job? = if (running || which.isEmpty()) null else run(which, before, total)
 
-    private fun run(which: List<Int>, before: Int, total: Int): Job? {
+    /** The process's export of this roll already writing `which` as `choice`, taken up where it stands, `ended` waiting for its end. */
+    fun adopt(which: List<Int>, choice: ExportChoice, before: Int, total: Int, ended: suspend () -> Exported?): Job? {
+        if (running) return null
+        writes = choice.writes
+        // A contact sheet's JPEG says nothing of the roll's own format.
+        if (choice.writes != Writes.SHEET) jpeg = choice.jpeg
+        return run(which, before, total) { _, _ -> ended() }
+    }
+
+    private fun run(which: List<Int>, before: Int, total: Int, runner: (suspend (which: List<Int>, jpeg: Boolean) -> Exported?)? = this.runner): Job? {
         val e = engine() ?: return null
         val (writes, jpeg) = choice
         begin(which)

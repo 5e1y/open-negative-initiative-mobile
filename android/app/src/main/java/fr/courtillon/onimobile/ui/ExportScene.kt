@@ -218,7 +218,10 @@ internal class ExportScene(val photos: List<Int>, val open: Int, private val red
         // Nothing comes before the roll's pocket is made.
         val g = gathering ?: return
         val by = if (shown) dt / (if (reduced) DS.Motion.fadeInMs / 1000f else s.opens) else -dt / (if (reduced) DS.Motion.fadeOutMs / 1000f else s.closes)
+        val was = opening
         opening = (opening + by).coerceIn(0f, 1f)
+        // Gone from the screen, the sheet is whole and the pocket empty again: the next opening puts there what it finds written.
+        if (!shown && was > 0f && opening <= 0f) return again()
         if (shown) rising += dt
         val to = if (all) 1f else 0f
         val step = if (reduced) 1f else dt / s.spreads

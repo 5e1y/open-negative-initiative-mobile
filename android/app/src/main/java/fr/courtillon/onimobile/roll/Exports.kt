@@ -69,6 +69,10 @@ data class ExportJob(
     val halted: Boolean get() = failed != null || ended?.stopped == true
     /** The photos written, whichever way it ended. */
     val written: Int get() = ended?.files?.size ?: 0
+
+    /** Whether it writes the roll at `folder` as it is open: the same photos in the same places, single photos being listed anew. */
+    fun isOf(folder: String?, photos: List<String>): Boolean =
+        folder == this.folder && indices.withIndex().all { (k, i) -> names.getOrNull(k) == photos.getOrNull(i.toInt()) }
 }
 
 /**

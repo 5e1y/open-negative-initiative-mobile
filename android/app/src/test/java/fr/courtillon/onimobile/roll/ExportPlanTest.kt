@@ -51,6 +51,28 @@ class ExportPlanTest {
         assertEquals((12 until 23).toList(), p.which)
         assertEquals(11, p.changed)
         assertFalse(p.replaces)
+        // They were never exported, which the key says; twin: retouched since, they are changed.
+        assertTrue(p.fresh)
+        assertFalse(plan(roll(2 to stale), 23, 3, scopeRoll = true, jpeg = true).fresh)
+        assertTrue(plan(roll(2 to stale, 5 to none), 23, 3, scopeRoll = true, jpeg = true).fresh)
+    }
+
+    @Test
+    fun aPhotoNeverMeasuredIsInNoRollExport() {
+        val unmeasured = setOf(4, 7)
+        val p = plan(roll(base = none), 23, 3, scopeRoll = true, jpeg = true) { it !in unmeasured }
+        assertEquals((0 until 23) - unmeasured, p.which)
+        assertEquals(21, p.all)
+        // The rest exported, nothing is left to offer: they would come back after every export.
+        assertTrue(plan(roll(4 to none, 7 to none), 23, 3, scopeRoll = true, jpeg = true) { it !in unmeasured }.current)
+    }
+
+    @Test
+    fun aPartOfTheRollWeighsItsShare() {
+        val whole = 2_300L
+        assertEquals(100L, plan(roll(2 to stale), 23, 3, scopeRoll = true, jpeg = true).share(whole))
+        assertEquals(whole, plan(roll(base = none), 23, 3, scopeRoll = true, jpeg = true).share(whole))
+        assertEquals(whole, plan(roll(), 23, 3, scopeRoll = false, jpeg = true).share(whole))
     }
 
     @Test
