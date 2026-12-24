@@ -27,6 +27,7 @@ private class Pasted(private val photo: Photo) : Core(NoHandle) {
 
     override fun watch(watcher: Watcher) {}
     override fun flush(): String? = null
+    override fun displayed(): uniffi.oni_mobile_ffi.Displayed? = null
     override fun panel(): List<Block> = emptyList()
     override fun rested() = false
     override fun photo() = photo

@@ -49,6 +49,7 @@ private class PathCore(private val flat: CountDownLatch = CountDownLatch(0), var
 
     override fun watch(watcher: Watcher) {}
     override fun flush(): String? = null
+    override fun displayed(): uniffi.oni_mobile_ffi.Displayed? = null
     override fun progress() = Progress(0u, 24u, searching, false, Stage.RENDERING, null)
     override fun measured(since: UInt): List<Measured> = emptyList()
     override fun preparePicture(index: UInt, film: Film, side: UInt) = Picture(2u, 2u, ByteArray(16)).also { asked += "frame" }
