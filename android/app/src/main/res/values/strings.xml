@@ -101,7 +101,7 @@
     <string name="export_sheet">Sheet</string>
     <string name="export_sheet_one">Export the contact sheet</string>
     <string name="sheet_in">Contact sheet in %1$s</string>
-    <string name="view_sheet">Open sheet</string>
+    <string name="view_sheet">View sheet</string>
     <string name="sheet_developed">Contact sheet exported</string>
     <string name="close">Close</string>
     <string name="tiff">TIFF</string>
