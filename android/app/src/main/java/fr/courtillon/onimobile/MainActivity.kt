@@ -95,6 +95,7 @@ import fr.courtillon.onimobile.roll.resumed
 import fr.courtillon.onimobile.roll.settled
 import fr.courtillon.onimobile.roll.From
 import fr.courtillon.onimobile.update.UpdateKey
+import fr.courtillon.onimobile.update.Updater
 import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.EngineCanisters
@@ -382,12 +383,14 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 roll.inView(true)
+                Updater.question.inView = true
                 WorkingService.visible = true
                 // Back on screen, a run's end is seen here: its notice goes.
                 getSystemService(NotificationManager::class.java).cancel(WorkingService.ENDED)
             }
             override fun onStop(owner: LifecycleOwner) {
                 roll.inView(false)
+                Updater.question.inView = false
                 WorkingService.visible = false
                 roll.flush()
             }
@@ -573,7 +576,7 @@ class MainActivity : ComponentActivity() {
                                             roll, pick, resume, home, browse = { roll.choose(whole = true, at = it) }, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
                                         )
                                         // Out of the way of an open, a picking, a long run and a print in the air.
-                                        if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
+                                        if (!roll.working && home.picked.isEmpty() &&
                                             flight.phase == Flight.Phase.IDLE && dressed == null
                                         ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) }
                                     }

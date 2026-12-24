@@ -46,7 +46,7 @@ internal fun GatherSheet(m: RollModel) {
         )
         for (i in others) GatherRow(names[i], i in m.gathered, m.gatherable.getOrNull(i) == true) { m.gather(i) }
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.SheetStyle.gutter, vertical = DS.SheetStyle.wordPad), horizontalArrangement = Arrangement.End) {
-            Button(stringResource(R.string.gather_read), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL) { m.readTogether() }
+            Button(stringResource(R.string.gather_read), kind = ButtonKind.NEUTRAL, size = ButtonSize.SMALL, enabled = m.gathered.isNotEmpty()) { m.readTogether() }
         }
     }
 }

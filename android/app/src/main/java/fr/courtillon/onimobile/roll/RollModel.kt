@@ -609,6 +609,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var flatUnread by mutableStateOf(false)
     /** Whether the engine was given this visit's flat-field, which a Back to the photo then gives back. */
     private var flatSent = false
+    /** Whether a Prepare ran in this visit: the engine closed the photo for it, which a Back to the photo then opens again. */
+    private var photoClosed = false
     var shown by mutableStateOf(0)
     var frame by mutableStateOf<ImageBitmap?>(null)
     /** A photo's index and its glimpse: what Prepare kept of it small, in the frame's own geometry, shown until it is read. */
@@ -625,15 +627,26 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** When the running Prepare began, on the clock that never jumps. */
     var prepareBegan by mutableStateOf(0L)
     /** Whether a Prepare runs, on this screen or behind Home: the model's scope holds it until it ends or is stopped. */
-    var prepRunning by mutableStateOf(false)
-        internal set
+    var prepRunning: Boolean
+        get() = prepNow
+        internal set(value) {
+            prepNow = value
+            keepRecord()
+        }
+    private var prepNow by mutableStateOf(false)
     /** Each photo's negative as Preparing's grid shows it: read by the measure, or ahead from its file's own preview. */
     val negatives = mutableStateMapOf<Int, ImageBitmap>()
     /** The first photos' previews, read as Prepare opens so a colour roll's negatives are there at once. */
     private val previews = mutableStateMapOf<Int, ImageBitmap>()
     private var previewing: Job? = null
     /** The roll just prepared, its photos turning positive on its grid; null otherwise. */
-    var finale by mutableStateOf<Finale?>(null)
+    var finale: Finale?
+        get() = finaleNow
+        set(value) {
+            finaleNow = value
+            keepRecord()
+        }
+    private var finaleNow by mutableStateOf<Finale?>(null)
     /** Whether the app is on the screen (started). */
     var foreground by mutableStateOf(true)
         private set
@@ -922,6 +935,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // What an export refused is said on whichever screen is up, its cause in the log the dialog shares; the open
         // sheet tells it in its ending instead.
         viewModelScope.launch { snapshotFlow { Exports.job }.drop(1).filterNotNull().collect { j -> if (j.began != ran && j.failed != null && j.ended == null && !exportShown) raise(Trouble(OTHER, j.failed, fault = true, recover = null)) } }
+        // The first is this launch's own state, laid once the last run's record is read.
+        viewModelScope.launch { snapshotFlow { exporting }.drop(1).collect { keepRecord() } }
         // This model's run, once the process says it ended.
         viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
         viewModelScope.launch {
@@ -975,11 +990,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return t
     }
 
+    /** Whether a work runs that the app's end would cut short: a roll opening, a Prepare, an export of any roll. */
+    val working: Boolean get() = opening != null || prepRunning || Exports.running
+
+    /** Preparing's screen gone for good: its negatives go with it, read by no other screen; behind Home, a run keeps them. */
+    fun preparingGone() {
+        if (step == Step.PREPARING || prepRunning || finale != null) return
+        previewing?.cancel()
+        measured.clear()
+        negatives.clear()
+        previews.clear()
+    }
+
     /** What the app does now, on which roll, held at once and written off the main thread: the next launch reads a kill against it. */
     private fun keepRecord() {
         val doing = when {
             exporting -> Doing.EXPORTING
-            step == Step.PREPARING || prepRunning -> Doing.PREPARING
+            step == Step.PREPARING && finale == null || prepRunning -> Doing.PREPARING
             step == Step.HOME -> Doing.HOME
             else -> Doing.EDITOR
         }
@@ -1248,7 +1275,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         readOnlyCard = false
         changedReadOnly = false
         // A later loss of writing is told again.
-        prefs.edit().putBoolean("readonly:$path", false).remove("readonly_told:$path").apply()
+        prefs.edit().putBoolean("readonly:$path", false).remove("readOnly:$path").apply()
         if (step == Step.EDITOR) tell(getApplication<Application>().getString(fr.courtillon.onimobile.R.string.writing_restored))
     }
 
@@ -1257,8 +1284,10 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The open roll's export record kept for its cover, read from the engine on its thread; none once it is gone. */
     private suspend fun keepExported(path: String) {
-        val read = withContext(work) { runCatching { core().exportRecord() } }
-        val record: ExportRecord? = read.getOrElse { return }
+        withContext(work) { runCatching { core().exportRecord() } }.onSuccess { keepExported(path, it) }
+    }
+
+    private fun keepExported(path: String, record: ExportRecord?) {
         prefs.edit().apply {
             if (record == null) remove("exported:$path") else putString("exported:$path", "${record.atMs};${record.changed}")
         }.apply()
@@ -1861,18 +1890,20 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         openJob?.cancel()
         negativesJob?.cancel()
         zoomSaying?.cancel()
+        val asked = ticket
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val left = folder to rolls
             try {
                 opened(path, from, keep, prepare)
             } catch (e: CancellationException) {
-                // The engine has read this roll all the same: what was shown of the last one is no longer its.
-                if (!keep) {
+                // The engine has read this roll all the same: what was shown of the last one is no longer its, unless a later
+                // open has laid its own meanwhile.
+                if (!keep && (asked == ticket || openJob != null)) {
                     roll = null
                     photo = null
                     readOnly = null
                 }
-                if (folder != left.first) {
+                if (folder == path && folder != left.first) {
                     folder = left.first
                     rolls = left.second
                     prefs.edit().putString("folder", folder).putString("rolls", rolls.joinToString("\n")).apply()
@@ -1902,6 +1933,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The open under way stopped at once; its result, still to come from the engine, is dropped. */
     fun cancelOpen() {
         val job = openJob ?: return
+        // An open over a restored snapshot keeps it. Any other may have the engine on its own roll already: the last one is
+        // let go here, so a tap on it reads it again and nothing asked of it lands on the other.
+        if (opening != null) {
+            ticket++
+            roll = null
+            photo = null
+            readOnly = null
+        }
         openJob = null
         opening = null
         busy = running > 0
@@ -1999,6 +2038,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             openList = withContext(Dispatchers.IO) { runCatching { singlesRead() } }.getOrNull()?.takeIf { it.size == r.photos.size } ?: singles.paths
             singles.list(openList)
             prefs.edit().putString("folder", path).apply()
+            // The photo asked is known by its file: gone from the list, no other opens in its place, a namesake included.
+            if (handAsked?.let(asked::getOrNull)?.let { it !in openList } == true) {
+                handAsked = null
+                dropped()
+                return goneSingle()
+            }
         } else {
             val all = listOf(path) + rolls.filter { it != path }
             // A roll pushed off the home screen leaves its choices behind with it.
@@ -2153,11 +2198,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         prepareAt = at
         returnTo = back
         return launchBusy {
-            // The engine counts one long step at a time: a Prepare waits for the export under way, of any roll.
-            if (Exports.running) {
-                notify(NoticeKind.PREPARE_WAITS)
-                return@launchBusy
-            }
+            if (exportFirst()) return@launchBusy
             exportShown = false
             toFilm(anew)
             if (at == PrepareStep.WINDOW && step == Step.FILM) toWindow().join()
@@ -2185,9 +2226,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         brands = stocksOf(f)
         p.start(r, brands, stocked[f]?.default, again = photo != null && !anew, exists = ::exists)
         prep = p
+        // A window its record keeps is this roll's own, whatever the last roll's came from.
+        if (p.windowLaid) windowSource = WindowSource.ROLL
         filmFrom = openedFrom.takeIf { anew }
         flatUnread = false
         flatSent = false
+        photoClosed = false
         if (anew) photo = null
         // The window step's photo is read now, to be found in place there; a colour roll has no such step, and none is read.
         shown = firstPhoto()
@@ -2246,6 +2290,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         step = Step.FILM
     }
 
+    /** Whether a Prepare must wait for the export under way, of any roll, the notice saying so: the engine counts one long step at a time. */
+    private fun exportFirst(): Boolean = Exports.running.also { if (it) notify(NoticeKind.PREPARE_WAITS) }
+
     /** The film step's key: a colour roll is laid on the generic film at once. */
     fun filmNext() {
         if (film == Film.COLOUR) prepareGeneric() else toWindow()
@@ -2256,19 +2303,33 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** A colour roll written on the generic film and the stock chosen, no photo read, then its first photo opened. */
     private fun prepareGeneric() {
         val chosen = stock ?: return
-        if (laying) return
+        if (laying || exportFirst()) return
         laying = true
         launchBusy { try { laidGeneric(chosen) } finally { laying = false } }
     }
 
-    private suspend fun laidGeneric(chosen: String) {
-        // A flat-field the engine refuses keeps the step, said on it, as the window's way does.
-        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
-        flatUnread = !read
-        if (!read) return
+    /**
+     * The step's flat-field handed to the engine; one it refuses keeps the step, said on it, never in a dialog. False too
+     * once the step is left meanwhile: what its key asked is given up with it.
+     */
+    private suspend fun flatLaid(): Boolean {
+        val (t, p) = ticket to prep
+        // From the ask on: a Back during the read gives the photo's own back behind it.
         flatSent = true
+        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
+        if (!filming(t, p)) return false
+        flatUnread = !read
+        if (!read) return false
         given = flatFile
         flatGiven = true
+        return true
+    }
+
+    /** Whether the film step asked at `t` with choices `p` is still the one on screen. */
+    private fun filming(t: Int, p: Prepare): Boolean = t == ticket && prep === p && step == Step.FILM
+
+    private suspend fun laidGeneric(chosen: String) {
+        if (!flatLaid()) return
         settled()
         val t = ticket
         started(measures = false)
@@ -2288,6 +2349,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Preparing's screen begun: nothing read yet, or the previews already there for a roll whose photos are not measured. */
     private fun started(measures: Boolean) {
         this.measures = measures
+        photoClosed = true
         filmFrom = null
         finale = null
         measured.clear()
@@ -2616,6 +2678,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** The open photo and those picked read together, each keeping its own base and conversion on the lights of them all. */
     fun readTogether() {
+        if (gathered.isEmpty()) return
         val with = gathered.map { it.toUInt() }
         val offer = offerKey
         gathering = false
@@ -2652,6 +2715,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (flatSent) launchBusy { call { it.setFlat(flatFile) } }
         flatGiven = false
         toEditor()
+        if (photoClosed) photo?.index?.toInt()?.let { open(it) }
     }
 
     /** The shown frame read again for the film and flat-field now chosen, the last one held until it lands. */
@@ -2693,14 +2757,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     fun moveWindow(w: Window) = prep.moved(w)
 
     fun toWindow() = launchBusy {
-        // A flat-field the engine refuses keeps the step, said on it, never in a dialog.
-        val read = withContext(work) { runCatching { core().setFlat(flatFile) } }.isSuccess
-        flatUnread = !read
-        if (!read) return@launchBusy
-        flatSent = true
-        given = flatFile
-        flatGiven = true
-        windowFound = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
+        val (t, p) = ticket to prep
+        if (!flatLaid()) return@launchBusy
+        val found = withContext(work) { runCatching { core().foundWindow() } }.getOrNull()
+        if (!filming(t, p)) return@launchBusy
+        windowFound = found
         // The window in hand on this roll wins; else the one it was last prepared with, the one its photos hold, the last
         // roll's, the default.
         if (!prep.windowLaid) windows.read(folder, windowFound).let { (w, from) -> prep.opened(w); windowSource = from }
@@ -2778,7 +2839,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     fun prepare() {
         // A second tap before the screen shows the Prepare under way starts nothing: one run at a time.
-        if (prepRunning) return
+        if (prepRunning || exportFirst()) return
         prepRunning = stock != null
         prepareRun()
     }
@@ -2860,6 +2921,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The roll read again as prepared, then its finale: the grid's tiles are drawn anew, each turned as it lands. */
     private suspend fun finish(path: String, seconds: Int, partial: Boolean) {
         call(OTHER) { it.openRoll(path) }?.let {
+            // A roll opened holds no flat-field: what the window step reads next is read once it is given again.
+            flatGiven = false
             roll = it
             readOnly = it.refusal
             keepPile(path, it)
@@ -3242,6 +3305,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
     private fun undeveloped() {
+        retiling?.cancel()
         developing?.cancel()
         developing = null
         handOff()
@@ -3922,16 +3986,24 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return tiles.filter { (i, _) -> i != open && i != flat }
     }
 
-    /** The roll's tiles drawn again after its turn `by`, the nearest the open photo first; `old` those the wave turns. */
+    /** The turned roll's tiles being drawn again. */
+    private var retiling: Job? = null
+
+    /**
+     * The roll's tiles drawn again after its turn `by`, the nearest the open photo first; `old` those the wave turns. One is
+     * asked at a time, so a roll left, or a turn taken back, leaves none queued before the tiles wanted next.
+     */
     private fun retile(by: Turn?, old: Map<Int, ImageBitmap>) {
         val serial = ++waves
         wave = Wave(serial, by, old)
         val open = photo?.index?.toInt() ?: 0
         val g = generation
-        for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) viewModelScope.launch {
-            val tile = call(on = strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return@launch
-            // A tile drawn for a turn since taken back is dropped: the later one draws it as it stands.
-            if (g == generation && serial == waves) {
+        retiling?.cancel()
+        retiling = viewModelScope.launch {
+            for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) {
+                if (g != generation) return@launch
+                val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: continue
+                if (g != generation) return@launch
                 tiles[i] = tile
                 leftEditor.remove(i)
             }
@@ -4341,23 +4413,28 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             // The open photo drawn on the engine's thread behind its edits, before any other roll it is asked to open;
             // a photo that cannot be drawn keeps its strip tile, its own failure said where it is edited.
             var refusal: String? = null
+            var record: Result<ExportRecord?>? = null
             val main = call { core ->
                 refusal = core.flush()
+                record = runCatching { core.exportRecord() }
                 open?.takeIf { it == top }?.let { runCatching { core.render(COVER_SIDE.toUInt(), false) }.getOrNull() }
             }?.image()?.asAndroidBitmap()
-            keepExported(path)
+            record?.onSuccess { keepExported(path, it) }
             // A refusal is said while the engine still holds this roll; once another is opening, a retry would write
             // that one, so the refusal goes to the log alone.
             if (opened == left) kept(refusal, false) else refusal?.let { log("edits of a roll left not saved: $it") }
+            // A photo is asked by its place in the roll the engine holds: one drawn as another roll opened may be that one's.
+            suspend fun drawn(i: Int, side: Int): Bitmap? = if (opened != left) null else
+                attempt(strip) { it.thumbnail(i.toUInt(), side.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap()?.takeIf { opened == left }
             // The under prints read at the pile's size on the strip's thread, unless another roll is opening.
             val others = under.mapNotNull { i ->
                 val tile = held[i]?.takeIf { max(it.width, it.height) >= PILE_SIDE }
-                    ?: if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), PILE_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null
+                    ?: drawn(i, PILE_SIDE)
                 (tile ?: held[i])?.let { i to it }
             }
             val first = main ?: top?.let { i ->
                 small?.takeIf { max(it.width, it.height) >= COVER_SIDE }
-                    ?: (if (opened == left) attempt(strip) { it.thumbnail(i.toUInt(), COVER_SIDE.toUInt()) }.getOrNull()?.image()?.asAndroidBitmap() else null)
+                    ?: drawn(i, COVER_SIDE)
                     ?: small
             }
             keepTiles(path, listOfNotNull(first?.let { top!! to it }) + others, snap, r)
@@ -4447,6 +4524,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         // Edits still unwritten as the process ended leave their photo's tile behind it.
         if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
+        viewModelScope.launch(Dispatchers.IO) { trimmed(thumbnailFolder(app), THUMBNAILS_KEPT) }
         singles.start(viewModelScope)
         goBack(last)
     }
