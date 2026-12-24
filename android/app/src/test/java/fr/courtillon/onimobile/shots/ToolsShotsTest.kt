@@ -173,6 +173,9 @@ class ToolsShotsTest {
         m.photo = m.photo?.copy(awaitingBase = true)
         placed()
         shot("tools_base")
+        // Twin: the base known, nothing to skip.
+        m.photo = m.photo?.copy(awaitingBase = false)
+        shot("tools_base_known", tool = Effect.Base)
     }
 
     /** The dust's tool up: a ring round each defect found, a fainter one where the photo is healed, a stroke under the finger. */
@@ -389,6 +392,14 @@ class ToolsLandscapeTest {
         val m = model(paparazzi.context)
         keyed(m, true)
         paparazzi.snapshot("tools_landscape_auto") { Screen { EditorScreen(m, raised = true) } }
+    }
+
+    /** The base asked: no Done on this side, its check stands with its keys. */
+    @Test
+    fun base() {
+        val m = model(paparazzi.context)
+        m.photo = m.photo?.copy(awaitingBase = true)
+        paparazzi.snapshot("tools_landscape_base") { Screen { EditorScreen(m, raised = true, tool = Effect.Base) } }
     }
 }
 

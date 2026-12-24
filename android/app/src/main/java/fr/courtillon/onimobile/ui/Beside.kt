@@ -38,16 +38,23 @@ import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Key
 
-/** A key standing beside the open face, never on it: a slider's own (Auto), the quarter turn, the window's reset, all the dust. */
+/** A key standing beside the open face, never on it: a slider's own (Auto), the quarter turn, the window's reset, all the dust, the black's. */
 internal sealed interface Beside {
     data class Auto(val id: String) : Beside
     data object Quarter : Beside
     data object Refit : Beside
     data object TakeAll : Beside
+    data object Why : Beside
+    data object Skip : Beside
+    data object Lay : Beside
 }
 
-/** What stands beside `e` once open, from the face to Done; a slider whose keys have a swatch of their own has none here. */
-internal fun beside(e: Effect?, effects: List<Effect>): List<Beside> = when (e) {
+/**
+ * What stands beside `e` once open, from the face to Done; a slider whose keys have a swatch of their own has none here.
+ * On its side (`row`) no Done stands there, so the black's check comes with its keys.
+ */
+internal fun beside(m: RollModel, e: Effect?, effects: List<Effect>, row: Boolean = false): List<Beside> = when (e) {
+    Effect.Base -> listOfNotNull(Beside.Why, Beside.Skip.takeIf { m.photo?.awaitingBase == true }, Beside.Lay.takeIf { row })
     is Effect.Geometry -> if (e.mirror) emptyList() else listOf(Beside.Quarter)
     Effect.Frame -> listOf(Beside.Refit)
     Effect.Dust -> listOf(Beside.TakeAll)
@@ -56,7 +63,7 @@ internal fun beside(e: Effect?, effects: List<Effect>): List<Beside> = when (e) 
 
 /** The key `b` in Done's own shape (owner's call, 2026-12-24), on the face's quieter ground so Done stays the one that closes. */
 @Composable
-internal fun BesideKey(m: RollModel, b: Beside, effects: List<Effect>, modifier: Modifier, enabled: Boolean = true) {
+internal fun BesideKey(m: RollModel, b: Beside, effects: List<Effect>, asks: ZoneAsks, modifier: Modifier, enabled: Boolean = true) {
     when (b) {
         is Beside.Auto -> effects.firstNotNullOfOrNull { e -> e.onBlob()?.keys?.firstOrNull { it.id == b.id } }?.let { AutoKey(m, it, enabled, modifier) }
         Beside.Quarter -> TurnKey(m, enabled, modifier)
@@ -64,6 +71,27 @@ internal fun BesideKey(m: RollModel, b: Beside, effects: List<Effect>, modifier:
             val said = stringResource(R.string.window_reset)
             TierKey(DS.Colour.surface, enabled, { m.resetWindow() }, modifier.semantics { contentDescription = said }) {
                 Icon(Icons.reset, Modifier.size(ToolsStyle.doneGlyph), DS.Colour.ink)
+            }
+        }
+        Beside.Why -> {
+            val said = stringResource(R.string.flat_why)
+            TierKey(DS.Colour.surface, enabled, { asks.why() }, modifier.semantics { contentDescription = said }) {
+                Icon(Icons.info, Modifier.size(ToolsStyle.doneGlyph), DS.Colour.ink2)
+            }
+        }
+        Beside.Skip -> {
+            val said = stringResource(R.string.skip_base)
+            TierKey(DS.Colour.surface, enabled && !m.basing, {
+                m.cancelPoint()
+                m.skipBase()
+            }, modifier.semantics { contentDescription = said }) {
+                Label(stringResource(R.string.skip_short), Modifier.padding(horizontal = ToolsStyle.keySide).shrinks(), role = TextRole.CAPTION, tone = Tone.INK, centred = true)
+            }
+        }
+        Beside.Lay -> {
+            val said = stringResource(R.string.base_confirm_here)
+            TierKey(DS.Colour.control, enabled, { m.dropPoint() }, modifier.semantics { contentDescription = said }) {
+                Icon(Icons.check, Modifier.size(ToolsStyle.doneGlyph), DS.Colour.ink)
             }
         }
         Beside.TakeAll -> {
@@ -108,11 +136,11 @@ private fun TurnKey(m: RollModel, enabled: Boolean, modifier: Modifier) {
 
 /** The keys beside `e` on its line under the photo, on its side, as tall as the slider there. */
 @Composable
-internal fun BesideRow(m: RollModel, e: Effect?, effects: List<Effect>) {
+internal fun BesideRow(m: RollModel, e: Effect?, effects: List<Effect>, asks: ZoneAsks) {
     Row {
-        beside(e, effects).forEach { b ->
+        beside(m, e, effects, row = true).forEach { b ->
             Spacer(Modifier.width(ToolsStyle.deckGap))
-            BesideKey(m, b, effects, Modifier.width(ToolsStyle.done).height(BlobStyle.tall))
+            BesideKey(m, b, effects, asks, Modifier.width(ToolsStyle.done).height(BlobStyle.tall))
         }
     }
 }

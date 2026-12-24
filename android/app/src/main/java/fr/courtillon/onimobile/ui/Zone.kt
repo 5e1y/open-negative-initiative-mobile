@@ -58,13 +58,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.Button
-import fr.courtillon.onimobile.ds.ButtonKind
-import fr.courtillon.onimobile.ds.ButtonSize
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.Figure
 import fr.courtillon.onimobile.ds.FigureRole
-import fr.courtillon.onimobile.ds.GlyphKey
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -138,8 +134,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
                     val named = !row && key != FACE && said.isNotEmpty()
-                    // The black's tool and the dust's say how in their name's place, their key lit above it naming them: their keys need the line under.
-                    val how = when (e) { Effect.Base -> stringResource(R.string.base_note_short); Effect.Dust -> stringResource(R.string.dust_note); else -> said }
+                    // The dust's tool says how in its name's place, its key lit above it naming it: what it found needs the line under.
+                    val how = if (e == Effect.Dust) stringResource(R.string.dust_note) else said
                     if (named) FaceName(how, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
@@ -157,7 +153,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Kind -> RowKind(m)
-                            Effect.Base -> RowBase(m, asks, open == Effect.Base, noted = row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
+                            Effect.Base -> RowBase(m, open == Effect.Base, centred = !row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m, centred = !row)
                             Effect.Dust -> RowDust(m, centred = !row)
                             // A negative's conversions (ConversionRow), its recipes (LabRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
@@ -166,7 +162,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else Spacer(Modifier.weight(1f))
                         }
                         // The face lays its own, its width gliding.
-                        if (row && key != FACE) BesideRow(m, e, effects)
+                        if (row && key != FACE) BesideRow(m, e, effects, asks)
                     }
                 }
             }
@@ -226,7 +222,7 @@ private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, sta
         }
         // Upright they stand off the face, beside Done (Deck).
         if (row) Row(Modifier.settleSize(), verticalAlignment = Alignment.CenterVertically) {
-            Handover(e.key.takeIf { beside(e, effects).isNotEmpty() }, align = Alignment.CenterStart) { key -> BesideRow(m, effects.firstOrNull { it.key == key }, effects) }
+            Handover(e.key.takeIf { beside(m, e, effects, row = true).isNotEmpty() }, align = Alignment.CenterStart) { key -> BesideRow(m, effects.firstOrNull { it.key == key }, effects, asks) }
         }
     }
 }
@@ -379,12 +375,11 @@ private fun RowScope.RowIdle(m: RollModel, idle: uniffi.oni_mobile_ffi.Idle, bac
 }
 
 /**
- * The black's point while it is placed: how, where no line over it says so (`noted`), Confirm where it already stands
- * well, and Skip while the film's base is asked; `closed` as soon as the point goes, told whether it was laid. `live` until then.
+ * The black's point while it is placed: how; its check lays it where it stands, and its why and Skip stand beside (BesideKey).
+ * `closed` as soon as the point goes, told whether it was laid. `live` until then.
  */
 @Composable
-private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean, closed: (Boolean) -> Unit) {
-    val awaiting = m.photo?.awaitingBase == true
+private fun RowScope.RowBase(m: RollModel, live: Boolean, centred: Boolean, closed: (Boolean) -> Unit) {
     val over by rememberUpdatedState(closed)
     // Put away, its line lingers as the row comes back: the point is laid again only once it is `live` again.
     LaunchedEffect(m.photo?.index, live) {
@@ -396,19 +391,7 @@ private fun RowBase(m: RollModel, asks: ZoneAsks, live: Boolean, noted: Boolean,
         over(m.basePicked != before)
     }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = ToolsStyle.bandKeys, verticalAlignment = Alignment.CenterVertically) {
-        GlyphKey(Icons.info, stringResource(R.string.flat_why)) { asks.why() }
-        if (noted) Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, wrap = true)
-        else Spacer(Modifier.weight(1f))
-        if (awaiting) Button(stringResource(R.string.skip_short), help = stringResource(R.string.skip_base), kind = ButtonKind.QUIET, size = ButtonSize.COMPACT, enabled = !m.basing) {
-            m.cancelPoint()
-            m.skipBase()
-        }
-        // Raised off the zone's own ground, the one key here a hand looks for.
-        CompositionLocalProvider(LocalControlFace provides DS.Colour.control) {
-            Button(stringResource(R.string.base_confirm), help = stringResource(R.string.base_confirm_here), size = ButtonSize.COMPACT) { m.dropPoint() }
-        }
-    }
+    Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, centred = centred, wrap = true)
 }
 
 /** The dust's tool: what is left to take away on the photo, as it is searched and once it is; the key that takes it all stands beside. */

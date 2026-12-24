@@ -562,7 +562,6 @@
         <item quantity="one">%1$d défaut trouvé</item>
         <item quantity="other">%1$d défauts trouvés</item>
     </plurals>
-    <string name="base_confirm">Valider</string>
     <string name="base_confirm_here">Poser le noir ici</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>
