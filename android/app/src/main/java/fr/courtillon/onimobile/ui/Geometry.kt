@@ -18,7 +18,7 @@ internal val LocalTurning = staticCompositionLocalOf<Turning?> { null }
 @Composable
 internal fun geometryName(mirror: Boolean): String = stringResource(if (mirror) R.string.mirror else R.string.menu_rotate)
 
-/** Miroir's switch, laid in `RowScope`'s width, one undo step; Pivoter is the zone's `TurnRow`. */
+/** Miroir's switch, laid in `RowScope`'s width, one undo step; Pivoter's quarter turn stands beside its face (`BesideKey`). */
 @Composable
 internal fun RowScope.GeometryRow(m: RollModel, mirror: Boolean) {
     val turning = LocalTurning.current
