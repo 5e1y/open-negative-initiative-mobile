@@ -8097,7 +8097,7 @@ public object FfiConverterTypeWait: FfiConverterRustBuffer<Wait> {
 
 /**
  * Where a negative's whites stand: on its film's proportions, reaching the lights read, each channel's on its own, or on
- * the proportions read off the photo itself or its roll, three ways (`oni_settings::frame::Whites`).
+ * the proportions read off the photo itself or its roll, four ways (`oni_settings::frame::Whites`).
  */
 
 enum class Whites {
@@ -8106,7 +8106,8 @@ enum class Whites {
     EXTREMES,
     CAMPS,
     REGARDS,
-    JURY;
+    JURY,
+    STRAIGHTENED;
 
     
 
