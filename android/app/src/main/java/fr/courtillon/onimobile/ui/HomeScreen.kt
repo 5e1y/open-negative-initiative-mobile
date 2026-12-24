@@ -222,7 +222,7 @@ fun HomeScreen(
     }
     val key: () -> Unit = gated(PICK, rolls.isNotEmpty(), home.rolls) { pick(true) }
     val photos: () -> Unit = gated(PICK_PHOTOS, m.singles.shown.isNotEmpty(), home.photos) { pick(false) }
-    // A question, a menu or the access card holds the screen's one blue while it is up.
+    // A question, a menu or the access card holds the screen's one accent while it is up.
     val neutral = held || hold.sheet != null || hold.menu != null || access.lost != null || carded
     val told = m.ended?.takeIf { m.roll == null && !m.busy }
     val toldLine = told?.let { t -> @Composable { ToldLine(t, { (t as? Ended.Prepare)?.let { m.prepareAgain(it.path) } }, details) } }
@@ -754,7 +754,7 @@ private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // Refused, the card says why in the words' place and holds the screen's blue.
+            // Refused, the card says why in the words' place and holds the screen's accent.
             if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.withFoot().widthIn(max = s.emptyWords))
             else {
                 Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }

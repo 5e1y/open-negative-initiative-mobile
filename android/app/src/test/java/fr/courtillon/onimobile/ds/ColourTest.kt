@@ -48,8 +48,8 @@ class ColourTest {
         return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 
-    /** The colours that may hold a hue: the one blue, the two signals, the film, and the ramps' family. */
-    private val hued = setOf("accent", "warning", "destructive", "filmBase", "filmInk")
+    /** The colours that may hold a hue: the one accent, the two signals, the film, and the ramps' family. */
+    private val hued = setOf("accent", "onAccent", "warning", "destructive", "filmBase", "filmInk")
 
     @Test
     fun everyNeutralIsAGrey() {
@@ -85,8 +85,17 @@ class ColourTest {
         assertEquals(emptyList<String>(), low)
         val faint = states.filter { (a, b) -> contrast(a, b) < 3.0 }.map { (a, b) -> "${a.toArgb().toUInt().toString(16)} on ${b.toArgb().toUInt().toString(16)}" }
         assertEquals(emptyList<String>(), faint)
-        // Twin: the old accent with white words never cleared the text floor.
-        assertFalse(contrast(DS.Colour.white, Color(0xFF0A84FF)) >= 4.5)
+        // Twin: white words on the accent never clear the text floor.
+        assertFalse(contrast(DS.Colour.white, DS.Colour.accent) >= 4.5)
+    }
+
+    /** A press shows on every key's face: its veil moves the face's lightness by 3 points at least. */
+    @Test
+    fun aPressShowsOnEveryFace() {
+        fun moved(face: Color, veil: Color) = kotlin.math.abs(lightness(over(veil, face)) - lightness(face))
+        for (face in listOf(DS.ButtonStyle.accent, DS.ButtonStyle.neutral, DS.Colour.destructive)) assertTrue(moved(face, DS.CapStyle.press(face)) >= 3.0)
+        // Twin: the dark faces' white veil is lost on the accent.
+        assertFalse(moved(DS.ButtonStyle.accent, DS.CapStyle.press) >= 3.0)
     }
 
     @Test
@@ -100,7 +109,7 @@ class ColourTest {
         val ramps = colours(DS.Ramp)
         assertEquals(setOf("blue", "yellow", "green", "magenta", "red", "cyan"), ramps.keys)
         assertEquals(emptyList<String>(), ramps.filterValues { lightness(it) !in 65.0..80.0 }.keys.toList())
-        // Twin: the desktop's channel blue, the accent's, is far darker than the family.
+        // Twin: the desktop's channel blue is far darker than the family.
         assertFalse(lightness(Studio.Sliders.channelBlue) in 65.0..80.0)
     }
 

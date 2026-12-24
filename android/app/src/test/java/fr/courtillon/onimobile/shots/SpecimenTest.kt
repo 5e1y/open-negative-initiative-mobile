@@ -79,7 +79,7 @@ class MotionSpecimenLandscapeTest {
     fun dsMotion() = camera.shoot("ds_motion_landscape")
 }
 
-/** The specimen's budget is its count: the accent key's lit states and the accent keycap, no fewer, so no stray blue hides. */
+/** The specimen's budget is its count: the accent key's lit states and the accent keycap, no fewer, so no stray accent hides. */
 class SpecimenAccentsTest {
     private val capture = Capture()
     private val camera = Camera(page(phone("fr"), UPRIGHT), capture)

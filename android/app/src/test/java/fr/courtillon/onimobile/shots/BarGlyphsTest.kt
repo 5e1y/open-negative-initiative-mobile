@@ -128,7 +128,7 @@ class BarGlyphSheetTest : SnapshotHandler {
     override fun close() = inner.close()
 }
 
-/** The editor on a photo no longer as scanned: Rotate and Mirror lit, Export still the one blue. */
+/** The editor on a photo no longer as scanned: Rotate and Mirror lit, Export still the one accent. */
 class BarGlyphsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")

@@ -1,5 +1,8 @@
 package fr.courtillon.onimobile.shots
 
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import fr.courtillon.onimobile.ds.DS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -7,7 +10,7 @@ import org.junit.Test
 import java.awt.image.BufferedImage
 import kotlin.math.roundToInt
 
-/** The guard counts what the eye counts: two accent keys are two blues, a pale sky track is none. */
+/** The guard counts what the eye counts: two accent keys are two accents, a white mark is none. */
 class AccentGuardTest {
     private val density = 2.625f
     private val side = (12 * density).roundToInt()
@@ -23,8 +26,8 @@ class AccentGuardTest {
         return image
     }
 
-    private val accent = 0xFF0A84FF.toInt()
-    private val sky = 0xFF9DBBFF.toInt()
+    private val accent = DS.Colour.accent.toArgb()
+    private val white = DS.Colour.ink.toArgb()
 
     @Test
     fun twoAccentSquaresBreakTheBudget() {
@@ -48,14 +51,14 @@ class AccentGuardTest {
         assertEquals(0, AccentGuard.budget("prepare_3_preparing_landscape"))
         assertEquals(1, AccentGuard.budget(AccentGuard.STOP))
         assertEquals(1, AccentGuard.budget("${AccentGuard.STOP}_landscape"))
-        // Continuer's one blue passes over the dialog; the same blue on Preparing running does not.
+        // Continuer's one accent passes over the dialog; the same accent on Preparing running does not.
         val one = screen(accent, 20 to 20)
         assertNull(AccentGuard.overBudget(AccentGuard.STOP, one, density))
         assertNotNull(AccentGuard.overBudget("prepare_3_preparing", one, density))
     }
 
     @Test
-    fun anExportsNextStepIsItsOneBlue() {
+    fun anExportsNextStepIsItsOneAccent() {
         val none = screen(0xFF0D0D0D.toInt())
         val one = screen(accent, 20 to 20)
         for (name in listOf(AccentGuard.CHANGED, "${AccentGuard.STOPPED}_landscape", "${AccentGuard.STOP}_commit")) {
@@ -65,8 +68,12 @@ class AccentGuardTest {
     }
 
     @Test
-    fun theTemperaturesColdEndIsNoAccent() {
-        assertEquals(0, AccentGuard.regions(screen(sky, 20 to 20, 200 to 20), density).size)
+    fun aGreyIsNoAccentAndADimmedAccentStillIs() {
+        for (grey in listOf(white, DS.Colour.print.toArgb(), DS.Colour.ink2.toArgb(), 0xFF626262.toInt()))
+            assertEquals(0, AccentGuard.regions(screen(grey, 20 to 20, 200 to 20), density).size)
+        // Twin: under a sheet's scrim the key is still the accent, so one left lit behind a card is counted.
+        val dimmed = DS.Colour.scrim.compositeOver(DS.Colour.accent).toArgb()
+        assertEquals(1, AccentGuard.regions(screen(dimmed, 20 to 20), density).size)
     }
 
     @Test
@@ -77,7 +84,7 @@ class AccentGuardTest {
     }
 
     @Test
-    fun aRingDrawnOnAKeysFaceIsStillOneBlue() {
+    fun aRingDrawnOnAKeysFaceIsStillOneAccent() {
         // A 40 dp accent face, a white line round it 4 px in parting its rim from its middle, each part a region.
         val key = screen(0xFF0D0D0D.toInt())
         val face = (40 * density).roundToInt()

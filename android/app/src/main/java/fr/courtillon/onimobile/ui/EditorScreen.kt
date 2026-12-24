@@ -236,7 +236,7 @@ internal fun EditorScreen(
         val end = Modifier.gridChrome(gridFlight, Offset(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f, 0f), 2)
         val faded = Modifier.flightChrome(flight).graphicsLayer { alpha = chrome() }.still(m.comparing || !m.live).then(behind)
         val menuTapped = { val was = menuing; others(); menuing = !was }
-        // Export gives the blue up under a sheet with its own commit.
+        // Export gives the accent up under a sheet with its own commit.
         val sunk = exporting
         val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
         // A notice always stands above the tools, never over them.
