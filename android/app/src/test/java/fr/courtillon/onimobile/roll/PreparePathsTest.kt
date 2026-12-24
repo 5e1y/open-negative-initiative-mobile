@@ -289,6 +289,24 @@ class PreparePathsTest {
         assertTrue(m.gathering)
     }
 
+    @Test
+    fun theNegativesGoWithThePreparesScreen() = alone {
+        val (m, _) = on(PathCore())
+        fun lay() {
+            m.negatives[0] = placeholder(3, 2)
+            m.measured.add(Shown(0, null, true))
+        }
+        lay()
+        m.prepRunning = true
+        m.step = Step.HOME
+        m.preparingGone()
+        assertEquals("running behind Home, they are to be seen again", 1, m.negatives.size)
+        m.prepRunning = false
+        m.step = Step.EDITOR
+        m.preparingGone()
+        assertTrue(m.negatives.isEmpty() && m.measured.isEmpty())
+    }
+
     private fun RollModel.kept() = getApplication<Application>().getSharedPreferences("roll", 0)
 
     private companion object {
