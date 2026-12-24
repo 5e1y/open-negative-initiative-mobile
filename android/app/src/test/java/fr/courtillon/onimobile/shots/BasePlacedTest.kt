@@ -13,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import uniffi.oni_mobile_ffi.ScanPoint
 
 /** The black's point let go frees the hand before the engine has read a thing: no job runs here, so nothing waits on one. */
 class BasePlacedTest {
@@ -52,6 +53,18 @@ class BasePlacedTest {
         m.dropPoint()
         m.placePoint()
         assertEquals(at, m.basePoint)
+    }
+
+    /** Found by the engine, the bare film has the point on it, turned with its photo, until a hand lays it elsewhere. */
+    @Test
+    fun itStandsWhereTheBareFilmWasFound() {
+        m.photo = m.photo?.copy(baseShown = ScanPoint(0.25, 0.5), quarterTurns = 2u)
+        m.placePoint()
+        assertEquals(Offset(0.75f, 0.5f), m.basePoint)
+        m.dragPoint(Offset(-0.25f, 0f))
+        m.dropPoint()
+        m.placePoint()
+        assertEquals(Offset(0.5f, 0.5f), m.basePoint)
     }
 
     /** Twin: put down or flicked away, nothing is laid. */

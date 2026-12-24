@@ -6315,6 +6315,11 @@ data class Photo (
      * The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
      */
     var `window`: Window? = null 
+    , 
+    /**
+     * Where its bare film was found with no hand, for its base's point to stand on; none where none was, or before.
+     */
+    var `baseShown`: ScanPoint? = null 
     
 ){
     
@@ -6346,6 +6351,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalTypeWindow.read(buf),
+            FfiConverterOptionalTypeScanPoint.read(buf),
         )
     }
 
@@ -6364,7 +6370,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stock`) +
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
-            FfiConverterOptionalTypeWindow.allocationSize(value.`window`)
+            FfiConverterOptionalTypeWindow.allocationSize(value.`window`) +
+            FfiConverterOptionalTypeScanPoint.allocationSize(value.`baseShown`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -6383,6 +6390,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.write(value.`stockName`, buf)
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
             FfiConverterOptionalTypeWindow.write(value.`window`, buf)
+            FfiConverterOptionalTypeScanPoint.write(value.`baseShown`, buf)
     }
 }
 
@@ -6731,6 +6739,47 @@ public object FfiConverterTypeRoll: FfiConverterRustBuffer<Roll> {
             FfiConverterOptionalTypeFilm.write(value.`film`, buf)
             FfiConverterOptionalString.write(value.`stock`, buf)
             FfiConverterOptionalString.write(value.`stockName`, buf)
+    }
+}
+
+
+
+/**
+ * A place on a photo's scan, before its turns and its crop: shares of it from its top left.
+ */
+data class ScanPoint (
+    var `x`: kotlin.Double
+    , 
+    var `y`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScanPoint: FfiConverterRustBuffer<ScanPoint> {
+    override fun read(buf: ByteBuffer): ScanPoint {
+        return ScanPoint(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ScanPoint) = (
+            FfiConverterDouble.allocationSize(value.`x`) +
+            FfiConverterDouble.allocationSize(value.`y`)
+    )
+
+    override fun write(value: ScanPoint, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`x`, buf)
+            FfiConverterDouble.write(value.`y`, buf)
     }
 }
 
@@ -8653,6 +8702,38 @@ public object FfiConverterOptionalTypePrepareFailure: FfiConverterRustBuffer<Pre
         } else {
             buf.put(1)
             FfiConverterTypePrepareFailure.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeScanPoint: FfiConverterRustBuffer<ScanPoint?> {
+    override fun read(buf: ByteBuffer): ScanPoint? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeScanPoint.read(buf)
+    }
+
+    override fun allocationSize(value: ScanPoint?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeScanPoint.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ScanPoint?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeScanPoint.write(value, buf)
         }
     }
 }
