@@ -970,6 +970,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return t
     }
 
+    /** Whether a work runs that the app's end would cut short: a roll opening, a Prepare, an export of any roll. */
+    val working: Boolean get() = opening != null || prepRunning || Exports.running
+
     /** What the app does now, on which roll, held at once and written off the main thread: the next launch reads a kill against it. */
     private fun keepRecord() {
         val doing = when {

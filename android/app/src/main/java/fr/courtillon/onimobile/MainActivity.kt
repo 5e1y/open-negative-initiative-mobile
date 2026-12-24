@@ -576,7 +576,7 @@ class MainActivity : ComponentActivity() {
                                             roll, pick, resume, home, browse = { roll.choose(whole = true, at = it) }, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
                                         )
                                         // Out of the way of an open, a picking, a long run and a print in the air.
-                                        if (roll.opening == null && home.picked.isEmpty() && !roll.prepRunning && !roll.exporting &&
+                                        if (!roll.working && home.picked.isEmpty() &&
                                             flight.phase == Flight.Phase.IDLE && dressed == null
                                         ) Box(Modifier.withFoot()) { UpdateKey(starting = { roll.flush() }) }
                                     }

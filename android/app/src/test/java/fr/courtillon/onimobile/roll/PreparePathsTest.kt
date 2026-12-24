@@ -256,6 +256,19 @@ class PreparePathsTest {
     }
 
     @Test
+    fun anExportOfAnyRollIsWorkTheAppMayNotEndUnder() = alone {
+        val (m, _) = on(PathCore())
+        assertFalse(m.working)
+        exportShot(exportJob(m))
+        m.folder = m.rolls[1]
+        assertFalse(m.exporting)
+        assertTrue(m.working)
+        exportShot(null)
+        m.prepRunning = true
+        assertTrue(m.working)
+    }
+
+    @Test
     fun nothingPickedIsReadWithNothing() = alone {
         val core = PathCore()
         val (m, clock) = on(core)
