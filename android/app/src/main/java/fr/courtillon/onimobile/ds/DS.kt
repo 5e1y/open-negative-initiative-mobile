@@ -603,14 +603,20 @@ object DS {
         const val commitAtLeast = 3
     }
 
-    /** A full-screen step's head: its bar, Back's target laid so its glyph stands on the gutter, the title beside Back. */
+    /** A full-screen step's head: its bar, Back's disc on the gutter as in the editor, the title beside Back. */
     object StepHeadStyle {
         val bar = Touch.row
-        val keyEdge = Rhythm.gutter - (Touch.target - ButtonStyle.icon) / 2
+        /** Back's disc, the editor's own, so Back never moves nor grows from one screen to the next. */
+        val disc = Touch.target
+        val keyEdge = Rhythm.gutter - (Touch.target - disc) / 2
+        /** A text key at the head's end: its words on the gutter, its press fill past them. */
+        val textEdge = Rhythm.gutter - Rhythm.rowText
+        /** The discs of a head laid side by side. */
+        val discGap = Space.s
+        /** A lone close disc over what is no bar, its centre where Back's is. */
+        val loneTop = (bar - Touch.target) / 2
         /** On its side the title's first line (the Headline's 28) centred on Back's target. */
         val titleBeside = (Touch.target - Space.l - Space.xs) / 2
-        /** Back's disc, the editor's own. */
-        val disc = Touch.bar
         /** The air between Back's whole target and the title beside it. */
         val titleGap = Space.s
         /** How far in from the gutter the title's edge stands, beside Back: on its side the column's words and controls too. */

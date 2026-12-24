@@ -63,6 +63,8 @@ object Arranged {
     val keys = Arrangement.spacedBy(DS.Rhythm.keys)
     /** Keys side by side at the middle of their room, on a second row where one does not hold them. */
     val keysCentred = Arrangement.spacedBy(DS.Rhythm.keys, Alignment.CenterHorizontally)
+    /** A head's discs side by side, none touching the next. */
+    val discs = Arrangement.spacedBy(DS.StepHeadStyle.discGap)
     val inline = Arrangement.spacedBy(DS.Rhythm.inline)
     val lines = Arrangement.spacedBy(DS.Rhythm.under)
     /** The access card's parts, one under the other. */

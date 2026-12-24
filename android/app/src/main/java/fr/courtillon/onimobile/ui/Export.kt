@@ -163,7 +163,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
                     contentAlignment = Alignment.BottomCenter,
                 ) { keys() }
             }
-            CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.keyEdge).then(seen)) { closed() }
+            CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.loneTop).then(seen), disc = DS.StepHeadStyle.disc) { closed() }
             ShareMenu(m, sharing)
         }
     }
