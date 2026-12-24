@@ -24,6 +24,7 @@ import fr.courtillon.onimobile.ui.LocalWall
 import fr.courtillon.onimobile.roll.ExportSession
 import fr.courtillon.onimobile.roll.ExportMemory
 import fr.courtillon.onimobile.roll.Estimate
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.background
@@ -50,6 +51,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
@@ -83,7 +85,6 @@ import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import java.io.File
 import uniffi.oni_mobile_ffi.Block
@@ -768,13 +769,18 @@ fun restored(m: RollModel) = m.apply {
 /** The models a test made: one left collecting would throw into a later test's frames once Main is gone. */
 private val made = mutableListOf<RollModel>()
 
+/** Main between two tests: what an engine's thread still answers a model stopped there is dropped, never thrown into the next test. */
+private object Gone : CoroutineDispatcher() {
+    override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+}
+
 /** This model, its coroutines stopped by `done()`. */
 fun RollModel.held(): RollModel = also { made += it }
 @OptIn(ExperimentalCoroutinesApi::class)
 fun done() {
     made.forEach { it.viewModelScope.cancel() }
     made.clear()
-    Dispatchers.resetMain()
+    Dispatchers.setMain(Gone)
     // The process's export is laid by a shot for itself alone.
     exportShot(null)
     unstall()
