@@ -167,7 +167,7 @@ class ScreensTest {
         paparazzi.snapshot("ds_specimen_window") { Screen { WindowSpecimen() } }
     }
 
-    /** A failed Prepare back on the window, on the photo shown before: the notice, and Réessayer the one blue. */
+    /** A failed Prepare back on the window, on the photo shown before: the notice, and Réessayer the one accent. */
     @Test
     fun prepareWindowFailed() {
         failed(m)
@@ -207,7 +207,7 @@ class ScreensTest {
         paparazzi.snapshot("prepare_3_preparing_end") { Screen { PreparingStep(m) } }
     }
 
-    /** The stop asked for before a frame is measured: Continuer, the safe choice, is the dialog's one blue. */
+    /** The stop asked for before a frame is measured: Continuer, the safe choice, is the dialog's one accent. */
     @Test
     fun preparingStop() {
         starting(m)
@@ -529,7 +529,7 @@ class ScreensTest {
         paparazzi.snapshot("export_2_running") { Screen { ExportOpen(m) } }
     }
 
-    /** The whole roll developed: "Rouleau développé", its 23 counted, Partager the one blue. */
+    /** The whole roll developed: "Rouleau développé", its 23 counted, Partager the one accent. */
     /** The whole roll written: "Rouleau développé", its count, the folder, its details. */
     @Test
     fun exportDone() {
@@ -541,14 +541,14 @@ class ScreensTest {
     @Test
     fun exportDonePhoto() = exportDonePhoto(paparazzi, m, "export_3b_done_photo")
 
-    /** The 13th photo could not be written: 12 / 23 kept, the 11 left resumed in the one blue. */
+    /** The 13th photo could not be written: 12 / 23 kept, the 11 left resumed in the one accent. */
     @Test
     fun exportFailed() {
         failedEnding(m)
         paparazzi.snapshot(AccentGuard.FAILED) { Screen { ExportOpen(m) } }
     }
 
-    /** A read-only roll's folder refused before any photo: Vers Pictures/ONI the one blue. */
+    /** A read-only roll's folder refused before any photo: Vers Pictures/ONI the one accent. */
     @Test
     fun exportFailedReadOnly() {
         readOnly(m)
@@ -586,7 +586,7 @@ class ScreensTest {
         paparazzi.snapshot(AccentGuard.CHANGED) { Screen { ExportOpen(m) } }
     }
 
-    /** An export stopped after 12 photos: no fault, its files lent, the 11 left resumed in its one blue. */
+    /** An export stopped after 12 photos: no fault, its files lent, the 11 left resumed in its one accent. */
     @Test
     fun exportStopped() {
         stoppedEnding(m)
@@ -666,7 +666,7 @@ class ScreensTest {
     fun noticeHomeClosed() = noticeHomeClosed(paparazzi, m, "notice_home_closed")
 }
 
-/** A roll that could not open, over Home: Choose another folder is the one blue, the open key gone neutral under it. */
+/** A roll that could not open, over Home: Choose another folder is the one accent, the open key gone neutral under it. */
 private fun troubleOpenRoll(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.raise(Trouble(Trouble.Kind.OPEN_ROLL, "Cannot list the folder: Permission denied (os error 13)", fault = true, recover = {}))
@@ -737,7 +737,7 @@ private fun stripMarks() = exportedMarks(stale = setOf(2), unwritten = setOf(0, 
     if (i == 0 || i == 5) mark.copy(edited = true) else mark
 }
 
-/** An export stopped at its 13th photo of 23, Details open on the engine's words, Resume at 13 of 23 the one blue. */
+/** An export stopped at its 13th photo of 23, Details open on the engine's words, Resume at 13 of 23 the one accent. */
 private fun troubleExportDetails(paparazzi: Paparazzi, m: RollModel, name: String) {
     val reason = "IMG_0424.CR3 could not be written to /storage/emulated/0/DCIM/2024-11 Portra 400/exports/IMG_0424.jpg: " +
         "No space left on device (os error 28). The encoder had written 18874368 of 24117248 bytes when the write failed."
@@ -858,7 +858,7 @@ class AccentTwinsTest {
     @After
     fun after() = done()
 
-    /** The access card's blue laid over a home whose key kept its own: two blues, which the guard refuses. */
+    /** The access card's accent laid over a home whose key kept its own: two accents, which the guard refuses. */
     @Test
     fun homeRefusedWithTheKeyStillBlue() {
         val m = model(paparazzi.context, step = Step.HOME)

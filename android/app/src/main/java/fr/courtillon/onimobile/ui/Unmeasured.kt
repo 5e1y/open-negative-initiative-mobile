@@ -141,7 +141,7 @@ private fun Modifier.within(stage: Bounds?): Modifier = layout { measurable, con
 }
 
 /**
- * The band in the readout's place: what the photo is and its one blue key, which measures it with the roll's
+ * The band in the readout's place: what the photo is and its one accent key, which measures it with the roll's
  * preparation, or prepares the roll again when it holds no measured photo to take it from. `nudge` lifts it, 0 to -1.
  */
 @Composable

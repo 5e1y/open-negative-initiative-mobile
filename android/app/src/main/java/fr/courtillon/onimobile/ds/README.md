@@ -24,7 +24,7 @@ The owner's brief (2026-12-22), asked of each screen in this order:
 
 | Where | What |
 |---|---|
-| `DS.Colour` | Surfaces (`ground`, `surface`, `control`, `chosen`, `switchOn`, `hollow`), inks (`ink`, `ink2`, `inkOff`, no third), the one blue (`accent`), `warning`, never beside a photo, `destructive`, on a confirm alone |
+| `DS.Colour` | Surfaces (`ground`, `surface`, `control`, `chosen`, `switchOn`, `hollow`), inks (`ink`, `ink2`, `inkOff`, no third), the one accent (`accent`), `warning`, never beside a photo, `destructive`, on a confirm alone |
 | `DS.Ramp` | A slider's ramps: temperature, tint, the channels |
 | `DS.Space`, `DS.Rhythm` | The spacing scale, and how parts sit apart built from it |
 | `DS.Touch` | Sizes for the hand: nothing takes a touch under `target` |

@@ -94,7 +94,7 @@ internal fun Turning(m: RollModel, home: HomeState) {
     LaunchedEffect(home) { snapshotFlow { home.pager.isScrollInProgress to home.space }.drop(1).collect { (_, space) -> m.space = space } }
 }
 
-/** What Home's keys do: a roll or a photo chosen, photos added, the open under way stopped; `held`, a question has the screen's blue. */
+/** What Home's keys do: a roll or a photo chosen, photos added, the open under way stopped; `held`, a question has the screen's accent. */
 @Stable
 internal class HomeKeys(val roll: () -> Unit, val photos: () -> Unit, val stop: () -> Unit, val stoppable: Boolean, val held: Boolean)
 
@@ -122,7 +122,7 @@ internal fun ColumnScope.HomeFoot(m: RollModel, home: HomeState, keys: HomeKeys)
     }
 }
 
-/** The key that opens a photo or a roll: the screen's one blue, a plain keycap while a question holds it or a roll opens. */
+/** The key that opens a photo or a roll: the screen's one accent, a plain keycap while a question holds it or a roll opens. */
 @Composable
 private fun RollKey(m: RollModel, keys: HomeKeys) {
     val kind = if (keys.held || m.opening != null) ButtonKind.NEUTRAL else ButtonKind.ACCENT

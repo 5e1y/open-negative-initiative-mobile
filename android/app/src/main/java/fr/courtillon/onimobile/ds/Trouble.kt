@@ -159,7 +159,7 @@ private fun CardLayer(
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(DS.TroubleStyle.padding),
         ) {
-            // The card holds the one blue it gives back to the screen once closed.
+            // The card holds the one accent it gives back to the screen once closed.
             CompositionLocalProvider(LocalAccentHeld provides false) { content(leave) }
         }
     }
@@ -194,7 +194,7 @@ internal fun CardWords(words: String, modifier: Modifier = Modifier) {
 
 /**
  * What went wrong, said whole: its `title`, what is `kept`, then the engine's `reason` folded under Details (open if
- * `details`), the way on as the card's one blue key (`keyLabel`, if any), a `second` way neutral under it, then one row:
+ * `details`), the way on as the card's one accent key (`keyLabel`, if any), a `second` way neutral under it, then one row:
  * the log's share for a fault (`onShare`), Close at its end; what the share sends under it.
  */
 @Composable

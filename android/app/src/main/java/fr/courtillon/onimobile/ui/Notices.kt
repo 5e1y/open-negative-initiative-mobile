@@ -37,7 +37,7 @@ fun RollModel.noticeHere(): Notice? = notice?.takeIf { it.on == null || it.on ==
 
 /**
  * The app over its screens: the screen's notice at its foot, over what floats there, the trouble's card over all (its
- * Details open if `details`); while a card is up, its key is the one blue.
+ * Details open if `details`); while a card is up, its key is the one accent.
  */
 @Composable
 fun Over(m: RollModel, details: Boolean = false, screens: @Composable () -> Unit) {
@@ -166,7 +166,7 @@ private fun words(t: Trouble): Words {
         )
         Trouble.Kind.EXPORT -> {
             val (at, of) = decimal((t.n + 1).toDouble(), 0) to decimal(t.total.toDouble(), 0)
-            // The cause is the headline when the engine's words say it; its own way on then takes the blue.
+            // The cause is the headline when the engine's words say it; its own way on then takes the accent.
             val cause = causeWords(causeOf(t.reason))
             val resume = if (way) stringResource(R.string.trouble_export_key, at, of) else null
             // Beside a cause's own way, resuming reads as the sheet's ending says it: the photos left.

@@ -38,7 +38,7 @@ class PanelPartsLandscapeTest {
     fun panelParts() = paparazzi.snapshot("panel_parts_landscape") { Screen { Parts() } }
 }
 
-/** The panel's parts hold no blue. */
+/** The panel's parts hold no accent. */
 class PanelPartsGuardTest {
     private val capture = Capture()
 

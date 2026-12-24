@@ -248,20 +248,11 @@ fun scene(w: Int, h: Int, seed: Int, muted: Boolean = false): ImageBitmap {
             g = 0.5f + (g + (l - g) * 0.45f - 0.5f) * 0.7f
             b = 0.5f + (b + (l - b) * 0.45f - 0.5f) * 0.7f + 0.04f
         }
-        px[y * w + x] = offAccent((0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b))
+        px[y * w + x] = (0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b)
     }
     val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
     bitmap.setPixels(px, 0, w, 0, 0, w, h)
     return bitmap.asImageBitmap()
-}
-
-/** A photo's blues kept under the accent's saturation, so AccentGuard counts only the interface's own blue. */
-private fun offAccent(argb: Int): Int {
-    val hsv = FloatArray(3)
-    java.awt.Color.RGBtoHSB(argb shr 16 and 0xFF, argb shr 8 and 0xFF, argb and 0xFF, hsv)
-    val near = kotlin.math.abs(hsv[0] * 360f - AccentGuard.HUE) < AccentGuard.REACH + 4f
-    if (!near || hsv[1] < AccentGuard.SATURATION - 0.06f) return argb
-    return java.awt.Color.HSBtoRGB(hsv[0], AccentGuard.SATURATION - 0.06f, hsv[2])
 }
 
 private class Rgb(var r: Float = 0f, var g: Float = 0f, var b: Float = 0f) {

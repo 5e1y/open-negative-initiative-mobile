@@ -74,6 +74,9 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face, never sinking (r31).
   The canisters keep their 3D art, the pockets their paper and its light (owner, 2026-12-22), a sticker and the prints their soft shadow.
+- **The accent is ivory** (owner's call, 2026-12-24): the white of a print's border and of a pocket's label, near black words
+  on it, one key a screen. The blue it replaces was the one hue foreign to film, and drew the eye before the photos.
+  A notice is dark for it (2026-12-24): white, it passed for a second key.
 - A switch that is on is neutral grey, never the accent (owner's calls, 2026-12-17).
 - The dividers between sections stand in the middle of the tier's height (r31).
 

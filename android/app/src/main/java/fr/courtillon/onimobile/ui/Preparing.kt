@@ -263,7 +263,7 @@ private fun TurningTile(m: RollModel, i: Int, k: Int, share: (Int) -> Float) {
 
 /**
  * Once frames are measured, a stop can keep them: the roll written from those read, the rest taking their reference,
- * once enough of them voted; going on stays the blue, Stop and discard (back to the window) a red text key at the foot.
+ * once enough of them voted; going on stays the accent, Stop and discard (back to the window) a red text key at the foot.
  */
 @Composable
 private fun CommitDialog(m: RollModel, total: Int, close: () -> Unit) {
@@ -297,7 +297,7 @@ private fun prepTime(context: android.content.Context, e: Estimate, measured: In
 val LocalWall = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
 
 /**
- * Whether to go on or stop, the safe choice the card's one blue: Continue, then Stop and discard in red text, the note
+ * Whether to go on or stop, the safe choice the card's one accent: Continue, then Stop and discard in red text, the note
  * saying from the run what a stop loses and when it would have been ready.
  */
 @Composable
@@ -310,7 +310,7 @@ private fun StopQuestion(m: RollModel, done: Int, total: Int, time: Said?, ready
             pluralStringResource(R.plurals.prep_stop_note, done, done, total, time.text.replaceFirstChar { it.lowercase(locale) })
         else -> pluralStringResource(R.plurals.prep_stop_counted, done, done, total)
     }
-    // Going on is the safe choice, so it is the card's blue; a stop discards the Prepare.
+    // Going on is the safe choice, so it is the card's accent; a stop discards the Prepare.
     Dialog(stringResource(R.string.stop_title), note, kept) {
         Key(stringResource(R.string.keep_going), ButtonKind.ACCENT, kept)
         Discard(stringResource(R.string.stop_discard)) {

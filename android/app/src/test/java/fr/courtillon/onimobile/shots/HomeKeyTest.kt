@@ -11,7 +11,7 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Home's one blue is its open key at the foot, its face the accent as the keycap lights it, its walls and words aside. */
+/** Home's one accent is its open key at the foot, its face the accent as the keycap lights it, its walls and words aside. */
 class HomeKeyTest {
     private val capture = Capture()
 
@@ -27,7 +27,7 @@ class HomeKeyTest {
     fun after() = done()
 
     @Test
-    fun theKeyIsTheOneBlue() {
+    fun theKeyIsTheOneAccent() {
         val m = model(paparazzi.context, step = Step.HOME)
         paparazzi.snapshot { Screen { Home(m) } }
         val image = capture.image!!
