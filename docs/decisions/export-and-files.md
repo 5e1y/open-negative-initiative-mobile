@@ -27,6 +27,8 @@ Read before touching an export, sharing, or what is written beside the photos.
   proportions, dimmed, each lit once really printed, then the whole goes into the pocket as one piece, its shape kept.
 - **The scopes and the formats share a line only where their words hold** (`ContactStyle.abreast`): narrower, or under large
   words, each has its own.
+- **Single photos are exported to Pictures/ONI**, as a read-only roll is in its own folder there: theirs is the app's own, which
+  the Gallery and Files never show. A roll's photos not measured yet are left out of its export and its sheet, which says so.
 - **What the phone wrote goes on at once**: an export done offers View and Share (a `FileProvider`), and the error
   dialog shares the log, so a failure seen on the phone reaches the desktop with its words.
 - **The desktop's sidecars**: the phone writes the same `<file>.json` and `.oni-roll.json`, so a roll goes from the

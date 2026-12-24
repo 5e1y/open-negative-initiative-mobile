@@ -7,11 +7,19 @@ import java.io.File
 const val EXPORTS_HOME = "ONI"
 
 /**
- * Where roll `name` is exported: its own folder under the phone's `pictures` while its folder is `readOnly`, else
- * none, which is the roll's own `exports`.
+ * Where roll `name` is exported: its own folder under the phone's `pictures` while its folder is `readOnly`, else none,
+ * which is the roll's own `exports`. Single photos (`loose`) lie in the app's own folder, which no other app reads.
  */
 fun exportsFor(
     readOnly: String?,
     name: String,
+    loose: Boolean = false,
     pictures: () -> File = { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES) },
-): String? = if (readOnly == null) null else File(File(pictures(), EXPORTS_HOME), name).path
+): String? = when {
+    loose -> File(pictures(), EXPORTS_HOME).path
+    readOnly != null -> File(File(pictures(), EXPORTS_HOME), name).path
+    else -> null
+}
+
+/** The nearest standing folder of `path`, whose disk a file written there would fill: an exports folder may not be made yet. */
+fun standing(path: String): File? = generateSequence(File(path)) { it.parentFile }.firstOrNull { it.exists() }

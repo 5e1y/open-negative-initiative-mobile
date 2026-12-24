@@ -94,16 +94,18 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
                 GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
         }
-        val key = @Composable {
-            Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, exporting, enabled = live, export) }
+        val key = @Composable { bare: Boolean ->
+            Box(Modifier.padding(end = e.faceInset)) { ExportPill(m, exporting, enabled = live, bare, export) }
         }
-        // Export keeps its word everywhere: the capsule tightens first where the column is narrow.
+        // Export keeps its word: the capsule tightens first where the column is narrow, and its glyph alone stands only
+        // where the capsule would still lie over Back, on a small phone with its type at its largest.
         SubcomposeLayout(Modifier.weight(1f)) { c ->
             val free = Constraints()
             val gap = (e.barGap - (DS.Touch.target - e.disc) / 2).roundToPx()
-            val export = subcompose(BarSlot.WORD) { key() }.first().measure(free)
+            var export = subcompose(BarSlot.WORD) { key(false) }.first().measure(free)
             var keys = subcompose(BarSlot.KEYS) { capsule(false) }.first().measure(free)
             if (keys.width + gap + export.width > c.maxWidth) keys = subcompose(BarSlot.TIGHT) { capsule(true) }.first().measure(free)
+            if (keys.width + gap + export.width > c.maxWidth) export = subcompose(BarSlot.GLYPH) { key(true) }.first().measure(free)
             val h = maxOf(keys.height, export.height, c.minHeight)
             layout(c.maxWidth, h) {
                 val x = c.maxWidth - export.width
@@ -114,7 +116,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
     }
 }
 
-private enum class BarSlot { KEYS, TIGHT, WORD }
+private enum class BarSlot { KEYS, TIGHT, WORD, GLYPH }
 
 /**
  * The editor's rail on its side (direction §3.2): Back at its top, the capsule standing in its middle, Export a round worded
@@ -219,16 +221,19 @@ private fun backSaid(m: RollModel): String {
 
 /**
  * Export: the screen's one accent, worded "Exporter" on every bar. While its sheet is up or a run goes on, it gives the accent
- * up and sits held in its hollow, the mark turning in it for one photo and a roll's counted on it ("5 sur 23"), never cut.
+ * up and sits held in its hollow, the mark turning in it for one photo and a roll's counted on it ("5 sur 23"), never cut;
+ * `bare`, its glyph or the mark alone, the word still said.
  */
 @Composable
-private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, export: () -> Unit) {
+private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, bare: Boolean, export: () -> Unit) {
     val run = m.export.phase as? ExportPhase.Running
     val word = stringResource(R.string.export)
     val n = run?.which?.size ?: 0
     val at = min(run?.done?.plus(1) ?: 0, n)
     // The count sits in a box as wide as its last value, so the pill keeps its width as it counts.
-    val count: (@Composable (Tone) -> Unit)? = if (n > 1) { tone ->
+    val count: (@Composable (Tone) -> Unit)? = if (bare && run != null) { _ ->
+        Spinner(fraction = if (n > 1) run.done.toFloat() / n else null)
+    } else if (n > 1) { tone ->
         Figure(stringResource(R.string.notif_count, at, n), stringResource(R.string.notif_count, n, n), tone = tone)
     } else if (run != null) { tone ->
         // One photo has no count: the mark turns in the word's place, at the word's width.
@@ -239,7 +244,9 @@ private fun ExportPill(m: RollModel, exporting: Boolean, enabled: Boolean, expor
     } else null
     Box(contentAlignment = Alignment.Center) {
         Button(
-            word,
+            if (bare) "" else word,
+            if (bare) Modifier.size(DS.Touch.target) else Modifier,
+            icon = Icons.export.takeIf { bare && run == null },
             help = if (n > 1) stringResource(R.string.exporting_photo, at, n) else word,
             kind = ButtonKind.ACCENT,
             size = ButtonSize.BAR,

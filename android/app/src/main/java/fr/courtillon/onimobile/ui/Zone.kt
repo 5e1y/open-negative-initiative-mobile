@@ -92,6 +92,7 @@ import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slide
 import fr.courtillon.onimobile.roll.KINDS
 import fr.courtillon.onimobile.roll.kindName
 import fr.courtillon.onimobile.roll.atRest
@@ -157,7 +158,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                     ) {
                         if (key == FACE && e != null && (e.onBlob() != null || e.wheeled(room))) FaceRow(m, e, effects, state, size, asks, state.arriving == e.key, kept, row) else when (e) {
                             // No effects yet (a restored roll waiting for its engine): a quiet blank in the control's place.
-                            null -> if (effects.isEmpty()) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
+                            null -> if (effects.isEmpty() && m.unmeasured == null) Box(Modifier.fillMaxWidth().height(DS.Touch.target).background(DS.Colour.surface, CircleShape).clearAndSetSemantics {})
                             is Effect.Live -> RowLive(m, e.control, asks)
                             is Effect.KeysOf -> KeysBand(m, e.slider.label, e.slider.keys, size, asks, e.key, Modifier.weight(1f).fillMaxHeight())
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
@@ -341,8 +342,15 @@ private class Stepper(val m: RollModel, var c: Control.Slider) {
     var aimedFrom: Double? = null
     var aimedAt = 0L
     val able get() = figureOf(c.readout) != null && figureOf(c.fine) != null
+    /** Whether the press began as another photo was opening: its readout is not in, so each step is taken from what the engine holds. */
+    private var coming = false
 
     private fun next(by: Int, held: Boolean) {
+        if (coming) {
+            aim = null
+            m.step(c.id, by, held)
+            return
+        }
         val now = SystemClock.uptimeMillis()
         val read = figureOf(c.readout) ?: return
         val step = stepOf(c.readout)
@@ -357,8 +365,12 @@ private class Stepper(val m: RollModel, var c: Control.Slider) {
     }
 
     fun hand(by: Int) = object : StepHand {
-        override fun tapped() = next(by, held = false)
+        override fun tapped() {
+            coming = m.askedPhoto != null
+            next(by, held = false)
+        }
         override fun held() {
+            coming = m.askedPhoto != null
             m.grab()
             next(by, held = true)
         }
@@ -456,17 +468,18 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
     val reduced = reducedMotion()
     val stepper = rememberStepper(m, c)
     if (c.notches.size > 1) return StepsBand(m, c, state, said, modifier, held)
+    // The photo this zone was laid for: its change of frame glides the knob to the next one's value.
+    val at = glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }, c.id)
     Blob(
         c.label,
         said,
-        // The photo this zone was laid for: its change of frame glides the knob to the next one's value.
-        glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }, c.id),
+        at,
         object : SliderHand {
             override fun grab() {
                 state.sliding = true
                 held(true)
                 m.pick(c.id)
-                m.grab()
+                m.grab(Slide.One(c.id, at))
             }
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
@@ -541,8 +554,11 @@ private fun StepsBand(m: RollModel, c: Control.Slider, state: ToolsState, said: 
  */
 private class NotchStepper(val m: RollModel, var c: Control.Slider) {
     private var at: Int? = null
+    private var coming = false
 
     private fun next(by: Int) {
+        // The next photo's own notch is not in yet: walked from the one the engine holds.
+        if (coming) return m.step(c.id, by, held = true).let {}
         val steps = c.notches.sorted()
         if (steps.size < 2) return
         val from = at ?: nearestStep(steps, c.position)
@@ -553,6 +569,7 @@ private class NotchStepper(val m: RollModel, var c: Control.Slider) {
 
     fun hand(by: Int) = object : StepHand {
         override fun tapped() {
+            coming = m.askedPhoto != null
             m.pick(c.id)
             m.grab()
             next(by)
@@ -560,6 +577,7 @@ private class NotchStepper(val m: RollModel, var c: Control.Slider) {
             at = null
         }
         override fun held() {
+            coming = m.askedPhoto != null
             m.pick(c.id)
             m.grab()
             next(by)

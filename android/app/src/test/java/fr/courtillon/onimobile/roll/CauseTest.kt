@@ -19,6 +19,8 @@ class CauseTest {
     fun withoutAnErrnoTheWordsSayIt() {
         assertEquals(Cause.ROOM, causeOf("No space left on device"))
         assertEquals(Cause.READ_ONLY, causeOf("Read-only file system"))
+        // A photo the engine could not write whole: its own sentence, in the phone's language, then the system's words.
+        assertEquals(Cause.ROOM, causeOf("P1.NEF: Le disque est plein : le fichier n’a pas pu être écrit. [Write(StorageFull)] no space left on device"))
     }
 
     @Test

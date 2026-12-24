@@ -81,11 +81,12 @@ class ExportSessionTest {
         engine: Exporter? = Fake(),
         path: String = "/r",
         dispatcher: kotlinx.coroutines.CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+        prepared: (Int) -> Boolean = { true },
     ) = ExportSession(
         path = path, photos = 6, flat = 5, engine = { engine }, memory = memory,
         scope = CoroutineScope(dispatcher + Job().also { scopes += it }),
         work = dispatcher, poll = dispatcher, io = dispatcher,
-        now = { testScheduler.currentTime }, sizes = { it.size * 1000L },
+        now = { testScheduler.currentTime }, sizes = { it.size * 1000L }, prepared = prepared,
     )
 
     @Test
@@ -240,5 +241,59 @@ class ExportSessionTest {
         assertEquals(ExportMark.WRITTEN, s.marks[0])
         assertEquals(ExportMark.NONE, s.marks[1])
         assertTrue(s.phase is ExportPhase.Failed)
+    }
+
+    @Test
+    fun anEndToldGivesTheChoicesBackEvenOnceAPhotoWasEdited() = isolated {
+        val s = session(Kept("export:/r" to "roll;jpeg"))
+        s.start(open = 3)
+        advanceUntilIdle()
+        s.edited(3)
+        s.open(3)
+        // Its end still told, the phase already back at rest: closing the screen must leave it for the choices.
+        assertEquals(ExportPhase.Idle, s.phase)
+        assertFalse(s.again)
+        s.closed(told = true)
+        assertTrue(s.again)
+        // Twin: a halt left as it stands is told again.
+        val halted = session()
+        halted.begin(listOf(0, 1))
+        halted.finish(wrote(listOf(0u), stopped = true), 0)
+        halted.closed(told = false)
+        assertTrue(halted.phase is ExportPhase.Stopped)
+    }
+
+    @Test
+    fun aPhotoNeverMeasuredIsLeftOutOfTheRollAndItsSheet() = isolated {
+        val engine = Fake()
+        val s = session(Kept("export:/r" to "roll;jpeg"), engine, prepared = { it != 1 })
+        assertEquals(listOf(0, 2, 3, 4), s.exportable())
+        assertEquals(listOf(1), s.unmeasured())
+        s.start(open = 3)
+        advanceUntilIdle()
+        assertEquals(listOf(0u, 2u, 3u, 4u), engine.written)
+        assertTrue((s.phase as ExportPhase.Done).whole)
+        s.writes = Writes.SHEET
+        s.start(open = 3)
+        advanceUntilIdle()
+        assertEquals(listOf(0u, 2u, 3u, 4u), engine.written)
+    }
+
+    @Test
+    fun aRollOpenedAgainTakesItsExportUpWhereItStands() = isolated {
+        val engine = Fake().apply { written = listOf(4u, 3u); running = true }
+        val s = session(Kept("export:/r" to "photo;tiff"), engine)
+        val end = kotlinx.coroutines.CompletableDeferred<Exported?>()
+        s.adopt(listOf(0, 2, 3, 4), ExportChoice(Writes.ROLL, jpeg = true), 0, 4) { end.await() }
+        testScheduler.advanceTimeBy(1000)
+        assertEquals(2, (s.phase as ExportPhase.Running).done)
+        assertEquals(ExportMark.WRITTEN, s.marks[3])
+        assertEquals(ExportMark.WAITING, s.marks[0])
+        assertEquals(ExportChoice(Writes.ROLL, jpeg = true), s.last)
+        s.stop()
+        assertEquals("the export under way hears the stop", 1, engine.stops)
+        end.complete(wrote(listOf(4u, 3u), stopped = true))
+        advanceUntilIdle()
+        assertTrue(s.phase is ExportPhase.Stopped)
     }
 }

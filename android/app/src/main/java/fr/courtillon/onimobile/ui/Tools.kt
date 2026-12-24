@@ -232,7 +232,9 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         state.side = side
         state.laid = false
     }
-    val blocks = ordered(m.blocks)
+    // A photo never measured has no setting yet: the engine still holds the last one's, which no control may turn under it.
+    val measured = m.unmeasured == null
+    val blocks = if (measured) ordered(m.blocks) else emptyList()
     // The tools on the photo (owner): the black's point where its film has a base, the measuring window where
     // it is measured in one, a scan's dust.
     val base = m.photo?.hasBase == true && m.unmeasured == null
@@ -245,10 +247,10 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // A photo's film where no roll holds it, after the base (owner).
-    val stock = m.takesStock
+    val stock = m.takesStock && measured
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner).
-    val list = effects(blocks, geometry = m.photo != null, conversion = conversion, stock = stock, kind = m.loose && stock)
+    val list = effects(blocks, geometry = m.photo != null && measured, conversion = conversion, stock = stock, kind = m.loose && stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }

@@ -22,4 +22,20 @@ class ExportsForTest {
         // Twin: two rolls are two folders, so one's export never lands in the other's.
         assertEquals("/storage/emulated/0/Pictures/ONI/Tri-X", exportsFor(refusal, "Tri-X") { pictures })
     }
+
+    @Test
+    fun singlePhotosAreExportedWhereTheGalleryFindsThem() {
+        // Their folder is the app's own and takes every write, which is no reason to leave a file there.
+        assertEquals("/storage/emulated/0/Pictures/ONI", exportsFor(null, "", loose = true) { pictures })
+        assertEquals("/storage/emulated/0/Pictures/ONI", exportsFor(null, "Photos", loose = true) { pictures })
+    }
+
+    @Test
+    fun theRoomIsReadOnTheDiskTheExportFills() {
+        val here = java.nio.file.Files.createTempDirectory("oni").toFile()
+        // Pictures/ONI and the roll's folder are made by the first export alone.
+        assertEquals(here, standing("$here/ONI/2024-11 Portra 400"))
+        assertEquals(here, standing(here.path))
+        here.delete()
+    }
 }

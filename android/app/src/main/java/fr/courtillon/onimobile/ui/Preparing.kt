@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.State
@@ -113,6 +114,7 @@ fun PreparingStep(m: RollModel, asked: Boolean = false, at: Float? = null) {
         snapshotFlow { seen().let { it.firstOrNull() to it.lastOrNull() } }.collect { (a, b) -> if (a != null && b != null) m.want(a, a..b) }
     }
     PocketFromBelow(m)
+    DisposableEffect(m) { onDispose { m.preparingGone() } }
 
     val total = finale?.total ?: m.progress?.total?.toInt()?.takeIf { it > 0 } ?: frames.size
     val done = max(m.measured.size, m.progress?.done?.toInt() ?: 0).coerceAtMost(total)

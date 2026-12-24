@@ -198,7 +198,6 @@ internal fun Blob(
                         waitForUpOrCancellation()
                         return@awaitEachGesture
                     }
-                    val start = resting
                     var dx = 0f
                     var finer = false
                     // A press held still on the blob runs the drag at a quarter of the finger's travel.
@@ -215,6 +214,8 @@ internal fun Blob(
                         if (up != null && up.changedToUpIgnoreConsumed() && !up.isConsumed) lastTap = up.uptimeMillis
                         return@awaitEachGesture
                     }
+                    // Read as the hand takes it: another photo's value may have come in since the finger landed.
+                    val start = resting
                     val gain = if (finer) DS.EditorStyle.fine else 1f
                     var bound = false
                     pull = 0f

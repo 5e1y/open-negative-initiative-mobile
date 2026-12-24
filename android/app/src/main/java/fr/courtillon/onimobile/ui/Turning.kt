@@ -155,7 +155,8 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         // Nothing laid to turn yet: the command goes alone, as it always went.
         val bare = s == null || m.displayed == null || m.waiting != null
         if (bare && job == null) {
-            send(rotate, m.displayed?.pose() ?: TurnPose(0, false))
+            // How the photo coming lies is not told here yet: the engine reads its mirror as it turns it.
+            if (rotate == MIRROR) m.mirror() else m.turnRight(rotate)
             return
         }
         taps += rotate
