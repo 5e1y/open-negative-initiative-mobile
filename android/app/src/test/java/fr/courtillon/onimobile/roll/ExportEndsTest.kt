@@ -145,4 +145,14 @@ class ExportEndsTest {
         assertFalse(job.isOf(m.folder, listOf("new.CR3") + photos))
     }
 
+    @Test
+    fun noExportBeginsWhileTheRollIsMeasured() = alone {
+        m.ending = doneRoll()
+        m.measureRoll(uniffi.oni_mobile_ffi.Whites.entries.first())
+        assertTrue(m.measuringRoll)
+        assertNull(runBlocking { m.runOnProcess(asked, true) })
+        // The two would share the engine's one count and its one stop: it is said, and what stood on screen stays.
+        assertEquals(paparazzi.context.getString(fr.courtillon.onimobile.R.string.export_measuring), m.notice?.words)
+        assertNotNull(m.ending)
+    }
 }

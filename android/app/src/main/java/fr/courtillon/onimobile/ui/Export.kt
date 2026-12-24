@@ -379,7 +379,7 @@ private fun Keys(m: RollModel, session: ExportSession, scene: ExportScene, at: A
 private fun part(m: RollModel, session: ExportSession): List<Int>? =
     m.planned(session, session.jpeg).takeIf { session.roll && !session.sheet && it.partial }?.which
 
-/** What starts the export the choices ask for; null while it cannot: another one runs, or the phone lacks the room. */
+/** What starts the export the choices ask for; null while it cannot: another one runs, the roll is measured, or the phone lacks the room. */
 @Composable
 private fun starts(m: RollModel, session: ExportSession): (() -> Unit)? {
     val open = m.photo?.index?.toInt()
@@ -455,7 +455,7 @@ private fun Choices(m: RollModel, session: ExportSession) {
     Button(listOfNotNull(words, weighs).joinToString(SEPARATOR), Modifier.fillMaxWidth(), kind = ButtonKind.ACCENT, enabled = start != null) { start?.invoke() }
 }
 
-/** Why the export cannot start, in `ink`, and the way on: another roll's under way, or the phone short of room. */
+/** Why the export cannot start, in `ink`, and the way on: another one under way, the roll being measured, or the phone short of room. */
 @Composable
 private fun Hindrance(m: RollModel, session: ExportSession) {
     val context = LocalContext.current
@@ -464,6 +464,7 @@ private fun Hindrance(m: RollModel, session: ExportSession) {
     val free = m.free
     val other = Exports.job?.takeIf { it.running && !session.running }
     if (other != null) return Label(stringResource(R.string.export_busy, other.roll, other.progress?.done?.toInt() ?: 0, other.total), Modifier.fillMaxWidth(), wrap = true)
+    if (m.measuringRoll) return Label(stringResource(R.string.export_measuring), Modifier.fillMaxWidth(), wrap = true)
     if (!lacksRoom(bytes, free) || bytes == null || free == null) return
     Label(stringResource(R.string.export_no_room, sizeText(significant(bytes), format), sizeText(free, format)), Modifier.fillMaxWidth(), wrap = true)
     // The way to free some, and what JPEG would weigh where TIFF is chosen.

@@ -4186,9 +4186,14 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * One run of the session's export over `which`, handed to the process, which writes on whatever becomes of this
      * screen, then how it ended; null, nothing begun, while another export runs.
      */
-    private suspend fun runOnProcess(which: List<Int>, jpeg: Boolean): Exported? {
+    internal suspend fun runOnProcess(which: List<Int>, jpeg: Boolean): Exported? {
         val into = nextInto
         nextInto = null
+        // The engine counts one long step at a time: an export waits for the roll being measured.
+        if (measuringRoll) {
+            notify(NoticeKind.PREPARE_WAITS, words = getApplication<Application>().getString(R.string.export_measuring))
+            return null
+        }
         if (into == null) {
             exportedBefore = 0
             ending = null
