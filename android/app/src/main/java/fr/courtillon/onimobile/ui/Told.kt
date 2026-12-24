@@ -82,7 +82,7 @@ fun RollModel.tell(t: Ended, step: Step, details: () -> Unit) {
 
 /**
  * Home's line on how the last run ended, under the mark while Home is the first screen: led by the info glyph, its
- * link to Prepare again (the screen's one blue) or the log's details for a crash.
+ * link to Prepare again (the screen's one accent) or the log's details for a crash.
  */
 @Composable
 fun ToldLine(told: Ended, again: () -> Unit, details: () -> Unit, modifier: Modifier = Modifier) {

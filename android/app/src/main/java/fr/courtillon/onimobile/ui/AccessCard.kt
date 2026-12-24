@@ -36,7 +36,7 @@ import fr.courtillon.onimobile.roll.AccessState
 
 /**
  * Access refused while rolls are kept: one card over them, why ONI asks, the system's switch drawn, and the key that
- * opens the system's page (`allow`), the screen's one blue; `had` when rolls are listed, so access was taken back.
+ * opens the system's page (`allow`), the screen's one accent; `had` when rolls are listed, so access was taken back.
  */
 @Composable
 fun AccessCard(state: AccessState, allow: () -> Unit, modifier: Modifier = Modifier, had: Boolean = false) {

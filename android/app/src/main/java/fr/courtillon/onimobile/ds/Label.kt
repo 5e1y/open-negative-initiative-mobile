@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 /** What a word is, a role of `DS.Type`: Caption, Body, Body Medium (LABEL), Title, Headline. */
 enum class TextRole { CAPTION, BODY, LABEL, TITLE, HEADLINE }
 
-/** Its ink: `ink`, `ink2`, `inkOff`, white on the accent, the ground on `ink` (a snackbar), the two signals. */
+/** Its ink: `ink`, `ink2`, `inkOff`, near black on the accent, the ground on a red key, the two signals. */
 enum class Tone { INK, INK2, OFF, ON_ACCENT, ON_INK, WARNING, DESTRUCTIVE }
 
 fun ink(tone: Tone): Color = when (tone) {

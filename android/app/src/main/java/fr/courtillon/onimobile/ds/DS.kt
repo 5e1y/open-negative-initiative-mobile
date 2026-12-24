@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -32,7 +33,7 @@ object DS {
 
     /**
      * Every colour, by role (direction §2.2–2.3). Surfaces and inks are opaque greys, R = G = B; the accent is the one
-     * blue, a screen state's next step and nothing else. Ratios are WCAG's, checked in `DesignSystemTest`.
+     * ivory, a screen state's next step and nothing else. Ratios are WCAG's, checked in `DesignSystemTest`.
      */
     object Colour {
         /** The screen, the canvas under every photo, the panel. */
@@ -55,9 +56,9 @@ object DS {
         /** Disabled glyphs and labels only, always with a reason line in `ink2`; legible, about 4:1 on the ground, still under an enabled ink. */
         val inkOff = Color(0xFF747474)
 
-        /** The one blue; white on it. */
-        val accent = Color(0xFF0071E3)
-        val onAccent = Color(0xFFFFFFFF)
+        /** The one ivory, a print's border and a label's paper, so no key holds a hue foreign to film; near black on it. */
+        val accent = Color(0xFFEDE8DD)
+        val onAccent = Color(0xFF1A1712)
         /** Warning orange, never on a screen with a photo; red, a destructive confirm only. */
         val warning = Color(0xFFFF9F0A)
         val destructive = Color(0xFFFF6961)
@@ -303,7 +304,7 @@ object DS {
         val radius = Touch.commit / 2
         val padding = Space.ml
         val smallPadding = Space.m
-        /** The accent face with its white label; the neutral face with `ink`. */
+        /** The accent face with its dark label; the neutral face with `ink`. */
         val accent = Colour.accent
         val neutral = Colour.control
         /** `plate`'s socket: the keys sit flush in it. */
@@ -407,6 +408,10 @@ object DS {
     object CapStyle {
         /** A pressed key's face, laid flat over its own at the press's depth (owner, r28: flat, no walls). */
         val press = Color.White.copy(alpha = 0.12f)
+        /** The same veil on a light face, the accent's, where white would not show. */
+        val pressLight = Color.Black.copy(alpha = 0.12f)
+        /** The veil a press lays on `face`: the one that shows on it. */
+        fun press(face: Color): Color = if (face.luminance() > 0.5f) pressLight else press
         /** Caps made and kept, one a colour and size. */
         const val kept = 48
         /** The gap between keycaps laid side by side. */
@@ -457,11 +462,11 @@ object DS {
     }
 
     /**
-     * The snackbar (direction §4.14): `ink` fill, Body `ground` words, its action Body Medium `ground` (never blue),
+     * The snackbar (direction §4.14): `control` fill, so it never passes for the accent's light key, Body `ink` words, its action Body Medium,
      * corner 16, at least 48 tall, 8 above whatever floats at the foot; 4 s, 6 s with an action.
      */
     object NoticeStyle {
-        val fill = Colour.ink
+        val fill = Colour.control
         val radius = Corner.band
         /** The orientation offer comes up from `slide` below its rest and leaves `exit` down, as every notice at the foot. */
         val slide = Space.l

@@ -71,14 +71,14 @@ abstract class HomeShots(locale: String, landscape: Boolean, private val suffix:
         paparazzi.snapshot("home_first_granted$suffix") { Screen { Home(m) } }
     }
 
-    /** Back without access: the card in the words' place with the blue, the key a plain keycap. */
+    /** Back without access: the card in the words' place with the accent, the key a plain keycap. */
     @Test
     fun homeFirstRefused() {
         val m = first(Phase.REFUSED)
         paparazzi.snapshot("home_first_refused$suffix") { Screen { Home(m) } }
     }
 
-    /** Refused with rolls kept: the card over them takes the blue, the key a plain keycap. */
+    /** Refused with rolls kept: the card over them takes the accent, the key a plain keycap. */
     @Test
     fun homeRefusedRolls() {
         val m = model(paparazzi.context, french, Step.HOME).apply { access = AccessState(Phase.REFUSED, pending = PICK) }

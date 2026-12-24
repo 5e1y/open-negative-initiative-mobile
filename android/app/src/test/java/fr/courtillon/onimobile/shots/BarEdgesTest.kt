@@ -16,9 +16,6 @@ private const val LAID = 3
 
 private fun laid(rgb: Int, ground: Int): Boolean = listOf(0, 8, 16).any { abs((rgb shr it and 0xFF) - (ground shr it and 0xFF)) >= LAID }
 
-/** Export's blue: far more blue than red. */
-private fun blue(rgb: Int): Boolean = (rgb and 0xFF) - (rgb shr 16 and 0xFF) > 48
-
 private fun shoot(paparazzi: Paparazzi, capture: Capture): BufferedImage {
     val m = model(paparazzi.context)
     paparazzi.snapshot { Screen { EditorScreen(m) } }
@@ -59,7 +56,7 @@ class BarEdgesTest {
         // The disc's round rim reaches full ink a pixel or two inside its laid edge.
         assertTrue("the ends $left px in, the edge $edge", abs(left - edge) <= 2)
         val back = span(image, band, 0 until ((DS.EditorStyle.barSide + DS.Touch.target).value * d).toInt(), across = false) { laid(it, ground) }!!
-        val face = span(image, band, all, across = false) { blue(it) }!!
+        val face = span(image, band, all, across = false) { AccentGuard.accented(it) }!!
         val backCentre = (back.first + back.last) / 2f
         val faceCentre = (face.first + face.last) / 2f
         assertTrue("Export's centre at $faceCentre, the glyphs' at $backCentre", abs(backCentre - faceCentre) <= 1f)

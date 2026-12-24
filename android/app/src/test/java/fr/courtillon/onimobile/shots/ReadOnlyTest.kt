@@ -35,7 +35,7 @@ class ReadOnlyTest {
         paparazzi.snapshot("editor_readonly") { Screen { EditorScreen(m) } }
     }
 
-    /** The lock's tap: the trouble card says why the roll is read-only, no blue in it. */
+    /** The lock's tap: the trouble card says why the roll is read-only, no accent in it. */
     @Test
     fun card() {
         m.readOnly()
@@ -51,7 +51,7 @@ class ReadOnlyTest {
         paparazzi.snapshot("home_readonly") { Screen { Home(m) } }
     }
 
-    /** The export sheet says where the files go; Export stays its one blue. */
+    /** The export sheet says where the files go; Export stays its one accent. */
     @Test
     fun export() {
         m.readOnly()

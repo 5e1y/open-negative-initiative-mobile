@@ -38,7 +38,7 @@ private fun Covered(m: RollModel, content: @Composable () -> Unit) {
     Screen { CompositionLocalProvider(LocalCovers provides covers, LocalInspectionMode provides true, content = content) }
 }
 
-/** Rolls out of reach on the home screen, a roll's own menu and a roll taken off, each held to one blue. */
+/** Rolls out of reach on the home screen, a roll's own menu and a roll taken off, each held to one accent. */
 class RollGhostsTest {
     @get:Rule
     val paparazzi = paparazzi("fr")
@@ -54,7 +54,7 @@ class RollGhostsTest {
         paparazzi.snapshot("home_ghosts") { Covered(m) { HomeScreen(m, {}, { _, _ -> }) } }
     }
 
-    /** A ghost tapped: Le retrouver is the one blue, the open key a keycap under the scrim. */
+    /** A ghost tapped: Le retrouver is the one accent, the open key a keycap under the scrim. */
     @Test
     fun ghostSheet() {
         paparazzi.snapshot("home_ghost_sheet") { Covered(m) { HomeScreen(m, {}, { _, _ -> }, gone = CARD) } }
