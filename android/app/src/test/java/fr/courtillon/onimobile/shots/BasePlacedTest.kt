@@ -59,15 +59,15 @@ class BasePlacedTest {
         assertEquals(Offset(0.75f, 0.5f), m.basePoint)
     }
 
-    /** Confirmed where it stood, a black already laid is left as it is; still asked, it is laid there. */
+    /** Confirmed where it stood, a black already read is left as it is; asked or skipped, it is laid there. */
     @Test
     fun unmovedOverABlackLaidItReadsNothing() {
-        m.photo = m.photo?.copy(awaitingBase = false)
+        m.photo = m.photo?.copy(baseLaid = true)
         placed()
         m.dropPoint()
         assertNull(m.basePoint)
         assertEquals(0, m.basePicked)
-        m.photo = m.photo?.copy(awaitingBase = true)
+        m.photo = m.photo?.copy(baseLaid = false)
         placed()
         m.dropPoint()
         assertEquals(1, m.basePicked)

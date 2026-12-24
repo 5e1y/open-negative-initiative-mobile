@@ -6137,6 +6137,11 @@ data class Photo (
      * Where it shows the black it wears, picked or found with no hand; none until `find_base` looked for it on this photo.
      */
     var `baseShown`: ScanPoint? = null 
+    , 
+    /**
+     * Whether the black it wears was read on bare film, by a hand or with none: neither while it is asked nor once skipped.
+     */
+    var `baseLaid`: kotlin.Boolean = false 
     
 ){
     
@@ -6169,6 +6174,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalTypeWindow.read(buf),
             FfiConverterOptionalTypeScanPoint.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -6188,7 +6194,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
             FfiConverterOptionalTypeWindow.allocationSize(value.`window`) +
-            FfiConverterOptionalTypeScanPoint.allocationSize(value.`baseShown`)
+            FfiConverterOptionalTypeScanPoint.allocationSize(value.`baseShown`) +
+            FfiConverterBoolean.allocationSize(value.`baseLaid`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -6208,6 +6215,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
             FfiConverterOptionalTypeWindow.write(value.`window`, buf)
             FfiConverterOptionalTypeScanPoint.write(value.`baseShown`, buf)
+            FfiConverterBoolean.write(value.`baseLaid`, buf)
     }
 }
 

@@ -171,7 +171,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   sure, the base is asked as before with the point already on the best guess, so its check is often enough. No new screen.
 - **A photo paged opens as it arrives**, half a pixel from its place (`pageRest`), never held for its spring's unseen tail.
   In a roll one black holds for every photo of the folder (owner's call, 2026-12-23): the word said aside tells it, and on the next photo the point
-  comes back where the roll's was last picked. A photo opened alone keeps its own.
+  stands where that photo holds it. A photo opened alone keeps its own.
   Placed, it owns the stage (r32): a drag anywhere moves it by
   the finger's travel, nothing pans or zooms meanwhile; a crosshair round its ring. Its loupe stays open over it
   as long as it stands, read again as each frame lands, the point shown from its photo's place before the first frame

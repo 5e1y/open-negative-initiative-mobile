@@ -47,13 +47,6 @@ data class TurnPose(val quarters: Int, val mirrored: Boolean) {
         repeat(quarters) { p = Offset(p.y, 1f - p.x) }
         return if (mirrored) Offset(1f - p.x, p.y) else p
     }
-
-    /** The scan's place under `at` on the photo laid so. */
-    fun scanned(at: Offset): Offset {
-        var p = if (mirrored) Offset(1f - at.x, at.y) else at
-        repeat(quarters) { p = Offset(1f - p.y, p.x) }
-        return p
-    }
 }
 
 /** How photo `this` is laid, as its settings hold it. */

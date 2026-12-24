@@ -3019,7 +3019,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** Laid by the Prepare itself, the roll's black is told as a hand's is: its tool shows where it was read. */
     private fun blackFound() {
-        if (photo?.hasBase == true && photo?.awaitingBase == false) rollBased()
+        if (photo?.baseLaid == true) rollBased()
     }
 
     /**
@@ -3168,7 +3168,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         if (left != null && left != index) tile(left, true)
         ahead(index, ask)
         // Found as it opened, a single photo's black is told as a hand's is.
-        if (loose && o.photo.baseShown != null && !o.photo.awaitingBase && openFile?.let(blackTold::add) == true) based()
+        if (loose && o.photo.baseShown != null && o.photo.baseLaid && openFile?.let(blackTold::add) == true) based()
     }
 
     /**
@@ -4085,11 +4085,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /**
      * The point let go or confirmed: it goes at once, the hand free, and the base is picked under it, one undo step. Never
-     * moved over a black already laid, it leaves that black as it is.
+     * moved over a black read on bare film, it leaves that black as it is.
      */
     fun dropPoint() {
         val at = basePoint ?: return
-        if (at == placedAt && photo?.awaitingBase == false) return cancelPoint()
+        if (at == placedAt && photo?.baseLaid == true) return cancelPoint()
         basePoint = null
         loupeGone(laid = true)
         openFile?.let(blackTold::add)
