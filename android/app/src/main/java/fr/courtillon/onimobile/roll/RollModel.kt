@@ -2006,6 +2006,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             openList = withContext(Dispatchers.IO) { runCatching { singlesRead() } }.getOrNull()?.takeIf { it.size == r.photos.size } ?: singles.paths
             singles.list(openList)
             prefs.edit().putString("folder", path).apply()
+            // The photo asked is known by its file: gone from the list, no other opens in its place, a namesake included.
+            if (handAsked?.let(asked::getOrNull)?.let { it !in openList } == true) {
+                handAsked = null
+                dropped()
+                return goneSingle()
+            }
         } else {
             val all = listOf(path) + rolls.filter { it != path }
             // A roll pushed off the home screen leaves its choices behind with it.
