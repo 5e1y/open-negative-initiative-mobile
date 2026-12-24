@@ -3239,6 +3239,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
 
     /** What the strip kept of the tiles just cleared goes with them, their worker too. */
     private fun undeveloped() {
+        retiling?.cancel()
         developing?.cancel()
         developing = null
         handOff()
@@ -3876,16 +3877,24 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return tiles.filter { (i, _) -> i != open && i != flat }
     }
 
-    /** The roll's tiles drawn again after its turn `by`, the nearest the open photo first; `old` those the wave turns. */
+    /** The turned roll's tiles being drawn again. */
+    private var retiling: Job? = null
+
+    /**
+     * The roll's tiles drawn again after its turn `by`, the nearest the open photo first; `old` those the wave turns. One is
+     * asked at a time, so a roll left, or a turn taken back, leaves none queued before the tiles wanted next.
+     */
     private fun retile(by: Turn?, old: Map<Int, ImageBitmap>) {
         val serial = ++waves
         wave = Wave(serial, by, old)
         val open = photo?.index?.toInt() ?: 0
         val g = generation
-        for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) viewModelScope.launch {
-            val tile = call(on = strip) { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: return@launch
-            // A tile drawn for a turn since taken back is dropped: the later one draws it as it stands.
-            if (g == generation && serial == waves) {
+        retiling?.cancel()
+        retiling = viewModelScope.launch {
+            for (i in besides().keys.sortedBy { kotlin.math.abs(it - open) }) {
+                if (g != generation) return@launch
+                val tile = quiet { it.thumbnail(i.toUInt(), TILE.toUInt()) }?.image() ?: continue
+                if (g != generation) return@launch
                 tiles[i] = tile
                 leftEditor.remove(i)
             }
