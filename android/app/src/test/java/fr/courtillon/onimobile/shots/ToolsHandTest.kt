@@ -2,18 +2,23 @@ package fr.courtillon.onimobile.shots
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import app.cash.paparazzi.DeviceConfig
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.Engines
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Rolled
 import fr.courtillon.onimobile.ui.EditorScreen
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Whites
 import uniffi.oni_mobile_ffi.Window
+import java.util.concurrent.CountDownLatch
 
 /** The tools under a real finger, on the editor's own screen. */
 abstract class ToolsHand(device: DeviceConfig) {
@@ -69,5 +74,36 @@ class ToolsHandTest : ToolsHand(phone("fr")) {
             press("Labo")
             assertNotNull("its letters", named("A"))
         }
+    }
+
+    @Test
+    fun aPhotoNeverMeasuredOffersNoEffect() {
+        Engines.core = Rolled(m.photo!!)
+        touched {
+            assertNotNull(named("Exposition"))
+            m.open(STRIP_UNMEASURED)
+            pause(5)
+            assertEquals(STRIP_UNMEASURED, m.unmeasured)
+            assertNull(named("Exposition"))
+        }
+    }
+
+    /** The finger on the slider while the page still slides in: the photo coming is opened first, and is the one it moves. */
+    @Test
+    fun aSliderTakenAsThePageSettlesIsTheNextPhotos() {
+        val core = Rolled(m.photo!!)
+        core.at[3] = 0.9f
+        core.at[4] = 0.2f
+        core.opening = CountDownLatch(1)
+        Engines.core = core
+        m.blocks = core.panel()
+        paparazzi.fingered(m, 3000, { core.opening.countDown(); "end@4" in core.asked }, {
+            press("Exposition")
+            val track = named("Exposition")!!.center
+            drag(Offset(900f, 900f), listOf(Offset(-500f, 0f)), steps = 6, gap = 10)
+            drag(track, listOf(Offset(120f, 0f)), steps = 6)
+        }, live = true) { EditorScreen(m, tool = null, raised = false) }
+        assertEquals("the photo left keeps its own", 0.9f, core.at[3])
+        assertTrue("${core.asked}", core.asked.none { it.endsWith("@3") })
     }
 }

@@ -77,6 +77,7 @@ import fr.courtillon.onimobile.ds.shrinks
 import fr.courtillon.onimobile.ds.squircle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.Slide
 import fr.courtillon.onimobile.roll.field
 import fr.courtillon.onimobile.roll.valueOf
 import kotlin.math.roundToInt
@@ -380,10 +381,10 @@ internal fun FieldPad(m: RollModel, c: Control.Field, state: ToolsState, modifie
         remember(m.places) { m.places.map { FieldPlace(it.key, it.across, it.up, it.from) } },
         FieldInks(ink(c.across.low), ink(c.across.high), ink(c.up.low), ink(c.up.high)),
         object : FieldHand {
-            override fun grab() {
+            override fun grab(carried: Boolean) {
                 state.sliding = true
                 m.pick(c.id)
-                m.grab()
+                m.grab(if (carried) Slide.Two(c.across.at, c.up.at) else null)
             }
             override fun slide(across: Float, up: Float) = m.slideField(across, up)
             override fun release(on: String?) {

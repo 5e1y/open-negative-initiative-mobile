@@ -10,6 +10,9 @@ class Asks {
     /** A new ask: every one before it is stale from now on. */
     fun ask(): Int = count.incrementAndGet()
 
+    /** The latest ask's token. */
+    fun latest(): Int = count.get()
+
     /** Whether the ask holding `token` is still the latest; read from any thread. */
     fun current(token: Int): Boolean = token == count.get()
 
