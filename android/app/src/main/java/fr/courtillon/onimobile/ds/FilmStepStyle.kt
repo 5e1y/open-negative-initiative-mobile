@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ds
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Prepare's first step: the roll's pocket over a row of canisters and one key. Times are in seconds. */
@@ -10,6 +11,11 @@ object FilmStepStyle {
     val few = 32.dp
     /** The row's ends from the screen's sides. */
     val side = DS.Space.sm
+    /** What is seen of the fifth card where a row slides, and the least width a card keeps for its name before that is given up. */
+    private val peek = 28.dp
+    private val least = 80.dp
+    /** The one width of a canister's card and of a format's, four whole in a row `across` wide. */
+    fun card(across: Dp): Dp = maxOf((across - side - peek) / (cans + 1), minOf(least, (across - side) / (cans + 1)))
     /** How many lines a canister's name may take. */
     const val lines = 2
     /** The flat-field's thumbnail, a frame's shape. */
