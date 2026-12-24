@@ -478,11 +478,11 @@ fun brands() = listOf(
 )
 
 /** A slider resting at its track's middle, `departed` from that rest on this frame as the engine tells it. */
-private fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false, departed: Boolean = position != 0.5f) =
+internal fun slider(id: String, label: String, position: Float, readout: Readout, keys: List<Key> = listOf(), idle: Boolean = false, departed: Boolean = position != 0.5f) =
     Control.Slider(id, label, position, 0.5f, listOf(0.5f), readout, readout, idle, null, keys, lits[id] ?: Lit.Level, null, !departed, departed)
 
 /** A choice of `options`, `departed` when the one chosen is not the one a fresh frame holds. */
-private fun choice(id: String, label: String, options: List<Entry>, chosen: String, departed: Boolean = false) =
+internal fun choice(id: String, label: String, options: List<Entry>, chosen: String?, departed: Boolean = false) =
     Control.Choice(id, label, options, chosen, false, null, !departed, departed, false)
 
 /** The tracks the engine lights in hues, as `oni_params` names them. */

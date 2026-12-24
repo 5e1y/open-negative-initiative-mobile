@@ -840,6 +840,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var windowShown by mutableStateOf(false)
     /** Whether a finger has a side or a corner of that window: the stage takes nothing from it. */
     var windowHeld = false
+    /** The laboratory laid on the open photo, and the photo drawn on each of its recipes. */
+    val laboratory: Laboratory? get() = laboratory(blocks)
+    val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key -> quiet { it.choicePicture(i.toUInt(), id, key, ConversionsStyle.side) }?.image() }
     /** The open photo's dust, while its tool is up. */
     val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
     /** Where each photo's base was picked, by its folder and its index, and where each roll's last was: the point comes back there. */

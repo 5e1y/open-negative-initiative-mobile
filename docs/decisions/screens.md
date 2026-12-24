@@ -6,8 +6,8 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
 
 - **The owner's scope**: one button opens a roll or a photo, in ONI's own chooser of folders (owner's call, 2026-12-23, `home-and-grid.md`), no projects, one roll at a time;
   Prepare is full-screen steps (the roll's pocket and its film, then for black and white or a measure the window, then the
-  roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), no step count nor row label; the stock
-  list is a dense grid of canisters (below); the flat-field is any file on the phone, taken in the system's picker opened at
+  roll's own grid, its negatives turned one by one; `colour-and-single-photos.md`), no step count nor row label; the films
+  come in drawers there, in a dense grid of canisters in the editor (below); the flat-field is any file on the phone, taken in the system's picker opened at
   the roll's folder (owner's list, 2026-12-19); the editor is the photo
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
@@ -40,7 +40,14 @@ Owner's calls, 2026-12-22. The darkroom's bath, prints hung to dry, a book's pag
   photo keeps its own way in (`Return.kt`), the mark opening as it fades; with the animations off, or before Android 12,
   Home is simply there.
 
-## The stock list
+## The films
+
+- **In Prepare, one drawer a maker** (owner's call, 2026-12-24, « Tranches »; `ui/FilmDrawers.kt`, `ds/DrawerStyle.kt`): each in its
+  maker's colour, a few of its canisters at its end, one open at a time on all of them. The films last used make the first,
+  open at once. Colour or black and white by two tabs of the head, the search beside them, every drawer it leaves open.
+- **The editor keeps the sheet below** (`StockSheet`), as nothing of the editor changes with « Tranches ».
+
+### The sheet
 
 Owner's list, 2026-12-22: the list was long, its rows loose, its search took too much of the screen; the canisters are the
 visual help and stay as large. The flow below is approved on its mock-up (owner, 2026-12-22), the design system ruling its look.
@@ -51,7 +58,7 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 - **The search takes no room until asked**: a magnifier in the head, whose field takes the title's place; the makers fold
   away while it is open, and × gives the title back. It reads "port400", "hp5" or "trix" as the person types them.
 - **The sheet keeps its height** whatever the search leaves in it.
-- **Colour or black and white is chosen here**, by two tabs of the sheet, and nowhere else in Prepare: they only browse, the
+- **Colour or black and white is chosen here**, by two tabs of the sheet, as by Prepare's head: they only browse, the
   canister tapped says the roll's type.
 - **A name takes the lines it needs**, none kept empty under it; the list opens on the chosen stock, its maker lit.
 
@@ -73,7 +80,8 @@ visual help and stay as large. The flow below is approved on its mock-up (owner,
 
 - **Flat, but for the canisters** (owner's call, 2026-12-19, r28): keys, knobs, wells, groups and veils are flat
   fills (`Caps`, `Hollow`, `veil`), no relief, lit edge or cast shadow; a pressed key lays a light veil over its face, never sinking (r31).
-  The canisters keep their 3D art, the pockets their paper and its light (owner, 2026-12-22), a sticker and the prints their soft shadow.
+  The canisters keep their 3D art, the pockets, their spines and the makers' drawers
+  their paper and its light (owner, 2026-12-22 and 24), a sticker and the prints their soft shadow.
 - **The accent is ivory** (owner's call, 2026-12-24): the white of a print's border and of a pocket's label, near black words
   on it, one key a screen. The blue it replaces was the one hue foreign to film, and drew the eye before the photos.
   A notice is dark for it (2026-12-24): white, it passed for a second key.

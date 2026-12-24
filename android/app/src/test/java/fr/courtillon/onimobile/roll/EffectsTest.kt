@@ -2,6 +2,7 @@ package fr.courtillon.onimobile.roll
 
 import fr.courtillon.onimobile.shots.blocks
 import fr.courtillon.onimobile.shots.idleBlocks
+import fr.courtillon.onimobile.shots.laboratoryBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,11 +32,24 @@ class EffectsTest {
     fun theToolsOnThePhotoStandInNoRow() {
         val e = effects(laid, geometry = true, conversion = true, stock = true, kind = true)
         assertTrue(e.none { it.tool })
-        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust).all { it.tool })
-        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust).none { it.rollWide || it.category != null })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab).all { it.tool })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab).none { it.rollWide || it.category != null })
         // Twin: what leads the row is of no category either, and is in it.
         assertEquals(null, e.first().category)
         assertTrue(e.first().rollWide)
+    }
+
+    /** The laboratory is its key's alone: no tile of the row holds its recipe nor its amount. */
+    @Test
+    fun theLaboratoryLeavesTheRow() {
+        val lab = laboratoryBlock(true, "b")
+        assertEquals(effects(laid), effects(laid + lab))
+        assertEquals("b", laboratory(laid + lab)?.recipes?.chosen)
+        assertEquals("amount", laboratory(laid + lab)?.amount?.id)
+        assertEquals(null, laboratory(laid + laboratoryBlock(true, null))?.amount)
+        // Twin: the same block unmarked is a photo's own, and stands in the row.
+        assertEquals(effects(laid).size + 2, effects(laid + lab.copy(laboratory = false)).size)
+        assertEquals(null, laboratory(laid))
     }
 
     @Test

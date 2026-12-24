@@ -85,12 +85,14 @@ fun Label(
     emphasis: Boolean = false,
     lines: Int = if (wrap) Int.MAX_VALUE else 1,
     figures: Boolean = false,
+    /** Its ink on an object of a colour of its own, `tone` aside. */
+    on: Color? = null,
 ) {
     val heading = role == TextRole.TITLE || role == TextRole.HEADLINE
     BasicText(
         text,
         if (heading) modifier.semantics { heading() } else modifier,
-        style = textStyle(role, tone, centred, emphasis, figures),
+        style = textStyle(role, tone, centred, emphasis, figures).let { if (on == null) it else it.copy(color = on) },
         maxLines = lines,
         softWrap = wrap || lines > 1,
         overflow = TextOverflow.Ellipsis,

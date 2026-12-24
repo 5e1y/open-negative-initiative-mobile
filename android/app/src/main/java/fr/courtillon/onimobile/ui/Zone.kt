@@ -165,8 +165,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Base -> RowBase(m, asks, open == Effect.Base, noted = row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m)
                             Effect.Dust -> RowDust(m)
-                            // A negative's conversions (ConversionRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
-                            Effect.Conversion -> Unit
+                            // A negative's conversions (ConversionRow), its recipes (LabRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
+                            Effect.Conversion, Effect.Lab -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
                             is Effect.Geometry -> if (e.mirror) GeometryRow(m, true) else TurnRow(m)
                         }
@@ -273,6 +273,7 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Base -> stringResource(R.string.base_tile)
     Effect.Frame -> stringResource(R.string.frame_tile)
     Effect.Dust -> stringResource(R.string.dust_tile)
+    Effect.Lab -> stringResource(R.string.lab_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Stock -> stringResource(R.string.stock)
     is Effect.Geometry -> geometryName(e.mirror)

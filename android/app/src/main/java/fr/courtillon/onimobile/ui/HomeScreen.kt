@@ -28,13 +28,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -57,22 +57,18 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import fr.courtillon.onimobile.ds.wholeInRoot
-import fr.courtillon.onimobile.ds.breathing
-import fr.courtillon.onimobile.ds.reducedMotion
-import fr.courtillon.onimobile.roll.Step
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -92,6 +88,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.util.lerp
@@ -99,14 +96,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Appear
+import fr.courtillon.onimobile.ds.BlankPrints
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
 import fr.courtillon.onimobile.ds.DS
-import fr.courtillon.onimobile.ds.animatePress
-import fr.courtillon.onimobile.ds.animateChrome
-import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Dock
 import fr.courtillon.onimobile.ds.Flight
+import fr.courtillon.onimobile.ds.Fold
 import fr.courtillon.onimobile.ds.Icon
 import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Label
@@ -119,15 +115,17 @@ import fr.courtillon.onimobile.ds.Pocket
 import fr.courtillon.onimobile.ds.PocketLook
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.Tilt
-import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.Rise
 import fr.courtillon.onimobile.ds.RollStyle
 import fr.courtillon.onimobile.ds.Sheet
 import fr.courtillon.onimobile.ds.SheetKind
 import fr.courtillon.onimobile.ds.TextKey
 import fr.courtillon.onimobile.ds.TextRole
+import fr.courtillon.onimobile.ds.Tilt
 import fr.courtillon.onimobile.ds.Tone
+import fr.courtillon.onimobile.ds.animateChrome
+import fr.courtillon.onimobile.ds.animatePress
+import fr.courtillon.onimobile.ds.breathing
 import fr.courtillon.onimobile.ds.cutout
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.fadeEnds
@@ -135,9 +133,12 @@ import fr.courtillon.onimobile.ds.flightKey
 import fr.courtillon.onimobile.ds.gutter
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.ds.pressDepth
+import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.rememberDockState
 import fr.courtillon.onimobile.ds.settleTo
+import fr.courtillon.onimobile.ds.steadyTop
 import fr.courtillon.onimobile.ds.takeOff
+import fr.courtillon.onimobile.ds.wholeInRoot
 import fr.courtillon.onimobile.roll.AccessState
 import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.From
@@ -153,6 +154,7 @@ import fr.courtillon.onimobile.roll.Promise
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Slip
 import fr.courtillon.onimobile.roll.Space
+import fr.courtillon.onimobile.roll.Step
 import fr.courtillon.onimobile.roll.dismissed
 import fr.courtillon.onimobile.roll.lost
 import fr.courtillon.onimobile.roll.pileDepth
@@ -161,7 +163,9 @@ import fr.courtillon.onimobile.roll.promise
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Film
@@ -391,44 +395,58 @@ private fun reading(m: RollModel): String {
 }
 
 /**
- * The grid: `told` and the access card first, then every roll as one equal pocket in its order, the last opened first;
- * as many columns as cells of `PileStyle.mostCell` fit, one at least.
+ * The rolls on their shelf, the last opened first (`Shelf`): `told` and the access card lead them. A column as wide as one
+ * pocket, whatever the window, for the one at the middle is the only one that stands.
  */
 @Composable
 private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: PaddingValues, told: (@Composable () -> Unit)?) {
-    val s = DS.HomeStyle
     val state = home.rolls
-    val fans = rememberFans(home, across = false)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val dir = LocalLayoutDirection.current
         val pane = maxWidth - padding.calculateStartPadding(dir) - padding.calculateEndPadding(dir)
-        val columns = s.columns(pane)
-        val cell = min((pane - s.columnGap * (columns - 1)) / columns, PileStyle.mostCell)
-        // The pockets sit centred across at their cell's width; a told line or card keeps the full width.
-        val used = if (told != null || p.carded) columns else rolls.size.coerceIn(1, columns)
-        val inset = ((pane - cell * used - s.columnGap * (used - 1)) / 2).coerceAtLeast(DS.Space.none)
-        val laid = PaddingValues(
-            start = padding.calculateStartPadding(dir) + inset, end = padding.calculateEndPadding(dir) + inset,
-            top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding(),
-        )
+        val cell = min(pane, PileStyle.mostCell)
+        val inset = (pane - cell) / 2
+        val density = LocalDensity.current
+        val (high, top) = with(density) { constraints.maxHeight.toFloat() to padding.calculateTopPadding().toPx() }
+        val leads = (if (told != null) 1 else 0) + (if (p.carded) 1 else 0)
+        val shelf = remember(state, leads, rolls.size, high, top, cell, density) { Shelf(state, leads, rolls.size, high, top, with(density) { cell.toPx() }, density) }
+        val fans = rememberFans(home, shelf)
+        Turned(shelf, state)
+        // A folder the key picked opens from the middle, wherever the shelf was.
+        val asked = p.m.opening?.path
+        LaunchedEffect(asked) { rolls.indexOf(asked).takeIf { it >= 0 && !shelf.stands(it) }?.let { state.scrollToItem(leads + it) } }
         val moves = settledAt(cell)
+        // What leads the rolls lies where the first one's prints would, and moves them all down.
+        val lead = Modifier.offset { IntOffset(0, -shelf.above.roundToInt()) }
         LazyVerticalGrid(
-            GridCells.Fixed(used),
+            GridCells.Fixed(1),
             Modifier.fillMaxSize(),
             state = state,
-            contentPadding = laid,
-            horizontalArrangement = Arrangement.spacedBy(s.columnGap),
-            // The rolls start at the top, however few (r29).
-            verticalArrangement = Arrangement.spacedBy(s.rowGap),
+            contentPadding = with(density) {
+                PaddingValues(
+                    start = padding.calculateStartPadding(dir) + inset, end = padding.calculateEndPadding(dir) + inset,
+                    top = shelf.first.toDp(), bottom = shelf.foot.toDp(),
+                )
+            },
+            flingBehavior = rememberSettling(shelf),
         ) {
-            if (told != null) item(key = "told", span = { GridItemSpan(maxLineSpan) }) { Box(placed(moves).withFoot()) { told() } }
-            if (p.carded) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
-                Box(placed(moves).withFoot()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
-            }
+            if (told != null) item(key = "told") { Box(placed(moves).then(lead).withFoot()) { told() } }
+            if (p.carded) item(key = "access") { Box(placed(moves).then(lead).withFoot()) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) } }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed(moves).place(p.m, p.hold, path)) { PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans, leafs = true) }
+                val near by remember(shelf, i) { derivedStateOf { shelf.near(i) } }
+                val tiles = if (near) p.covers(path, printSide(cell, p.m.looks.of(path))) else emptyList()
+                PocketCell(path, i, cell, tiles, twin(path, rolls), p, fans, placed(moves), near)
             }
         }
+    }
+}
+
+/** A tick under the finger as each roll comes to the middle. */
+@Composable
+private fun Turned(shelf: Shelf, state: LazyGridState) {
+    val haptics = LocalHaptics.current
+    LaunchedEffect(shelf) {
+        snapshotFlow { shelf.at().roundToInt() }.drop(1).collect { if (state.isScrollInProgress) haptics.tick() }
     }
 }
 
@@ -440,7 +458,7 @@ private fun Rolls(rolls: List<String>, p: Parts, home: HomeState, padding: Paddi
 private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding: PaddingValues, told: (@Composable () -> Unit)?) {
     val s = DS.HomeStyle
     val state = home.rolls
-    val fans = rememberFans(home, across = true)
+    val fans = rememberFans(home)
     // The row melts into the ground at an end while more lies past it.
     val back by fade(state.canScrollBackward)
     val ahead by fade(state.canScrollForward)
@@ -467,8 +485,8 @@ private fun RollsAcross(rolls: List<String>, p: Parts, home: HomeState, padding:
                 Box(placed(moves).withFoot().width(s.toldMax).fillMaxHeight(), contentAlignment = Alignment.Center) { AccessCard(p.m.access, { p.allow(p.m.access.pending) }, had = true) }
             }
             itemsIndexed(rolls, key = { _, path -> path }) { i, path ->
-                Box(placed(moves).place(p.m, p.hold, path).width(cell).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans, leafs = false)
+                Box(placed(moves).covers(p.hold, path).place(p.m, p.hold, path).width(cell).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    PocketCell(path, i, cell, p.covers(path, printSide(cell, p.m.looks.of(path))), twin(path, rolls), p, fans)
                 }
             }
         }
@@ -558,12 +576,15 @@ private fun greyLine(m: RollModel, path: String, meta: Meta?, facts: PileFacts?,
 
 /**
  * One roll, the `i`th (owner, 2026-12-22): its lab's pocket `wide` across, its prints fanned out of it, its name and its
- * count on its front beside its canister, its fan breathing while it waits to open. A finger `leafs` through
- * its prints. One node to a screen reader, its menu's rows its actions; where it lies is said when another has its name.
+ * count on its front beside its canister, its fan breathing while it waits to open. On
+ * the shelf it is its spine alone until it is `near` enough to stand, and a finger leafs through its prints. One node to a screen reader, its menu's rows its actions; where it lies is said when another has its name.
  */
 @Composable
-private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>, twin: String?, p: Parts, fans: Fans, leafs: Boolean) {
+private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>, twin: String?, p: Parts, fans: Fans, modifier: Modifier = Modifier, near: Boolean = true) {
     val m = p.m
+    val shelf = fans.shelf
+    // On the shelf the one standing alone opens, and gives its prints to the finger.
+    val stands by remember(shelf, i) { derivedStateOf { shelf?.stands(i) ?: true } }
     val gone = m.gone(path)
     val meta = m.meta(path)
     val facts = pileFacts(m, path)
@@ -574,7 +595,10 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     // first, unless they are not there within a wait's grace.
     var graced by remember(path) { mutableStateOf(false) }
     LaunchedEffect(path) { delay(DS.Motion.waitMs); graced = true }
-    val come by fade(graced || (film == null || sticker != null) && (tiles.isNotEmpty() || facts == null))
+    // Once come it stays, whatever it is asked for as it nears the middle.
+    val kept = remember(path) { booleanArrayOf(false) }
+    if (graced || (film == null || sticker != null) && (!near || tiles.isNotEmpty() || facts == null)) kept[0] = true
+    val come by fade(kept[0])
     val wait = p.wait?.takeIf { it.opening.path == path }
     val line = greyLine(m, path, meta, facts, gone)
     val opening = if (wait != null && wait.phase >= WaitPhase.WORDS) reading(m) else null
@@ -588,6 +612,7 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val last = if (i == 0) stringResource(R.string.a11y_opened_last) else null
     val opens = stringResource(
         when {
+            !stands -> R.string.roll_stand
             gone != null -> R.string.find_it
             promise(meta) == Promise.PREPARE -> R.string.roll_prepare_action
             else -> R.string.roll_open
@@ -600,15 +625,20 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
     val opensGrid = gone == null && promise(meta) != Promise.PREPARE
     val face: () -> Pair<PocketFace, Rect>? = {
         at[0]?.takeIf { it.isAttached }?.let {
-            PocketFace(pocket.recipe(it.size.width, density.fontScale), shown.prints, sticker, fans.open(path), fans.tilt(path)) to it.wholeInRoot()
+            PocketFace(pocket.recipe(it.size.width, density.fontScale), shown.prints, sticker, fans.open(path, i), fans.tilt(i)) to it.wholeInRoot()
         }
     }
     StandsOnHome(path, face)
-    Column(
-        Modifier.fillMaxWidth()
+    val scope = rememberCoroutineScope()
+    val reduced = reducedMotion()
+    val rises = if (stands || shelf == null) null else ({ scope.launch { shelf.bring(i, reduced) }; Unit })
+    // Its place on the shelf, then what of it a finger touches there.
+    val room = if (shelf == null) Modifier.arrivalParts(path) else with(shelf) { Modifier.stood(i).place(m, p.hold, path).arrivalParts(path).touched(i).covers(p.hold, path) }
+    Box(
+        modifier.fillMaxWidth()
+            .then(room)
             .then(if (i == 0) Modifier.focusRequester(p.first) else Modifier)
-            .arrivalParts(path)
-            .pressable(m, p, path, gone, opens) { if (opensGrid) face() else null }
+            .pressable(m, p, path, gone, opens, rises) { if (opensGrid) face() else null }
             .clearAndSetSemantics {
                 contentDescription = described
                 role = Role.Button
@@ -625,24 +655,26 @@ private fun PocketCell(path: String, i: Int, wide: Dp, tiles: List<ImageBitmap>,
         val perches = LocalPerches.current
         // Prepare takes the pocket from here: this one is out of sight while it does.
         val lent = m.step == Step.FILM && m.folder == path && m.filmFrom != null && perches.taken == path && !reducedMotion()
-        Box(Modifier.onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = it.wholeInRoot() }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
+        Box((if (shelf == null) Modifier else with(shelf) { Modifier.footed(i) }).onGloballyPositioned { at[0] = it; if (!opensGrid) perches.at[path] = Perch(it.wholeInRoot(), fans.tilt(i)) }.graphicsLayer { alpha = if (lent) 0f else 1f }) {
             Box(Modifier.risen(path)) {
                 Pocket(
                     shown.prints, name, count, sticker,
-                    Modifier.leafed(leafing, shown.prints.size, look.shape, leafs && gone == null && tiles.isNotEmpty() && m.opening == null)
-                        .graphicsLayer { alpha = dim * come },
+                    Modifier.leafed(leafing, shown.prints.size, look.shape, shelf != null && stands && gone == null && tiles.isNotEmpty() && m.opening == null),
                     look = look,
                     film = film,
                     key = if (gone == null && shown.positive) flightKey(path) else null,
-                    open = { fans.open(path) * seen.value * breath.value * (overture?.fan(path) ?: 1f) },
-                    tilt = { fans.tilt(path).let { overture?.tilt(path, it) ?: it } },
+                    open = { fans.open(path, i) * seen.value * breath.value * (overture?.fan(path) ?: 1f) },
+                    tilt = { fans.tilt(i).let { overture?.tilt(path, it) ?: it } },
                     sway = { fans.sway },
                     lift = { lifts[it].value },
                     seat = { if (overture?.stuck(path) == false) 0f else seen.value },
                     away = { overture?.away(path, look.shape) ?: 0f },
+                    shelved = shelf != null,
+                    near = near,
+                    seen = { dim * come },
                 )
                 // Its reason lies in the pocket's own corner, over its name.
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front)) { GhostDisc(gone) }
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().aspectRatio(PocketStyle.wide / look.shape.front).graphicsLayer { alpha = if (shelf == null) 1f else fans.open(path, i) }) { GhostDisc(gone) }
             }
         }
     }
@@ -662,11 +694,12 @@ private fun goneWords(gone: Presence): String = stringResource(if (gone == Prese
 
 /**
  * A pocket as a key: it gives a hair under the finger on the press spring and stays so while its roll opens; held a
- * moment, it is lifted with its menu, whose rows a screen reader also finds. A ghost asks where it went instead.
+ * moment, it is lifted with its menu, whose rows a screen reader also finds. A ghost asks where it went instead; one
+ * lying on the shelf `rises` first.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, opens: String, face: () -> Pair<PocketFace, Rect>?): Modifier {
+private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Presence?, opens: String, rises: (() -> Unit)?, face: () -> Pair<PocketFace, Rect>?): Modifier {
     val arrival = LocalArrival.current
     val shop = LocalWorkshop.current
     val touch = remember { MutableInteractionSource() }
@@ -692,6 +725,7 @@ private fun Modifier.pressable(m: RollModel, p: Parts, path: String, gone: Prese
                 p.hold.lift(path)
             },
         ) {
+            if (rises != null) return@combinedClickable rises()
             shop?.drop()
             if (m.access.phase == Phase.GRANTED) face()?.let { (face, box) -> arrival?.begin(path, face, box) }
             p.hold.tap(m, path) { p.resume(it, From.CARD) }
@@ -728,10 +762,10 @@ private fun NoRoll(p: Parts, padding: PaddingValues) = Empty(
 /** What the pocket of a Home with no roll goes by among those that stand there. */
 private const val NO_ROLL = ""
 
-/** No single photo yet: the grid's own tiles, blank. */
+/** No single photo yet: a few prints, blank. */
 @Composable
 private fun NoPhoto(p: Parts, padding: PaddingValues) = Empty(
-    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankTiles(short) },
+    p, padding, stringResource(R.string.photos_empty_title), stringResource(R.string.photos_empty_line), picture = { short -> BlankPrints(if (short) DS.HomeStyle.emptyPocketShort else DS.HomeStyle.emptyPocket) },
 )
 
 /** A space that holds nothing: its `picture`, one Headline, one grey line and what `more` adds; centred in what is left. */
@@ -740,21 +774,23 @@ private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String,
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val room = maxHeight
+        val short = room < s.shortBelow
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = room).padding(padding).padding(horizontal = DS.Space.s),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // Refused, the card says why in the words' place and holds the screen's accent.
-            if (p.carded) AccessCard(p.m.access, { p.allow(p.m.access.pending) }, Modifier.withFoot().widthIn(max = s.emptyWords))
-            else {
-                Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
-                Spacer(Modifier.height(s.stillGap))
-                Column(Modifier.withFoot().widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
-                    Label(title, role = TextRole.HEADLINE, centred = true, wrap = true)
-                    Label(line, tone = Tone.INK2, centred = true, wrap = true)
-                    more()
-                }
+            // Refused, the same screen says why and holds the one key on: its picture stays.
+            Box(Modifier.clearAndSetSemantics {}) { picture(short) }
+            Spacer(Modifier.height(s.stillGap))
+            // On the phone's side the words run wide, so the key stays in sight.
+            Column(Modifier.withFoot().widthIn(max = if (short) s.toldMax else s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+                Label(if (p.carded) stringResource(R.string.access_refused_title) else title, role = TextRole.HEADLINE, centred = true, wrap = true)
+                Label(if (p.carded) stringResource(R.string.step_allow_note) else line, tone = Tone.INK2, centred = true, wrap = true)
+                if (p.carded) {
+                    Button(stringResource(R.string.open_settings), Modifier.padding(top = DS.Space.s), kind = ButtonKind.ACCENT) { p.allow(p.m.access.pending) }
+                    AccessHint(p.m.access.listed, centred = true)
+                } else more()
             }
         }
     }
@@ -778,8 +814,8 @@ private fun NoScans(told: Boolean) {
 }
 
 /**
- * Access said when it is needed (direction §3.3): a sheet over a scrim, its title, one grey line, the system's switch
- * drawn, and "Ouvrir les réglages" pinned at its foot; Back, the close disc or a tap beside it set it aside.
+ * Access said when it is needed (direction §3.3): a sheet over a scrim, its title, one grey line, the name of the
+ * system's switch, and "Ouvrir les réglages" pinned at its foot; Back, the close disc or a tap beside it set it aside.
  */
 @Composable
 private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: () -> Unit) {
@@ -804,7 +840,7 @@ private fun BoxScope.AccessSheet(state: AccessState, allow: () -> Unit, later: (
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(DS.Rhythm.content)) {
                 Label(stringResource(if (had) R.string.access_refused else R.string.step_allow_note), tone = Tone.INK2, wrap = true)
-                AccessPicture(state.listed, allow)
+                AccessHint(state.listed)
             }
         } }
     }

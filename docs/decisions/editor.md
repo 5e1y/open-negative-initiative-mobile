@@ -53,6 +53,14 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   - No Sensitivity and no brush size: the search keeps what stands alone (`rolls-and-files.md` in the engine's notes), a tap finds the
     rest, and the brush keeps its size on the screen, so a zoom makes it finer.
 
+- **Labo** (`Effect.Lab`; the owner's ask, 2026-12-24), a flask among the keys on any negative standing on its bare film: eight ways of
+  drawing a picture out of a ruined one, none tied to a defect, so they are **letters, A to H, and nothing else** (his call: one is never sure a
+  fogged negative suits "Fogged"). `ui/LabRow.kt`: the open photo in each swatch as that letter draws it, after Aucune, the photo's own
+  conversion; a tap lays one, a tap on the one laid opens its amount in the row's place, Done or Back leading out one step at a time.
+  - The flask is marked while a letter is laid, as nothing in the row says it. It stays up from photo to photo, on its letters.
+  - One letter at a time; it travels in a copied look. A black and white film is offered F and H, its layers being one.
+  - The engine marks the block (`Block.laboratory`): the app names neither the choice nor its amount.
+
 ## One tier
 
 Owner's calls, 2026-12-23: the open control always standing over the effects took the photo's height, a square most of all.

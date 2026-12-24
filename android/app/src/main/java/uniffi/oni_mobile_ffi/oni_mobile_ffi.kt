@@ -826,6 +826,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_ask_photo(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_choice_picture(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
@@ -1081,6 +1083,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_set_linked(`ptr`: Long,`linked
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ask_photo(`ptr`: Long,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_choice_picture(`ptr`: Long,`index`: Int,`id`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_file_picture(`ptr`: Long,`path`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -1527,6 +1531,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ask_photo() != 18993) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_choice_picture() != 20815) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_extent() != 62355) {
@@ -2589,6 +2596,12 @@ public interface CoreInterface {
      * Never waits on a step under way, so it is asked as the hand moves.
      */
     fun `askPhoto`(`index`: kotlin.UInt)
+    
+    /**
+     * Photo `index` as choice `id` would leave it on the option keyed `key`, `side` on its long side, nothing laid; none
+     * once another photo is open.
+     */
+    fun `choicePicture`(`index`: kotlin.UInt, `id`: kotlin.String, `key`: kotlin.String?, `side`: kotlin.UInt): Picture?
     
     /**
      * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
@@ -4069,6 +4082,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * Photo `index` as choice `id` would leave it on the option keyed `key`, `side` on its long side, nothing laid; none
+     * once another photo is open.
+     */
+    @Throws(OniException::class)override fun `choicePicture`(`index`: kotlin.UInt, `id`: kotlin.String, `key`: kotlin.String?, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_choice_picture(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`key`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
      */
     @Throws(OniException::class)override fun `extent`(): Extent {
@@ -5000,6 +5031,11 @@ data class Block (
      * Its controls frame the photo (the Crop tab's angle): the phone lays them with its turn, not as effects.
      */
     var `frame`: kotlin.Boolean = false 
+    , 
+    /**
+     * The laboratory: a choice of recipes, then the amount of the one laid; a tool on the photo, not effects.
+     */
+    var `laboratory`: kotlin.Boolean = false 
     
 ){
     
@@ -5022,6 +5058,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterSequenceTypeControl.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -5031,7 +5068,8 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.allocationSize(value.`caps`) +
             FfiConverterSequenceTypeControl.allocationSize(value.`controls`) +
             FfiConverterBoolean.allocationSize(value.`roll`) +
-            FfiConverterBoolean.allocationSize(value.`frame`)
+            FfiConverterBoolean.allocationSize(value.`frame`) +
+            FfiConverterBoolean.allocationSize(value.`laboratory`)
     )
 
     override fun write(value: Block, buf: ByteBuffer) {
@@ -5041,6 +5079,7 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterSequenceTypeControl.write(value.`controls`, buf)
             FfiConverterBoolean.write(value.`roll`, buf)
             FfiConverterBoolean.write(value.`frame`, buf)
+            FfiConverterBoolean.write(value.`laboratory`, buf)
     }
 }
 

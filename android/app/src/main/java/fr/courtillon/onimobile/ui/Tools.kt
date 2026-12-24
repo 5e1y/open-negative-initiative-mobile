@@ -100,6 +100,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var photo: Int? = null
     /** Whether the row was brought to its open item once since it was laid. */
     var laid = false
+    /** Whether the laboratory's row has given its place to the amount of the recipe laid. */
+    var dosing by mutableStateOf(false)
     /** A finger holds the open slider (set by the zone's slider hand). */
     var sliding by mutableStateOf(false)
     /** Whether the accuracy offer stands on `photo`: its Conversion is open, and a hand opened it there. */
@@ -109,11 +111,17 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
         if (onRoll == Effect.Base) m.cancelPoint()
         if (onRoll == Effect.Frame) m.windowShown = false
         if (onRoll?.tool == true) onRoll = null
+        dosing = false
         raised = false
         handed = true
         convertingOn = null
         arriving = null
         toward = 0f
+    }
+
+    /** One step out: a recipe's amount back to the recipes, anything else put away. */
+    fun back(m: RollModel) {
+        if (dosing) dosing = false else lower(m)
     }
 
     /** The black laid: its tool goes at once, a photo `alone` led on to its film, the next question (owner). */
@@ -129,6 +137,7 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     fun dropped(e: Effect) {
         if (onRoll != e) return
         onRoll = null
+        dosing = false
         raised = false
     }
 
@@ -193,13 +202,16 @@ internal class SwatchHeld(private val block: State<String?>) {
 
 /**
  * What the tools share upright and on their side: the effects, the tools on the photo, the open one and its place in the
- * row (none for a tool; upright none open while the row stands alone), whether it is `up`, the hand's ways.
+ * row (none for a tool or a recipe's amount, `dose`; upright none open while the row stands alone), whether it is `up`, the hand's ways.
  */
 @Stable
 internal class ToolsLogic(
     val list: List<Effect>, val tools: List<Effect>, val open: Effect?, val at: Int?, val up: Boolean, val back: () -> Unit,
-    val tapped: (Effect) -> Unit, val tooled: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float,
-)
+    val tapped: (Effect) -> Unit, val tooled: (Effect) -> Unit, val stepped: (Int) -> Unit, val gap: (Int) -> Float, val dose: Effect? = null,
+) {
+    /** All that may stand open: the tools, the row's, and the amount of a recipe, which is no tile of either. */
+    val all: List<Effect> get() = tools + list + listOfNotNull(dose)
+}
 
 /**
  * The tools' shared logic for a zone `zone` wide: the list, the open effect (a tap opens one), the base, undo and redo,
@@ -227,7 +239,9 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val awaiting = base && m.photo?.awaitingBase == true
     val framed = m.photo?.window != null && m.unmeasured == null
     val dusty = m.photo != null && !m.digital && m.unmeasured == null
-    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed }, Effect.Dust.takeIf { dusty })
+    // The laboratory, where the engine lays it: a negative standing on its bare film.
+    val lab = m.laboratory?.takeIf { m.unmeasured == null }
+    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed }, Effect.Dust.takeIf { dusty }, Effect.Lab.takeIf { lab != null })
     // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // A photo's film where no roll holds it, after the base (owner).
@@ -244,7 +258,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         if (i < 0) -1 else i + lead
     }
     // The effect last open, and the one open now: on its side a control has a place of its own, always filled.
-    val last = tool ?: list.getOrNull(at)
+    val dose = lab?.amount?.takeIf { tool == Effect.Lab && state.dosing }?.let { Effect.Live(lab.block, it) }
+    val last = dose ?: tool ?: list.getOrNull(at)
     val up = state.raised || asked || (onRoll == Effect.Stock && state.onRoll == null)
     val open = last.takeIf { up || side }
     val gaps = list.indices.map { with(density) { gapBefore(list, it).roundToPx().toFloat() } }
@@ -256,6 +271,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         state.toward = 0f
         state.arriving = if (arriving) e.key else null
         state.handed = true
+        state.dosing = false
         state.onRoll = e.takeIf { it.rollWide }
         e.category?.let { state.lastIn[it] = e.key }
         if (!e.rollWide) m.pick(e.key)
@@ -270,7 +286,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         Unit
     }
     val back = {
-        state.lower(m)
+        state.back(m)
         haptics.tick()
         Unit
     }
@@ -278,10 +294,13 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     val tooled = { e: Effect ->
         val taken = if (e == Effect.Frame) !m.windowShown else open != e
         when {
+            // The laboratory's key steps out as Back does.
+            e == Effect.Lab && dose != null -> state.dosing = false
             taken -> {
                 if (e == Effect.Frame) m.windowShown = true
                 state.toward = 0f
                 state.arriving = null
+                state.dosing = false
                 state.onRoll = e
                 state.raised = true
             }
@@ -312,11 +331,16 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         val another = state.photo.let { it != null && it != here }
         if (another && !awaiting) state.dropped(Effect.Base)
         if (another) state.convertingOn = null
+        // The laboratory stays up from photo to photo, on its recipes.
+        if (another) state.dosing = false
         state.photo = here
     }
     // The window's row stands only where the photo has one.
     LaunchedEffect(framed) { if (!framed) state.dropped(Effect.Frame) }
     LaunchedEffect(dusty) { if (!dusty) state.dropped(Effect.Dust) }
+    LaunchedEffect(lab == null) { if (lab == null) state.dropped(Effect.Lab) }
+    // A recipe taken off has the recipes back.
+    LaunchedEffect(lab?.amount == null) { if (lab?.amount == null) state.dosing = false }
     // The dust's tool stays up from photo to photo, each one searched as it opens.
     val dusting = open == Effect.Dust
     DisposableEffect(m, dusting, m.photo?.index) {
@@ -344,6 +368,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
     // An undo or a redo passes the open effect to the one it moved; while the row stands alone it brings its swatch in view.
     LaunchedEffect(m.toldSerial) {
         val moved = m.told as? Told.Moved ?: return@LaunchedEffect
+        // The laboratory's own step is seen on the photo and on its key, which stands over whatever is open.
+        if (m.laboratory?.block?.controls.orEmpty().any { it.id() == controlOf(moved.dial) }) return@LaunchedEffect
         val e = list.firstOrNull { it.key == moved.dial } ?: list.firstOrNull { it.holds(controlOf(moved.dial)) } ?: return@LaunchedEffect
         if (e.key != last?.key) opening(e, false, state.raised || up)
     }
@@ -360,7 +386,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, zone: Dp, side: Boolean)
         }
         m.returnTo = null
     }
-    return ToolsLogic(list, offered, open, at.takeIf { it >= 0 && open != null }, up && open != null, back, tapped, tooled, stepped, gap)
+    return ToolsLogic(list, offered, open, at.takeIf { it >= 0 && open != null }, up && open != null, back, tapped, tooled, stepped, gap, dose)
 }
 
 /**
@@ -378,7 +404,8 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
         val logic = rememberToolsLogic(m, state, wide, side = false)
         val films = triesFilms(m, logic.open)
         val conversions = picturesConversions(logic.open)
-        val tier = rememberTier(logic.open, films || conversions)
+        val recipes = picturesRecipes(logic.open)
+        val tier = rememberTier(logic.open, films || conversions || recipes)
         val squared = logic.open?.field != null
         val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
         LaunchedEffect(travels) { moving(travels) }
@@ -402,6 +429,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
             Deck(m, logic, state, tier, size, wide, square, asks, Modifier.gridFollows(3).laid("deck"))
             FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
             ConversionRow(m, conversions, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
+            LabRow(m, recipes, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd)) { state.dosing = true }
         }
     }
 }
@@ -414,7 +442,7 @@ private fun held(asks: ToolsAsks): (Effect) -> Unit = { e -> e.block?.let { asks
 internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height: Dp, asks: ToolsAsks, modifier: Modifier = Modifier) {
     val size = ToolsStyle.sized(false, LocalDensity.current.fontScale)
     Box(modifier.fillMaxWidth().height(height).semantics { isTraversalGroup = true }) {
-        Zone(m, logic.tools + logic.list, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
+        Zone(m, logic.all, logic.open, state, size, asks.zone, Modifier.fillMaxSize(), row = true)
         // Its makers have no room on this side: the list's key alone leads the films.
         val tries = triesFilms(m, logic.open)
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -427,6 +455,7 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
             TieKey(m, conversions)
             ConversionRow(m, conversions, min(size.carousel, height), Modifier.weight(1f))
         }
+        LabRow(m, picturesRecipes(logic.open), min(size.carousel, height), Modifier.align(Alignment.Center)) { state.dosing = true }
     }
 }
 
