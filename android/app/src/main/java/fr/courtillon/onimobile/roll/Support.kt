@@ -24,3 +24,19 @@ fun appendLog(context: Context, line: String) {
         }.onFailure { Log.w("ONI", "log not written", it) }
     }
 }
+
+/** The engine's tiles, kept with its settings where the system's cache clearing never reaches: named by their photo alone. */
+fun thumbnailFolder(context: Context): File = File(supportDir(context), "Thumbnails")
+
+/** The room the tiles may take: some two thousand photos at their two sizes, one let go drawn again when it is next seen. */
+const val THUMBNAILS_KEPT = 512L shl 20
+
+/** `folder` brought back under `room` bytes, the files written longest ago first. */
+internal fun trimmed(folder: File, room: Long) {
+    val files = folder.listFiles { f -> f.isFile }.orEmpty().map { Triple(it, it.lastModified(), it.length()) }.sortedByDescending { it.second }
+    var held = 0L
+    for ((file, _, size) in files) {
+        held += size
+        if (held > room) file.delete()
+    }
+}

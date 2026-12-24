@@ -4450,6 +4450,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         // Edits still unwritten as the process ended leave their photo's tile behind it.
         if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
+        viewModelScope.launch(Dispatchers.IO) { trimmed(thumbnailFolder(app), THUMBNAILS_KEPT) }
         singles.start(viewModelScope)
         goBack(last)
     }
