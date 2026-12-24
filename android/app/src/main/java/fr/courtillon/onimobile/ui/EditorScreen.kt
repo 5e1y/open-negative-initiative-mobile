@@ -147,6 +147,7 @@ internal fun EditorScreen(
     sliding: Boolean = false,
     tool: Effect? = null,
     raised: Boolean? = null,
+    dosing: Boolean = false,
 ) {
     // The sheet's place is the model's: the activity opens it for an export's notification and keeps the screen lit by it.
     remember(m) { if (export) m.exportShown = true }
@@ -258,6 +259,7 @@ internal fun EditorScreen(
                 tools.onRoll = tool
                 tools.raised = true
             }
+            if (dosing) tools.dosing = true
             if (tool == Effect.Conversion) tools.convertingOn = m.photo?.index?.toInt()
         }
         if (side) {
@@ -322,7 +324,7 @@ internal fun EditorScreen(
             // No strip (owner): what it took goes to the photo, its rule held in air on both sides.
             val stage = stageHeight(tall, size)
             val square = FieldStyle.side(min(maxWidth, e.toolsMost), tall)
-            BackHandler(shown && tools.raised && !sheeted) { tools.lower(m) }
+            BackHandler(shown && tools.raised && !sheeted) { tools.back(m) }
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.

@@ -16,6 +16,11 @@ object ConversionsStyle {
     /** The name's air, off its picture and off the swatch's foot. */
     val nameGap = DS.Space.xs / 2
     val nameFoot = DS.Space.xs + nameGap
+    /** The glyph over a picture whose amount a second tap opens: its disc, how much of the ground's ink it holds, and what it comes from. */
+    val dose = 28.dp
+    val doseIcon = 18.dp
+    const val doseVeil = 0.7f
+    const val doseFrom = 0.7f
     /** A swatch goes down to this share of its height for all to stand in view; narrower, the row scrolls. */
     const val narrowest = 0.8f
     /** Room to spare, it widens to this share of its height, a name then on one line. */

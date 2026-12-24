@@ -554,6 +554,8 @@
     <string name="export_show_first">Fix the first</string>
     <!-- A negative's conversion, and the offer to read its photos together. -->
     <string name="kind_tile">Photo type</string>
+    <string name="lab_tile">Lab</string>
+    <string name="lab_dose">Set its amount</string>
     <string name="conversion_tile">Conversion</string>
     <string name="conversion_film">Film</string>
     <string name="conversion_extremes">Extremes</string>

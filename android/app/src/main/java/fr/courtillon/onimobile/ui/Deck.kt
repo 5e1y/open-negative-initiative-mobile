@@ -192,7 +192,7 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
     val plan = remember(density, wide, tall, square, size) { Plan(density, wide, tall, square, size) }
     val there by remember(tier) { derivedStateOf { tier.away > 0f } }
     if (logic.open == null && !there) return
-    val all = logic.tools + logic.list
+    val all = logic.all
     val control = all.firstOrNull { it.key == tier.control }
     val field = all.firstOrNull { it.key == tier.square }
     val last = field ?: control

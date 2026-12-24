@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +62,7 @@ import fr.courtillon.onimobile.ds.Tone
 import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.TrinilPaths
 import fr.courtillon.onimobile.ds.animateChrome
+import fr.courtillon.onimobile.ds.doseIcon
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.ink
 import fr.courtillon.onimobile.ds.itemPress
@@ -103,7 +106,7 @@ internal fun ConversionRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Mod
 
 /** How many lines the longest of `names` takes in a swatch `wide` across: every picture then stands as tall as the others. */
 @Composable
-private fun nameLines(names: List<String>, wide: Dp): Int {
+internal fun nameLines(names: List<String>, wide: Dp): Int {
     val style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true))
     val measurer = rememberTextMeasurer(0)
     val room = with(LocalDensity.current) { (wide - ConversionsStyle.inset * 2).roundToPx() }
@@ -112,14 +115,15 @@ private fun nameLines(names: List<String>, wide: Dp): Int {
     }
 }
 
-/** One conversion: the photo it makes, coming in as it is drawn, over its whole name on the swatches' ground. */
+/** One look: the photo it makes, coming in as it is drawn, over its whole name on the swatches' ground; `dose` names what a second tap opens. */
 @Composable
-private fun ConversionSwatch(
-    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, lines: Int, modifier: Modifier, ringed: () -> Boolean, picked: () -> Unit,
+internal fun ConversionSwatch(
+    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, lines: Int, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, picked: () -> Unit,
 ) {
     val s = ConversionsStyle
     val lit = fade(chosen)
     val drawn = fade(picture != null)
+    val dosed = fade(dose != null)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
@@ -138,7 +142,7 @@ private fun ConversionSwatch(
                 selected = chosen
                 contentDescription = "$name, $position"
                 collectionItemInfo = CollectionItemInfo(0, 1, i, 1)
-                onClick { picked(); true }
+                onClick(dose) { picked(); true }
             },
     ) {
         Box(
@@ -147,7 +151,17 @@ private fun ConversionSwatch(
                 .size(wide - s.inset * 2, tall - s.inset - s.nameGap - label - s.nameFoot)
                 .graphicsLayer { scaleX = press.held; scaleY = press.held }
                 .drawBehind { if (picture != null) covering(picture, drawn.value) },
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(s.dose).graphicsLayer {
+                    alpha = dosed.value
+                    scaleX = s.doseFrom + (1f - s.doseFrom) * dosed.value
+                    scaleY = scaleX
+                }.background(DS.Colour.ground.copy(alpha = s.doseVeil), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(doseIcon(s.doseIcon), Modifier.size(s.doseIcon), DS.Colour.ink) }
+        }
         BasicText(
             name,
             Modifier.align(Alignment.BottomCenter).padding(start = s.inset, end = s.inset, bottom = s.nameFoot).height(label).wrapContentHeight(unbounded = true),
