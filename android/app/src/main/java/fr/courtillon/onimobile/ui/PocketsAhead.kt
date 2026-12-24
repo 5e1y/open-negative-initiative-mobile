@@ -1,10 +1,7 @@
 package fr.courtillon.onimobile.ui
 
-import android.content.ComponentCallbacks2
-import android.content.res.Configuration
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
@@ -13,7 +10,6 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.ds.PocketRecipe
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.letPocketsGo
 import fr.courtillon.onimobile.ds.rememberPocketDrafter
 import fr.courtillon.onimobile.ds.rememberPocketMaker
 import fr.courtillon.onimobile.roll.RollModel
@@ -67,20 +63,5 @@ internal fun PocketsAhead(m: RollModel, rolls: List<String>, grid: LazyGridState
             order.take(PocketStyle.aheadWhole).map { drafted(it, 1f) }.forEach { whole(it) }
             order.drop(PocketStyle.aheadWhole).take(PocketStyle.aheadDrafts).forEach { drafted(it, PocketStyle.draft) }
         }
-    }
-    DisposableEffect(context) {
-        val freed = object : ComponentCallbacks2 {
-            override fun onTrimMemory(level: Int) {
-                if (level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) return
-                letPocketsGo()
-                letCoversGo()
-            }
-
-            override fun onConfigurationChanged(newConfig: Configuration) {}
-
-            override fun onLowMemory() {}
-        }
-        context.registerComponentCallbacks(freed)
-        onDispose { context.unregisterComponentCallbacks(freed) }
     }
 }

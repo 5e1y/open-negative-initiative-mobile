@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 internal val LocalCovers = staticCompositionLocalOf<((String) -> List<ImageBitmap>)?> { null }
 
 /** The decoded covers, kept for the process: a card scrolled back into view draws at once. */
-private object Kept {
+internal object Kept {
     /** The pictures of ten rolls or so, an eighth of the memory the phone gives the app. */
     private val budgetKb = (Runtime.getRuntime().maxMemory() / 8 / 1024).toInt()
     val tiles = object : LruCache<String, Pair<Long, List<ImageBitmap>>>(budgetKb) {

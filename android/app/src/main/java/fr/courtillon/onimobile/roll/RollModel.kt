@@ -83,6 +83,7 @@ import fr.courtillon.onimobile.ds.PreparingStyle
 import uniffi.oni_mobile_ffi.Extent
 import uniffi.oni_mobile_ffi.Mat
 import fr.courtillon.onimobile.ds.Rest
+import fr.courtillon.onimobile.ds.letPocketsGo
 import fr.courtillon.onimobile.ds.nearestStep
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
@@ -117,6 +118,7 @@ import fr.courtillon.onimobile.roll.Trouble.Kind.OPEN_ROLL
 import fr.courtillon.onimobile.roll.Trouble.Kind.OTHER
 import fr.courtillon.onimobile.roll.Trouble.Kind.READ_ONLY
 import fr.courtillon.onimobile.ui.TurnPose
+import fr.courtillon.onimobile.ui.letCoversGo
 import fr.courtillon.onimobile.ui.pose
 import fr.courtillon.onimobile.ui.rect
 
@@ -1016,6 +1018,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         measured.clear()
         negatives.clear()
         previews.clear()
+        engine?.let { runCatching { it.forgetMeasured() } }
     }
 
     /** What the app does now, on which roll, held at once and written off the main thread: the next launch reads a kill against it. */
@@ -1057,7 +1060,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             atDefaultPriority { Core(supportDir(app).path, File(app.cacheDir, "caches").path, language) }.also {
                 Engines.core = it
                 listen(it)
-                trimWith(app, it)
                 // Bands told before it existed (a launch back into the last roll lays the editor first) are its own too.
                 banded?.let { bands -> it.inset(bands, true) }
             }
@@ -1083,6 +1085,13 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // Told on the main thread by a gesture, laid at once with no post; from the screen's thread, posted.
         override fun displayed(at: Displayed) {
             viewModelScope.launch(Dispatchers.Main.immediate) { this@RollModel.displayed = at }
+        }
+
+        // Laid on the engine's own thread, between two gestures: no step, and the offers on screen stay.
+        override fun shared() {
+            viewModelScope.launch(Dispatchers.Main) {
+                if (photo != null && !photoClosed && !prepRunning) edited(keep = true, whole = true) { it.layShared() }
+            }
         }
 
         override fun refused(reason: String) {
@@ -1113,22 +1122,27 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
      * What the engine holds is handed back as the screen is hidden (idle textures) and as the process is cached (every
      * photo and cache, decoded again from the disk cache): the system freezes a cached process ten seconds on.
      */
-    private fun trimWith(app: Application, core: Core) = app.registerComponentCallbacks(object : ComponentCallbacks2 {
+    private val trimming = object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {
             if (level < ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
             val deep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
-            Thread { runCatching { core.trim(deep) } }.start()
+            engine?.let { Thread { runCatching { it.trim(deep) } }.start() }
             // Hidden, the tiles keep only what the screen comes back to; cached, only those in sight.
             viewModelScope.launch(Dispatchers.Main) {
                 letGo(if (deep) 0 else TILE_REACH / 2)
                 singles.letGo(if (deep) 0 else SINGLE_REACH / 2)
+            }
+            // Home's pockets and covers are the process's own, whatever screen the app is left from.
+            if (deep) {
+                letPocketsGo()
+                letCoversGo()
             }
         }
 
         override fun onConfigurationChanged(newConfig: Configuration) {}
 
         override fun onLowMemory() {}
-    })
+    }
 
     /** The wait for a new surface's first frame, let go after [FIRST_FRAME_MS] should the engine never tell it. */
     private var standing: Job? = null
@@ -4614,6 +4628,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     init {
+        app.registerComponentCallbacks(trimming)
         // The roll left, on the photo left: drawn from its snapshot before the engine opens it, or opened plainly when no
         // whole snapshot was kept.
         val last = folder
@@ -4648,6 +4663,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Off the main thread: a Prepare in flight holds the engine's lock for minutes. */
     override fun onCleared() {
         writeKept()
+        getApplication<Application>().unregisterComponentCallbacks(trimming)
         engine?.let { e -> Thread { runCatching { e.flush() } }.start() }
         // The model's threads end with it; the engine, the process's own, stays for the next one.
         work.close()
@@ -4655,6 +4671,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         reading.close()
         scales.close()
         preparing.close()
+        sizing.close()
+        surfacing.close()
+        prints.close()
         super.onCleared()
     }
 }
