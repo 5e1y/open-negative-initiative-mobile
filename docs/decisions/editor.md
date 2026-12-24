@@ -105,7 +105,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
   now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20).
 - **What closes it** is the photo's geometry, its own group: Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over
-  the photo while a finger holds it, and a 90° key at its right; r29) and Miroir.
+  the photo while a finger holds it, and a 90° key beside it; r29) and Miroir.
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
@@ -130,7 +130,8 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 ## Its controls
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
-  or the block's menu resets). From one slider to the next the blob stays put, only its value traced again from rest, never a fade, and where no blob lay it opens from its centre. Its keys (Auto) stand at its right (r29).
+  or the block's menu resets). From one slider to the next the blob stays put, only its value traced again from rest, never a fade, and where no blob lay it opens from its centre. Its keys (Auto) stand off it, between it and Done and in Done's own shape (owner's call, 2026-12-24, over a capsule on the face), ringed while they hold, on
+  the face's quieter ground; so do Pivoter's quarter turn, the measuring window's reset and the dust's Tout retirer (`ui/Beside.kt`). The face gives them their room.
 - **No typed entry**: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed.
 - **A slider on notches alone** (a digital photo's grain, halation, bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's
