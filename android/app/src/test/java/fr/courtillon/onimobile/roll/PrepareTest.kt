@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Brand
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.FilmFormat
 import uniffi.oni_mobile_ffi.Roll
 import uniffi.oni_mobile_ffi.Stock
 import uniffi.oni_mobile_ffi.Window
@@ -57,7 +58,7 @@ class PrepareTest {
         val own = prepare().start(roll(Film.COLOUR, "portra400"), colour, "portra400", false, all)
         assertEquals("portra400", own.stock)
         assertFalse(own.fromMemory)
-        prefs.edit().putString("prep:/r", "COLOUR;ektar100;0;0.1,0.1,0.8,0.8;FILM").apply()
+        prefs.edit().putString("prep:/r", "COLOUR;ektar100;0;0.1,0.1,0.8,0.8,edge;FILM").apply()
         val saved = prepare().start(roll(Film.MONOCHROME, "hp5"), colour, "portra400", false, all)
         assertEquals(Film.COLOUR, saved.film)
         assertEquals("ektar100", saved.stock)
@@ -93,6 +94,30 @@ class PrepareTest {
     }
 
     @Test
+    fun theFormatIsTheRollsOwnAndAutoElsewhere() = alone {
+        // A record of an older build names no format.
+        prefs.edit().putString("prep:/r", "MONOCHROME;hp5;-1;0.2,0.2,0.6,0.6,edge;FILM").apply()
+        val p = prepare()
+        assertNull(p.start(roll(), mono, "hp5", again = true, all).format)
+        assertTrue(p.windowLaid)
+        p.format(FilmFormat.HALF)
+        assertEquals(FilmFormat.HALF, record()!!.format)
+        // The window laid for another format is no longer in hand; once on its step it is again.
+        assertFalse(p.windowLaid)
+        assertTrue(p.reframed)
+        assertNull(record()!!.window)
+        p.film(Film.COLOUR, colour, "portra400")
+        assertEquals(FilmFormat.HALF, p.choice.format)
+        assertEquals(FilmFormat.HALF, prepare().apply { open(roll(), all) }.choice.format)
+        assertNull(prepare("/s").start(roll(), colour, "portra400", false, all).format)
+        // Back gives the roll what it came with.
+        p.leave()
+        assertNull(record()!!.format)
+        assertTrue(p.windowLaid)
+        assertEquals(0.2, record()!!.window!!.x, 1e-9)
+    }
+
+    @Test
     fun aMovingWindowIsWrittenOnceItRests() = alone {
         val p = prepare()
         p.start(roll(Film.COLOUR), colour, "portra400", false, all)
@@ -111,7 +136,7 @@ class PrepareTest {
 
     @Test
     fun aRecordLeftOnTheWindowOpensItAgain() = alone {
-        prefs.edit().putString("prep:/r", "MONOCHROME;delta100;1;0.2,0.2,0.6,0.6;WINDOW").apply()
+        prefs.edit().putString("prep:/r", "MONOCHROME;delta100;1;0.2,0.2,0.6,0.6,edge;WINDOW").apply()
         val p = prepare()
         val c = p.start(roll(), mono, "hp5", false, all)
         assertTrue(p.resume)
@@ -122,7 +147,7 @@ class PrepareTest {
         // Opened again from the roll's photo, the step starts at the film.
         assertFalse(prepare().apply { start(roll(), mono, "hp5", true, all) }.resume)
         // Twin: a colour roll, laid on its film with no window, is never sent to one.
-        prefs.edit().putString("prep:/r", "COLOUR;ektar100;1;0.2,0.2,0.6,0.6;WINDOW").apply()
+        prefs.edit().putString("prep:/r", "COLOUR;ektar100;1;0.2,0.2,0.6,0.6,edge;WINDOW").apply()
         assertFalse(prepare().apply { start(roll(), colour, "portra400", false, all) }.resume)
     }
 
@@ -146,7 +171,7 @@ class PrepareTest {
 
     @Test
     fun staleOrMalformedFieldsFallBackOneByOne() = alone {
-        prefs.edit().putString("prep:/r", "SEPIA;gone;9;0.5,0.5,0.9,0.9;LATER").apply()
+        prefs.edit().putString("prep:/r", "SEPIA;gone;9;0.5,0.5,0.9,0.9,edge;LATER").apply()
         val r = record()!!
         assertNull(r.film)
         assertEquals("gone", r.stock)

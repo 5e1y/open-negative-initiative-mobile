@@ -922,6 +922,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_reset_window(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_set_format(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_set_window(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_constructor_core_new(
@@ -1189,6 +1191,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_found_window(`ptr`: Long,uniff
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_reset_window(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_set_format(`ptr`: Long,`format`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_window(`ptr`: Long,`window`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_init_callback_vtable_watcher(`vtable`: UniffiVTableCallbackInterfaceWatcher,
@@ -1691,10 +1695,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_weigh() != 14010) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_found_window() != 16932) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_found_window() != 56860) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reset_window() != 28758) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_format() != 63289) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_set_window() != 26126) {
@@ -2891,8 +2898,8 @@ public interface CoreInterface {
     fun `weigh`(`indices`: List<kotlin.UInt>): Weights
     
     /**
-     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none where no
-     * film's edge shows. The flat-field is left out.
+     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none for a
+     * roll with no photo. The flat-field is left out.
      */
     fun `foundWindow`(): Window?
     
@@ -2900,6 +2907,12 @@ public interface CoreInterface {
      * The open photo's window back where its picture was found on its scan.
      */
     fun `resetWindow`(): Photo
+    
+    /**
+     * The open roll's format as the hand says it, none leaving each picture found by itself: the windows not laid yet are
+     * found on it, those laid stay. Another roll opened starts with none.
+     */
+    fun `setFormat`(`format`: FilmFormat?)
     
     /**
      * The open photo measured inside `window`, on the photo as shown: a single photo's lights are read again there and its
@@ -4909,8 +4922,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none where no
-     * film's edge shows. The flat-field is left out.
+     * The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none for a
+     * roll with no photo. The flat-field is left out.
      */override fun `foundWindow`(): Window? {
             return FfiConverterOptionalTypeWindow.lift(
     callWithHandle {
@@ -4939,6 +4952,22 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The open roll's format as the hand says it, none leaving each picture found by itself: the windows not laid yet are
+     * found on it, those laid stay. Another roll opened starts with none.
+     */override fun `setFormat`(`format`: FilmFormat?)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_set_format(
+        it,
+        FfiConverterOptionalTypeFilmFormat.lower(`format`),_status)
+}
+    }
+    
     
 
     
@@ -7442,6 +7471,60 @@ public object FfiConverterTypeFilm: FfiConverterRustBuffer<Film> {
 
 
 /**
+ * The format a film was exposed at, the camera's gate, which the hand may say before a roll is prepared.
+ */
+
+enum class FilmFormat {
+    
+    /**
+     * 24 by 36 mm.
+     */
+    FULL,
+    /**
+     * 18 by 24 mm.
+     */
+    HALF,
+    SIX_FOUR_FIVE,
+    /**
+     * 6 by 6, and any other square.
+     */
+    SIX_SIX,
+    SIX_SEVEN,
+    SIX_NINE,
+    /**
+     * 24 by 65 mm.
+     */
+    PANORAMIC;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFilmFormat: FfiConverterRustBuffer<FilmFormat> {
+    override fun read(buf: ByteBuffer) = try {
+        FilmFormat.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FilmFormat) = 4UL
+
+    override fun write(value: FilmFormat, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * One pictogram per kind of parameter; `None` for a parameter not drawn yet, which the phone draws from its kind.
  */
 
@@ -8611,6 +8694,38 @@ public object FfiConverterOptionalTypeFilm: FfiConverterRustBuffer<Film?> {
         } else {
             buf.put(1)
             FfiConverterTypeFilm.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFilmFormat: FfiConverterRustBuffer<FilmFormat?> {
+    override fun read(buf: ByteBuffer): FilmFormat? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFilmFormat.read(buf)
+    }
+
+    override fun allocationSize(value: FilmFormat?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFilmFormat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FilmFormat?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFilmFormat.write(value, buf)
         }
     }
 }
