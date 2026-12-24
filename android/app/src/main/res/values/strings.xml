@@ -614,4 +614,25 @@
     <string name="a11y_pocket">%1$s’s pocket: %2$s, %3$s</string>
     <string name="pocket_close">Close the pocket</string>
     <string name="pocket_open">Open the pocket</string>
+    <!-- A scan of several photos, parted into them. -->
+    <plurals name="split_photos">
+        <item quantity="one">Continue</item>
+        <item quantity="other">Separate the %1$d photos</item>
+    </plurals>
+    <plurals name="split_keep">
+        <item quantity="one">Keep the scan whole</item>
+        <item quantity="other">Keep the scans whole</item>
+    </plurals>
+    <string name="split_out">Remove</string>
+    <string name="split_whole">Keep whole</string>
+    <string name="split_cut">Split</string>
+    <string name="split_done">Done, back to the scans</string>
+    <string name="split_scan">Scan %1$d, %2$s</string>
+    <string name="split_left">Left edge</string>
+    <string name="split_top">Top edge</string>
+    <string name="split_right">Right edge</string>
+    <string name="split_bottom">Bottom edge</string>
+    <string name="split_key">Split</string>
+    <string name="split_again">Split this scan again</string>
+    <string name="split_photo">Split into several photos</string>
 </resources>

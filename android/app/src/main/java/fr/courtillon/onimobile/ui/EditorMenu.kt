@@ -12,6 +12,7 @@ import fr.courtillon.onimobile.ds.PopoverCaption
 import fr.courtillon.onimobile.ds.PopoverRow
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.blockOf
+import fr.courtillon.onimobile.roll.isCut
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -49,6 +50,11 @@ internal fun ColumnScope.EditorMenu(m: RollModel, closed: () -> Unit) {
             redraw { m.reset() }?.join()
             haptics.rest()
         }
+    }
+    val cut = m.onStage()?.let { m.roll?.photos?.getOrNull(it) }?.let(::isCut) == true
+    PopoverRow(stringResource(if (cut) R.string.split_again else R.string.split_photo), Icons.split, enabled = live && p != null && m.readOnly == null && !m.exporting) {
+        closed()
+        m.partPhoto()
     }
     PopoverCaption(stringResource(R.string.menu_scope_roll))
     PopoverRow(stringResource(R.string.orient_roll), Icons.rotate, enabled = live && m.readOnly == null) {

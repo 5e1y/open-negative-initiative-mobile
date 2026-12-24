@@ -70,6 +70,9 @@ import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.glyph
 import uniffi.oni_mobile_ffi.forgetPhotos
 import uniffi.oni_mobile_ffi.loosePhotos
+import uniffi.oni_mobile_ffi.stripOf
+import uniffi.oni_mobile_ffi.stripPicture
+import uniffi.oni_mobile_ffi.stripsAmong
 import uniffi.oni_mobile_ffi.blockGlyph
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
@@ -404,6 +407,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     val folders = Folders(viewModelScope, Dispatchers.IO, { drivesOf(app) }) { path ->
         withContext(prints) { runCatching { core().filePicture(path, PRINT_SIDE.toUInt())?.bitmap() }.getOrNull() }
     }
+    /** The scans that hold several photos, parted as a roll or photos come in. */
+    val splits = Splits(
+        prefs, viewModelScope, Dispatchers.IO,
+        Splits.Engine(::stripsAmong, ::stripOf, { path, side -> stripPicture(path, side.toUInt())?.bitmap() }, { folder, cuts -> core().cutStrips(folder, cuts) }),
+    )
     private var spaceNow by mutableStateOf(
         spaceAt(
             prefs.getString("space", null)?.let { runCatching { Space.valueOf(it) }.getOrNull() } ?: if (folder == apart) Space.PHOTOS else null,
@@ -2036,6 +2044,47 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             viewModelScope.launch { shown(ready, anew = true, under = true) }
         } else shown(ready, anew = true)
         if (r.prepared.none { it }) keepNegatives(path, r)
+        // A scan's photos are told apart before the roll is laid on its film: one prepared already stands as it was left.
+        if (!loose && r.refusal == null && r.prepared.none { it }) splits.seek(path, r.photos.map { "$path/$it" }) { folder == path && (step == Step.FILM || step == Step.WINDOW) }
+    }
+
+    /** The scans shown left whole, and what waited on them gone on with. */
+    fun leaveWhole() {
+        val s = splits.open ?: return
+        // Looked at again and left as they were: those cut stay cut.
+        if (s.asked) splits.close(s) else splits.done(s, whole = true)
+        s.kept?.invoke()
+    }
+
+    /** `s`' scans cut into the photos shown; once these have flown to their places, the roll or the single photos are read again. */
+    fun part(s: Split) = viewModelScope.launch {
+        writeKept()
+        val cut = splits.cut(s)
+        snapshotFlow { s.flown }.first { it }
+        cut.onFailure { raise(Trouble(OTHER, reasonOf(it), fault = true)) }
+        if (cut.isSuccess && s.folder == apart) {
+            if (step != Step.HOME) home()
+            letRollGo()
+            space = Space.PHOTOS
+            listSingles()
+        } else if (cut.isSuccess) openRoll(s.folder, From.KEY).join()
+        if (cut.isSuccess) splits.done(s, whole = false) else splits.close(s)
+    }
+
+    /** Whether the open roll holds scans to part again, or parted already. */
+    val parted: Boolean get() = !loose && readOnly == null && (roll?.photos?.any(::isCut) == true || folder?.let(splits::leftWhole)?.isNotEmpty() == true)
+
+    /** The open roll's scans shown as they were parted, to be parted otherwise. */
+    fun partAgain() {
+        val path = folder ?: return
+        val whole = splits.leftWhole(path).toSet()
+        splits.ask(path, roll?.photos.orEmpty().map { "$path/$it" }.filter { isCut(it) || it in whole })
+    }
+
+    /** The open photo's scan shown to be parted by hand. */
+    fun partPhoto() {
+        val path = folder ?: return
+        photo?.index?.toInt()?.let(::fileOf)?.let { splits.ask(path, listOf(it)) }
     }
 
     /**
@@ -2256,13 +2305,16 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         singles.join(added)
         val t = ticket
         viewModelScope.launch {
+            val strips = async { splits.among(added) }
             val laid = withContext(work) { runCatching { singlesAdd(added) } }
                 .onFailure { raise(Trouble(OPEN_PHOTO, reasonOf(it), fault = true, recover = { addPhotos(picked) })) }.isSuccess
             adding = false
             listSingles()
             val alone = added.singleOrNull()
+            val parted = strips.await()
             when {
                 !laid -> {}
+                parted.isNotEmpty() -> if (t == ticket && step == Step.HOME) splits.show(apart, parted) { if (alone != null && step == Step.HOME) openSingle(alone) }
                 added.any { it !in singles.paths } -> tell(getApplication<Application>().getString(R.string.photos_refused))
                 alone != null && t == ticket && step == Step.HOME && space == Space.PHOTOS -> openSingle(alone)
             }

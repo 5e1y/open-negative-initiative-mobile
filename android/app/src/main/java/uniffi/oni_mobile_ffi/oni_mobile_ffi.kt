@@ -686,6 +686,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_func_loose_photos(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_func_strip_of(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_func_strip_picture(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_func_strips_among(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_commit(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_exported(
@@ -891,6 +897,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_oni_mobile_ffi_checksum_method_core_loupe(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_export_sheet(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_cut_strips(
+    ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_paths(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy(
     ): Int
@@ -1143,6 +1153,10 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_loupe(`ptr`: Long,`x`: Double,
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export_sheet(`ptr`: Long,`indices`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_cut_strips(`ptr`: Long,`folder`: RustBuffer.ByValue,`cuts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_photo_paths(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_jpeg_copy(`ptr`: Long,`tiff`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_weigh(`ptr`: Long,`indices`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1164,6 +1178,12 @@ external fun uniffi_oni_mobile_ffi_fn_func_glyph(`id`: RustBuffer.ByValue,uniffi
 external fun uniffi_oni_mobile_ffi_fn_func_forget_photos(`apart`: RustBuffer.ByValue,`photos`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_func_loose_photos(`apart`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_func_strip_of(`folder`: RustBuffer.ByValue,`photo`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_func_strip_picture(`scan`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_func_strips_among(`photos`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun ffi_oni_mobile_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1297,6 +1317,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_func_loose_photos() != 11094) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_strip_of() != 47835) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_strip_picture() != 50187) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_func_strips_among() != 41439) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_commit() != 28036) {
@@ -1606,6 +1635,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export_sheet() != 18306) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_cut_strips() != 55128) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_paths() != 62314) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_jpeg_copy() != 61413) {
@@ -2754,6 +2789,17 @@ public interface CoreInterface {
      * roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
      */
     fun `exportSheet`(`indices`: List<kotlin.UInt>, `to`: kotlin.String?): Exported
+    
+    /**
+     * `cuts`' scans cut into their frames in `folder`, a roll's or the loose photos'; one with none is whole again.
+     * A frame that did not move keeps its settings, a new one takes its scan's. Returns the photos they now stand as.
+     */
+    fun `cutStrips`(`folder`: kotlin.String, `cuts`: List<Strip>): List<kotlin.String>
+    
+    /**
+     * The paths of the open roll's photos, in order: what `strips_among` reads and `strip_of` names one by.
+     */
+    fun `photoPaths`(): List<kotlin.String>
     
     /**
      * The 16-bit TIFF at `tiff` written again as a JPEG in `folder`, at the export's quality, its profile and its
@@ -4616,6 +4662,40 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
+     * `cuts`' scans cut into their frames in `folder`, a roll's or the loose photos'; one with none is whole again.
+     * A frame that did not move keeps its settings, a new one takes its scan's. Returns the photos they now stand as.
+     */
+    @Throws(OniException::class)override fun `cutStrips`(`folder`: kotlin.String, `cuts`: List<Strip>): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_cut_strips(
+        it,
+        FfiConverterString.lower(`folder`),FfiConverterSequenceTypeStrip.lower(`cuts`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The paths of the open roll's photos, in order: what `strips_among` reads and `strip_of` names one by.
+     */override fun `photoPaths`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_photo_paths(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The 16-bit TIFF at `tiff` written again as a JPEG in `folder`, at the export's quality, its profile and its
      * metadata kept; the JPEG's path. The folder is made if it is missing.
      */
@@ -6414,6 +6494,60 @@ public object FfiConverterTypeStock: FfiConverterRustBuffer<Stock> {
 
 
 /**
+ * A scan and the pictures on it, each a share of the scan as it stands upright, in their order.
+ */
+data class Strip (
+    var `scan`: kotlin.String
+    , 
+    /**
+     * The scan's size, in pixels.
+     */
+    var `width`: kotlin.UInt
+    , 
+    var `height`: kotlin.UInt
+    , 
+    var `frames`: List<Window>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStrip: FfiConverterRustBuffer<Strip> {
+    override fun read(buf: ByteBuffer): Strip {
+        return Strip(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeWindow.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Strip) = (
+            FfiConverterString.allocationSize(value.`scan`) +
+            FfiConverterUInt.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`height`) +
+            FfiConverterSequenceTypeWindow.allocationSize(value.`frames`)
+    )
+
+    override fun write(value: Strip, buf: ByteBuffer) {
+            FfiConverterString.write(value.`scan`, buf)
+            FfiConverterUInt.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`height`, buf)
+            FfiConverterSequenceTypeWindow.write(value.`frames`, buf)
+    }
+}
+
+
+
+/**
  * A tick of a ruler: where it stands from 0 to 1, whether on a whole value.
  */
 data class Tick (
@@ -8068,6 +8202,38 @@ public object FfiConverterOptionalTypePrepareFailure: FfiConverterRustBuffer<Pre
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeStrip: FfiConverterRustBuffer<Strip?> {
+    override fun read(buf: ByteBuffer): Strip? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeStrip.read(buf)
+    }
+
+    override fun allocationSize(value: Strip?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeStrip.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Strip?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeStrip.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeWindow: FfiConverterRustBuffer<Window?> {
     override fun read(buf: ByteBuffer): Window? {
         if (buf.get().toInt() == 0) {
@@ -8748,6 +8914,34 @@ public object FfiConverterSequenceTypeStock: FfiConverterRustBuffer<List<Stock>>
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeStrip: FfiConverterRustBuffer<List<Strip>> {
+    override fun read(buf: ByteBuffer): List<Strip> {
+        val len = buf.getInt()
+        return List<Strip>(len) {
+            FfiConverterTypeStrip.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Strip>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStrip.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Strip>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStrip.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeTick: FfiConverterRustBuffer<List<Tick>> {
     override fun read(buf: ByteBuffer): List<Tick> {
         val len = buf.getInt()
@@ -8944,6 +9138,47 @@ public object FfiConverterSequenceOptionalTypeExtent: FfiConverterRustBuffer<Lis
     UniffiLib.uniffi_oni_mobile_ffi_fn_func_loose_photos(
     
         FfiConverterString.lower(`apart`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * `photo`'s scan with its pictures for the hand to move: those it is cut into in `folder`, else those it seems to hold, else
+         * its two halves. None for a file unread.
+         */ fun `stripOf`(`folder`: kotlin.String, `photo`: kotlin.String): Strip? {
+            return FfiConverterOptionalTypeStrip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_strip_of(
+    
+        FfiConverterString.lower(`folder`),FfiConverterString.lower(`photo`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The scan at `scan` as its file holds it, no longer than about `side`: what its cuts are drawn over.
+         */ fun `stripPicture`(`scan`: kotlin.String, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_strip_picture(
+    
+        FfiConverterString.lower(`scan`),FfiConverterUInt.lower(`side`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The scans among `photos` that hold several pictures, with where each lies: a roll's scans are read alike. A photo already
+         * cut from a scan holds one. Reads previews, off the main thread.
+         */ fun `stripsAmong`(`photos`: List<kotlin.String>): List<Strip> {
+            return FfiConverterSequenceTypeStrip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_func_strips_among(
+    
+        FfiConverterSequenceString.lower(`photos`),_status)
 }
     )
     }
