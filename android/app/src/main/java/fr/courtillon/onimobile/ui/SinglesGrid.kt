@@ -3,12 +3,14 @@ package fr.courtillon.onimobile.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -33,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -42,7 +43,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
@@ -50,18 +50,15 @@ import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
-import fr.courtillon.onimobile.ds.LoosePrintStyle
 import fr.courtillon.onimobile.ds.PickMark
 import fr.courtillon.onimobile.ds.animatePress
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.gutter
-import fr.courtillon.onimobile.ds.loosePaper
 import fr.courtillon.onimobile.ds.placed
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.isCut
 import java.io.File
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * The grid's columns for `n` photos in a pane that holds `natural` tiles across, `roomy` larger ones: the larger while
@@ -70,13 +67,12 @@ import kotlin.math.roundToInt
 internal fun photoColumns(n: Int, natural: Int, roomy: Int): Int = if (n > 2 * roomy) natural else n.coerceIn(1, roomy)
 
 /**
- * The single photos, Home's other space (owner, 2026-12-24): each a print of its own on the ground, square, the latest added first,
+ * The single photos, Home's other space: square tiles edge to edge as the Photos app lays them, the latest added first,
  * under what `lead` says; a tap opens a photo, a long press picks it to be taken out. A lone photo stands at the middle.
  */
 @Composable
 internal fun SinglesGrid(m: RollModel, home: HomeState, padding: PaddingValues, lead: (@Composable () -> Unit)?, open: (String) -> Boolean) {
     val s = DS.GridStyle
-    val gap = LoosePrintStyle.gap
     val photos = m.singles.shown
     val state = home.photos
     BackHandler(home.picked.isNotEmpty()) { home.picked = emptySet() }
@@ -88,21 +84,21 @@ internal fun SinglesGrid(m: RollModel, home: HomeState, padding: PaddingValues, 
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val dir = LocalLayoutDirection.current
-        val (start, end) = padding.calculateStartPadding(dir) + LoosePrintStyle.side to padding.calculateEndPadding(dir) + LoosePrintStyle.side
+        val (start, end) = padding.calculateStartPadding(dir) to padding.calculateEndPadding(dir)
         val pane = maxWidth - start - end
-        fun across(cell: Dp) = ((pane + gap) / (cell + gap)).toInt()
+        fun across(cell: Dp) = ((pane + s.gap) / (cell + s.gap)).toInt()
         val natural = max(s.columnsLeast, across(s.cellMost))
         val columns = photoColumns(photos.size, natural, max(s.roomyLeast, across(s.cellRoomy)))
         // A few, laid larger, are still seen whole between the status bar and the foot, as on the phone's side.
         val band = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
-        val cell = min((pane - gap * (columns - 1)) / columns, if (columns < natural) min(s.cellAlone, band.coerceAtLeast(s.cellMost)) else pane)
-        val inset = ((pane - cell * columns - gap * (columns - 1)) / 2).coerceAtLeast(DS.Space.none)
+        val cell = min((pane - s.gap * (columns - 1)) / columns, if (columns < natural) min(s.cellAlone, band.coerceAtLeast(s.cellMost)) else pane)
+        val inset = ((pane - cell * columns - s.gap * (columns - 1)) / 2).coerceAtLeast(DS.Space.none)
         val moves = settledAt(cell)
         val laid = PaddingValues(start = start + inset, end = end + inset, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
         LazyVerticalGrid(
             GridCells.Fixed(columns), Modifier.fillMaxSize(), state = state, contentPadding = laid,
-            horizontalArrangement = Arranged.prints,
-            verticalArrangement = if (photos.size == 1 && lead == null) Arrangement.Center else Arranged.prints,
+            horizontalArrangement = Arranged.grid,
+            verticalArrangement = if (photos.size == 1 && lead == null) Arrangement.Center else Arranged.grid,
         ) {
             if (lead != null) item(key = LEAD, span = { GridItemSpan(maxLineSpan) }) {
                 Box(placed(moves).padding(horizontal = gutter()).padding(bottom = DS.HomeStyle.toldBelow), contentAlignment = Alignment.Center) {
@@ -137,7 +133,7 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
     val out = stringResource(R.string.remove_home)
     val pick = { home.picked = if (picked) home.picked - path else home.picked + path }
     Box(
-        placed(moves).fillMaxWidth().aspectRatio(1f)
+        placed(moves).gridTile(i).fillMaxWidth().aspectRatio(1f)
             .combinedClickable(
                 role = if (picking) Role.Checkbox else Role.Button,
                 onLongClickLabel = stringResource(R.string.pick_photo),
@@ -170,19 +166,21 @@ private fun LazyGridItemScope.SingleTile(m: RollModel, home: HomeState, i: Int, 
                 val scale = 1f - (1f - DS.GridStyle.picked) * sunk
                 scaleX = scale
                 scaleY = scale
-            }.drawBehind { drawRect(DS.StripStyle.skeleton) }.loosePaper { shown.value }.gridMark(mark),
+            }.drawBehind { drawRect(DS.StripStyle.skeleton) }.gridMark(mark),
         ) {
-            // The picture alone flies to the editor and back: its paper stays.
-            tile?.let { t -> Image(t, null, Modifier.matchParentSize().bordered().gridTile(i).graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
-                ?: Spacer(Modifier.matchParentSize().bordered().gridTile(i))
+            tile?.let { t -> Image(t, null, Modifier.matchParentSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.Crop) }
         }
         PickMark(picking, picked, Modifier.align(Alignment.TopEnd).padding(DS.GridStyle.markInset))
     }
 }
 
-/** Inside a loose print's paper edge. */
-private fun Modifier.bordered() = layout { it, c ->
-    val edge = (c.maxWidth * LoosePrintStyle.border).roundToInt()
-    val p = it.measure(Constraints.fixed(c.maxWidth - 2 * edge, c.maxHeight - 2 * edge))
-    layout(c.maxWidth, c.maxHeight) { p.place(edge, edge) }
+/** What the empty grid will hold: two rows of its own tiles, blank, the first to come a step lighter. */
+@Composable
+internal fun BlankTiles(short: Boolean) {
+    val s = DS.GridStyle
+    Column(verticalArrangement = Arranged.grid) {
+        for (row in 0 until 2) Row(horizontalArrangement = Arranged.grid) {
+            for (k in 0 until 2) Box(Modifier.size(if (short) s.blankShort else s.blank).background(if (row + k == 0) DS.Colour.control else DS.Colour.surface))
+        }
+    }
 }

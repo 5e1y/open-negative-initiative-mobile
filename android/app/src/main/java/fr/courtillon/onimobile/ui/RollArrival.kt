@@ -55,8 +55,8 @@ internal val LocalArrival = staticCompositionLocalOf<Arrival?> { null }
 /** The pocket tapped as Home drew it: made as `recipe` says, its prints, and how it stood. */
 internal class PocketFace(val recipe: PocketRecipe, val prints: List<PilePrint>, val sticker: PocketSticker?, val open: Float, val tilt: Tilt)
 
-/** Where roll `path`'s pocket stands in its grid's head, in the root: `pose` for one made `wide` pixels across. */
-internal class HeadSeat(val path: String?, val pose: PocketPose, val wide: Float)
+/** Where roll `path`'s pocket stands in its grid's head, in the root: `pose` for one made `wide` pixels across, the photos `up` in it. */
+internal class HeadSeat(val path: String?, val pose: PocketPose, val wide: Float, val up: () -> List<Up> = { emptyList() })
 
 /**
  * A roll opened from Home, or prepared, with its own pocket: it leaves its place for the foot of the screen, its photos

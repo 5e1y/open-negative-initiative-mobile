@@ -13,13 +13,7 @@ import androidx.compose.ui.text.TextMeasurer
 data class PocketRecipe(val look: PocketLook, val film: PocketColours?, val name: String, val count: String?, val wide: Int, val fontScale: Float)
 
 /** One sheet made once: its image, and the part of the sheet's plane it covers, in units. */
-internal class PocketSheet(val image: ImageBitmap, val area: Rect) {
-    /** Pixels a unit. */
-    val scale = image.width / area.width
-}
-
-/** A pocket's spine alone, all there is to see of one lying on Home's shelf, and the colours of the sheets behind it. */
-internal class PocketSpine(val sheet: PocketSheet, val colours: PocketPalette)
+internal class PocketSheet(val image: ImageBitmap, val area: Rect)
 
 /** A pocket's sheets, each made once at the screen's own pixels: every frame only lays them. */
 class PocketArt internal constructor(
@@ -34,10 +28,9 @@ class PocketArt internal constructor(
     internal val outer: PocketSheet?,
     /** A print's soft shadow. */
     internal val print: PocketSheet,
-    internal val spine: PocketSpine,
 ) {
     /** What the images weigh. */
-    val bytes = listOfNotNull(back, front, inner, outer, print, spine.sheet).sumOf { it.image.width * it.image.height * 4 }
+    val bytes = listOfNotNull(back, front, inner, outer, print).sumOf { it.image.width * it.image.height * 4 }
 }
 
 /** `look`'s paper alone, a square of `side` pixels lit as a pocket is, cut edge to edge. */
@@ -69,14 +62,5 @@ internal fun pocketArt(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPa
         print = made(print.inflate(s.air)) {
             for ((drop, reach, dark) in listOf(Triple(1f, 1f, 0.55f), Triple(3f, 4.5f, 0.38f))) canvas.drawRect(print.translate(0f, drop), paint(shade(dark)).also { blur(it, reach) })
         },
-        spine = pocketSpine(r, measurer, grain, blur),
     )
-}
-
-/** `r`'s spine alone, made as its pocket is. */
-internal fun pocketSpine(r: PocketRecipe, measurer: TextMeasurer, grain: (PocketPaper) -> ImageBitmap?, blur: (Paint, Float) -> Unit): PocketSpine {
-    val colours = paletteOf(r.look, r.film)
-    val bench = PocketBench(colours, r.look.paper, r.wide / PocketStyle.wide * PocketStyle.finer, grain, measurer, r.fontScale, r.name, r.count, blur)
-    val area = Rect(0f, 0f, PocketStyle.across, SpineStyle.deep)
-    return PocketSpine(PocketSheet(bench.image(area) { spine(canned = r.film != null) }.apply { prepareToDraw() }, area), colours)
 }

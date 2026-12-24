@@ -206,19 +206,16 @@ internal fun GhostDisc(gone: Presence?, modifier: Modifier = Modifier) {
 private fun dim(held: RollHold, path: String?): State<Float> =
     paced(if (held.menu != null && held.menu != path) RollStyle.dimmed else 1f, RollStyle.dimMs)
 
-/** Where roll `path`'s cover lies, kept for its menu. */
-@Composable
-internal fun Modifier.covers(held: RollHold, path: String): Modifier {
-    DisposableEffect(path) { onDispose { held.covers.remove(path) } }
-    return onPlaced { held.placed(path, it) }
-}
-
-/** Roll `path`'s cover in its place in the grid, dimmed under another's menu and folded away as the roll is taken off. */
+/**
+ * Roll `path`'s cover in its place in the grid: where it lies kept for its menu, dimmed under another's, and folded
+ * away as the roll is taken off.
+ */
 @Composable
 internal fun Modifier.place(m: RollModel, held: RollHold, path: String): Modifier {
     val fold by paced(if (m.removed == path) 0f else 1f, RollStyle.collapseMs)
     val dim = dim(held, path)
-    return graphicsLayer {
+    DisposableEffect(path) { onDispose { held.covers.remove(path) } }
+    return onPlaced { held.placed(path, it) }.graphicsLayer {
         alpha = fold * dim.value
         val scale = RollStyle.collapse + (1f - RollStyle.collapse) * fold
         scaleX = scale

@@ -10,7 +10,7 @@ import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Stock
 
 /** A colour list as long as the engine's own, its names whole as the engine gives them. */
-internal val long = listOf(
+private val long = listOf(
     "Générique" to listOf("Azur générique", "Négatif couleur générique", "Redscale générique"),
     "Agfa" to listOf("Agfa Ultra 50", "Agfa Vista 400"),
     "CineStill" to listOf("CineStill 50D", "CineStill 400D", "CineStill 800T"),

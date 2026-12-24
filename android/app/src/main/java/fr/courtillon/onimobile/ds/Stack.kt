@@ -74,10 +74,6 @@ object Arranged {
     val cardLines = Arrangement.spacedBy(DS.HomeStyle.cardLines)
     /** A roll's grid of photos, its tiles a hair apart. */
     val grid = Arrangement.spacedBy(DS.GridStyle.gap)
-    /** The single photos' prints, laid side by side on Home. */
-    val prints = Arrangement.spacedBy(LoosePrintStyle.gap)
-    /** The makers' drawers, one over the other. */
-    val drawers = Arrangement.spacedBy(DrawerStyle.gap)
     /** A section head over its control and the caption under it. */
     val headed = Arrangement.spacedBy(DS.Rhythm.label)
     /** A card's keys side by side at its end. */

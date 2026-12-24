@@ -109,7 +109,7 @@ internal fun GridScreen(m: RollModel, back: () -> Unit, acts: RollActs = RollAct
         // Armed, a photo tapped takes the held look instead of opening.
         val tapped = { i: Int -> if (!brush.armed) open(i) else if (m.pass(i)) { haptics.tick(); m.layPassed() } }
         PhotoGrid(frames, state, plan) { k, i -> GridTile(m, i, k, tapped) }
-        RollHead(m, plan, headPocket(m, plan, home), state, back, keys, rows, menu = menu)
+        RollHead(m, plan, headPocket(m, plan, home), state, back, keys, rows, picture = { k -> frames.getOrNull(k)?.let { m.leftEditor[it] ?: m.tiles[it] } }, menu = menu)
         LookBubble(m, brush, state, frames, plan.bar)
         ExportOverGrid(m, frames)
     }

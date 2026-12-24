@@ -65,13 +65,13 @@
     <string name="step_allow_note">Read where they are, never copied. ONI writes a small file beside each, as the desktop app does.</string>
     <string name="access_refused">Without this access, ONI can’t read the scans. You can grant it whenever you like.</string>
     <string name="access_refused_title">ONI can’t reach your scans yet</string>
-    <string name="access_switch_hint">Turn on “Allow access to manage all files” on the page that opens.</string>
-    <string name="access_switch_list">Pick ONI in the list, then turn on “Allow access to manage all files”.</string>
+    <string name="access_switch">Allow access to manage all files</string>
+    <string name="access_switch_hint">Turn on this switch on the page that opens.</string>
+    <string name="access_switch_list">Pick ONI in the list, then turn on this switch.</string>
     <string name="open_settings">Open settings</string>
     <string name="access_lost_title">ONI can no longer reach your scans</string>
     <string name="colour_negative">Colour negative</string>
     <string name="bw_negative">B&amp;W negative</string>
-    <string name="film_change">Change</string>
     <string name="stock">Stock</string>
     <string name="next">Next</string>
     <string name="back">Back</string>
@@ -118,7 +118,6 @@
     <string name="whisper_full">Double-tap for 100%</string>
     <string name="whisper_marks">“!” unreadable · “◎” colours estimated</string>
     <string name="roll_open">Continue</string>
-    <string name="roll_stand">Stand up</string>
     <string name="roll_at">Photo %1$d of %2$d</string>
     <string name="roll_ready">%1$d of %2$d ready</string>
     <plurals name="roll_prepare_count">
@@ -425,6 +424,7 @@
     <string name="flat_elsewhere">This file isn’t on the phone’s storage. Pick one from its folders.</string>
     <string name="stock_search">Search stocks</string>
     <string name="stock_none_found">No stock matches.</string>
+    <string name="stock_all">All</string>
     <string name="flat_key">Light source</string>
     <string name="a11y_pocket_film">%1$s, %2$s film</string>
     <string name="stock_recent">Recent</string>

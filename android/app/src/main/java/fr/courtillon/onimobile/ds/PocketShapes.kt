@@ -202,17 +202,6 @@ internal fun PocketBench.outer(shape: PocketShape) {
     if (shape == PocketShape.STRING) washer(PocketStyle.upperWasher, colours.accent)
 }
 
-/** The spine, the one side of a pocket lying on Home's shelf the eye sees: its strip, its name, its folds, its canister's room if `canned`. */
-internal fun PocketBench.spine(canned: Boolean) {
-    val s = SpineStyle
-    val at = box(0f, 0f, W, s.deep)
-    sheet(cut(at.left, at.top, at.width, at.height, s.corner), colours.face, Lay(at, shadow = 0f, light = 0.8f)) {
-        fill(0f, 0f, s.strip, s.deep, colours.accent)
-        for (y in s.folds) crease(Offset(s.foldFrom, s.deep * y), Offset(W - if (canned) s.foldCanned else s.foldBare, s.deep * y))
-        press(words(s.name, s.foldFrom - s.nameAt - s.nameAir, lines = 1, least = PocketStyle.nameOne), s.nameAt, s.nameFoot)
-    }
-}
-
 /** How deep a tongue goes before the front's slit hides it. */
 internal const val TUCKED = 45f
 

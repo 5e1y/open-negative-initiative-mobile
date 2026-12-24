@@ -11,15 +11,17 @@ import fr.courtillon.onimobile.ds.HeadStyle
 import fr.courtillon.onimobile.ds.PocketPose
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.PocketStyle
-import fr.courtillon.onimobile.ds.SpineStyle
 import fr.courtillon.onimobile.ds.Tilt
-import fr.courtillon.onimobile.ds.WindowClass
 import fr.courtillon.onimobile.ds.eased
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.roundToInt
+
+/** A photo gone up into the pocket: its place `k` in the grid, its slot in the fan from the front, how far it has come up. */
+@Immutable
+internal data class Risen(val k: Int, val slot: Float, val share: Float)
 
 /**
  * Where an open roll's grid and the pocket at its head stand, in pixels, for a grid scrolled up by `s`: `s` is the one
@@ -46,21 +48,20 @@ internal class HeadPlan(
     val pitch = cell + gap
     private val rows = (count + columns - 1) / columns
 
-    /** The pocket's width as Home has it, which is its spine's in the bar. */
-    val wide = home.roundToInt()
-    private val unit = wide / PocketStyle.wide
-    private val line = with(density) { h.line.toPx() }
-    /** Whether the bar is one line, Back's, the spine lying on it: on the phone's side. */
-    val side = window.width > window.height && window.width >= with(density) { WindowClass.medium.toPx() }
-    private val lying = if (side) min(1f, with(density) { h.sideMost.toPx() } / wide) else 1f
-    private val spine = SpineStyle.deep * unit * lying
-    val bar = round(top + line + if (side) 0f else spine + with(density) { h.barAir.toPx() })
+    val bar = top + round(with(density) { h.bar.toPx() })
+    val line = with(density) { h.line.toPx() }
+    /** The pocket's width at rest and in the bar. */
+    val wide = (home * h.rest).roundToInt()
+    private val over = max(shape.flap, PocketStyle.out - shape.sunk)
+    val small = with(density) { min(h.small.toPx(), h.smallTall.toPx() * PocketStyle.wide / (shape.front + over)) }.roundToInt()
 
-    private val lip = top + line + with(density) { max(h.air.toPx(), shape.flap * unit * h.rest + h.flapAir.toPx()) }
-    private val rest = Offset(round(window.width / 2), round(lip + shape.front * unit * h.rest))
-    private val corner = if (side) Offset(round(window.width - with(density) { h.keysRoom.toPx() } - wide * lying / 2), round(top + (line - spine) / 2)) else Offset(rest.x, round(top + line))
-    private val eye = with(density) { h.eye.toPx() to h.eyeLying.toPx() }
-    private val open = round(rest.y + with(density) { h.foot.toPx() })
+    private val unit = wide / PocketStyle.wide
+    private val lip = top + line + with(density) { max(h.air.toPx(), shape.flap * unit + h.flapAir.toPx()) }
+    private val rest = PocketPose(Offset(round(window.width / 2), round(lip + shape.front * unit)), 1f, Tilt())
+    private val corner = PocketPose(
+        with(density) { Offset(round(window.width - h.smallEnd.toPx() - small / 2f), round(bar - h.smallFoot.toPx())) }, small / wide.toFloat(), Tilt(),
+    )
+    private val open = round(rest.foot.y + with(density) { h.foot.toPx() })
     /** Whether the pocket never leaves the bar: too little would be left of the photos under it. */
     val flat = shut || window.width > window.height || window.height - open < cell * h.rowsLeast
     /** Where the grid's first row lies at rest, and how far it goes up before it meets the bar. */
@@ -73,26 +74,19 @@ internal class HeadPlan(
     /** How far the pocket has gone into the bar, 0 to 1. */
     fun share(s: Float): Float = if (flat) 1f else (s / travel).coerceIn(0f, 1f)
 
-    /** The pocket for one made `wide` across: its foot goes up with the photos under it, never over them, as it lies down, first of all: standing, it would go up behind the keys. */
+    /** The pocket for one made `wide` across: its foot goes up with the photos under it, never over them. */
     fun pose(s: Float): PocketPose {
         val p = share(s)
         val k = eased(p)
-        val scale = lerp(h.rest, lying, k)
-        return PocketPose(
-            Offset(lerp(rest.x, corner.x, k), lerp(rest.y, corner.y, p)), scale,
-            Tilt(lerp(SpineStyle.stands, SpineStyle.lies, eased(p, 0f, h.lies)), 0f, lerp(eye.first, eye.second, k) / (unit * scale), SpineStyle.deep),
-        )
+        return PocketPose(Offset(lerp(rest.foot.x, corner.foot.x, k), lerp(rest.foot.y, corner.foot.y, p)), lerp(1f, corner.scale, k), rest.tilt)
     }
 
-    /** What of it a finger touches: its front and its raised flap, its spine once it lies. */
+    /** What of it a finger touches, its raised flap with it. */
     fun touched(s: Float): Rect {
         val pose = pose(s)
         val u = unit * pose.scale
-        val k = pose.tilt.lies
-        val half = PocketStyle.across * u / 2
-        val deep = SpineStyle.deep * u
-        val slack = (with(density) { DS.Touch.target.toPx() } - deep).coerceAtLeast(0f) / 2
-        return Rect(pose.foot.x - half, pose.foot.y - lerp((shape.front + shape.flap) * u, slack, k), pose.foot.x + half, pose.foot.y + (deep + slack) * k)
+        val half = max(PocketStyle.across * u, with(density) { DS.Touch.target.toPx() }) / 2
+        return Rect(pose.foot.x - half, pose.foot.y - (shape.front + shape.flap) * u, pose.foot.x + half, pose.foot.y)
     }
 
     fun top(k: Int, s: Float): Float = tall + k / columns * pitch - s
@@ -108,6 +102,27 @@ internal class HeadPlan(
 
     /** The grid's own words for `s`: its first tile, and how far that one has gone up. */
     fun first(s: Float): Pair<Int, Int> = (s / pitch).toInt().let { row -> row * columns to (s - row * pitch).roundToInt() }
+
+    /**
+     * The photos up in the pocket, back to front, five at most: one goes in as its tile has gone under the bar, a row's one
+     * after the other, and what is seen in it moves with the finger alone.
+     */
+    fun risen(s: Float): List<Risen> {
+        fun share(k: Int) = eased(((bar - top(k, s)) / cell - h.hides - (k % columns) / columns.toFloat()) / h.rises)
+        var k = min(count, ((s / pitch).toInt() + 1) * columns) - 1
+        var age = 0f
+        val up = ArrayList<Risen>()
+        // Newest first: each lies behind those come after it.
+        while (k >= 0 && age < PocketStyle.prints) {
+            val e = share(k)
+            if (e > 0f) up += Risen(k, age, e)
+            age += e
+            k--
+        }
+        val all = min(PocketStyle.prints.toFloat(), max(1f, age))
+        val aside = (PocketStyle.prints - all) / 2
+        return up.asReversed().map { it.copy(slot = it.slot + aside) }
+    }
 }
 
 /** How many tiles lie across a grid `wide` pixels. */

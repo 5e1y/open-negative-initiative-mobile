@@ -34,7 +34,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -42,7 +41,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -91,15 +89,15 @@ import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Writes
 import fr.courtillon.onimobile.roll.plan
 import fr.courtillon.onimobile.roll.scope
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import uniffi.oni_mobile_ffi.Stage
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Export (owner, 2026-12-22): the open photo steps back into its roll's contact sheet over the roll's own pocket, open and
@@ -139,16 +137,8 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
             m.readyExport()
             m.weigh()
         }
+        BackHandler(shown && live, closed)
         val now = told(m, session)
-        // From its grid, a roll written whole is done with: closed, its pocket goes back to its place on Home.
-        val home = LocalHomeward.current
-        val root = remember { arrayOf(Offset.Zero) }
-        val leave = {
-            val shuts = scene.shut && now.at == At.DONE && m.grid && !reduced && now.ending?.lone != true
-            val shelved = shuts && home != null && m.folder?.let { p -> scene.handOver()?.let { (cast, pose) -> home.shelve(p, cast, pose.copy(foot = pose.foot + root[0])) } } != null
-            if (shelved) m.home() else closed()
-        }
-        BackHandler(shown && live) { leave() }
         follow(m, session, scene, now)
         val title = stringResource(R.string.export_title)
         val most = maxHeight * ContactStyle.keysMost
@@ -159,7 +149,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         val keys = @Composable {
             Column(seen.verticalScroll(rememberScrollState())) { Handover(now.at, align = Alignment.BottomCenter) { Keys(m, session, scene, it, now, sharing) } }
         }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { root[0] = it.positionInRoot() }.pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title; isTraversalGroup = true }) {
             if (side) Row(Modifier.fillMaxSize()) {
                 Laid(m, session, scene, cast, shown, now, sharp, from, window, { null }, Modifier.weight(1f).fillMaxHeight())
                 Box(Modifier.width(ContactStyle.side).fillMaxHeight().ground(scene).safeVertical().clearsCutout().padding(end = DS.Rhythm.gutterWide), contentAlignment = Alignment.Center) { keys() }
@@ -173,7 +163,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
                     contentAlignment = Alignment.BottomCenter,
                 ) { keys() }
             }
-            CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.loneTop).then(seen), disc = DS.StepHeadStyle.disc) { leave() }
+            CloseDisc(Modifier.align(Alignment.TopStart).clearsCutout().padding(start = DS.StepHeadStyle.keyEdge, top = steadyTop() + DS.StepHeadStyle.loneTop).then(seen), disc = DS.StepHeadStyle.disc) { closed() }
             ShareMenu(m, sharing)
         }
     }
