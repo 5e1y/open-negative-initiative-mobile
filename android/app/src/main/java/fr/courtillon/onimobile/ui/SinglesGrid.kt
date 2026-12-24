@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import fr.courtillon.onimobile.R
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
@@ -99,8 +100,8 @@ internal fun SinglesGrid(m: RollModel, home: HomeState, padding: PaddingValues, 
         val laid = PaddingValues(start = start + inset, end = end + inset, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
         LazyVerticalGrid(
             GridCells.Fixed(columns), Modifier.fillMaxSize(), state = state, contentPadding = laid,
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalArrangement = if (photos.size == 1 && lead == null) Arrangement.Center else Arrangement.spacedBy(gap),
+            horizontalArrangement = Arranged.prints,
+            verticalArrangement = if (photos.size == 1 && lead == null) Arrangement.Center else Arranged.prints,
         ) {
             if (lead != null) item(key = LEAD, span = { GridItemSpan(maxLineSpan) }) {
                 Box(placed(moves).padding(horizontal = gutter()).padding(bottom = DS.HomeStyle.toldBelow), contentAlignment = Alignment.Center) {

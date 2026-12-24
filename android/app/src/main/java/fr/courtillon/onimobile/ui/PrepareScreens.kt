@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.documentOf
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.BackKey
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -285,7 +285,7 @@ private fun FilmPage(m: RollModel, wide: Boolean, scene: FilmScene, stocksOpen: 
         },
         foot = {
             StepFoot(wide = wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
+                Row(horizontalArrangement = Arranged.keys) {
                     if (m.stock != null) Button(stringResource(R.string.film_change), help = stringResource(R.string.choose_stock), clicked = open)
                     Box(Modifier.weight(1f)) { FilmCommit(m) { if (m.stock == null) open() else pressed = true } }
                 }

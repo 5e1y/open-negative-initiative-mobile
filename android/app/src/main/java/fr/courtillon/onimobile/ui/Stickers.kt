@@ -1,7 +1,5 @@
 package fr.courtillon.onimobile.ui
 
-import fr.courtillon.onimobile.ds.sticker
-import androidx.compose.foundation.layout.size
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -9,11 +7,13 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.util.LruCache
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -24,6 +24,7 @@ import fr.courtillon.onimobile.ds.PocketColours
 import fr.courtillon.onimobile.ds.PocketSticker
 import fr.courtillon.onimobile.ds.PocketStyle
 import fr.courtillon.onimobile.ds.pocketColours
+import fr.courtillon.onimobile.ds.sticker
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -64,6 +65,15 @@ internal fun filmColours(source: CanisterSource, stock: String?, film: Film?): P
     val side = art.width
     val pixels = IntArray(side * side).also { art.getPixels(it, 0, side, 0, 0, side, minOf(side, art.height)) }
     return pocketColours(pixels, side).also { read[key] = it }
+}
+
+/** The colour of `can`'s own label, read off the main thread; the flat ground until then. */
+@Composable
+internal fun filmFace(can: FilmCan, film: Film): Color? {
+    val source = LocalCanisters.current
+    if (LocalInspectionMode.current) return remember(can) { filmColours(source, can.key, film).face }
+    val face by produceState<Color?>(null, can.key) { value = withContext(Dispatchers.Default) { filmColours(source, can.key, film).face } }
+    return face
 }
 
 /** How many pixels wide a canister is drawn for its colours to be read. */

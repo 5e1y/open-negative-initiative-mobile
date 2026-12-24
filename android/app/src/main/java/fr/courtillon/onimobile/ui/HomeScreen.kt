@@ -774,15 +774,17 @@ private fun Empty(p: Parts, padding: PaddingValues, title: String, line: String,
     val s = DS.HomeStyle
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val room = maxHeight
+        val short = room < s.shortBelow
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = room).padding(padding).padding(horizontal = DS.Space.s),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             // Refused, the same screen says why and holds the one key on: its picture stays.
-            Box(Modifier.clearAndSetSemantics {}) { picture(room < s.shortBelow) }
+            Box(Modifier.clearAndSetSemantics {}) { picture(short) }
             Spacer(Modifier.height(s.stillGap))
-            Column(Modifier.withFoot().widthIn(max = s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
+            // On the phone's side the words run wide, so the key stays in sight.
+            Column(Modifier.withFoot().widthIn(max = if (short) s.toldMax else s.emptyWords), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DS.Rhythm.label)) {
                 Label(if (p.carded) stringResource(R.string.access_refused_title) else title, role = TextRole.HEADLINE, centred = true, wrap = true)
                 Label(if (p.carded) stringResource(R.string.step_allow_note) else line, tone = Tone.INK2, centred = true, wrap = true)
                 if (p.carded) {

@@ -39,7 +39,7 @@ fun Modifier.loosePaper(shown: () -> Float): Modifier = drawBehind {
 
 /** A few blank prints fanned out, in a room `wide`: what a space of photos will hold. */
 @Composable
-fun BlankPrints(wide: Dp) {
+internal fun BlankPrints(wide: Dp) {
     val s = LoosePrintStyle
     val shape = RoundedCornerShape(s.corner)
     Box(Modifier.size(wide, wide * s.room), contentAlignment = Alignment.Center) {

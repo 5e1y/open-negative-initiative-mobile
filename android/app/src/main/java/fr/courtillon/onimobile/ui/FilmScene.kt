@@ -11,8 +11,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import fr.courtillon.onimobile.ds.Curve
+import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.FilmStepStyle
 import fr.courtillon.onimobile.ds.PocketShape
 import fr.courtillon.onimobile.ds.SpineStyle
@@ -142,7 +142,7 @@ internal class FilmScene(worn: FilmCan?, val landing: Landing? = null, val perch
     /** The pocket's place in the root, each canister's in its drawer, and what the pocket is as it stands. */
     var place by mutableStateOf(Rect.Zero)
     var window = 0f
-    var wide by mutableStateOf(0.dp)
+    var wide by mutableStateOf(DS.Space.none)
     val cans = HashMap<String, Rect>()
     var face: (() -> PocketFace)? = null
     /** How many units its top print climbs to be clear of it. */

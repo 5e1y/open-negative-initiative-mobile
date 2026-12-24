@@ -18,6 +18,8 @@ object DrawerStyle {
     /** A closed drawer, the gap to the next, the sides they keep, their corner. */
     val tall = 54.dp
     val gap = 3.dp
+    /** Around the line said when a search finds no film. */
+    val said = DS.Space.s
     val side = DS.Space.sm
     val corner = 3.dp
     /** Its maker's name from its start, in the pockets' own face. */

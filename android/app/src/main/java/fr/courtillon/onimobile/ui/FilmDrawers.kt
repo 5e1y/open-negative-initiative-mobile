@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,7 +38,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.toSize
 import fr.courtillon.onimobile.R
-import fr.courtillon.onimobile.ds.DS
+import fr.courtillon.onimobile.ds.Arranged
 import fr.courtillon.onimobile.ds.DrawerStyle
 import fr.courtillon.onimobile.ds.DrawerStyle.drawer
 import fr.courtillon.onimobile.ds.Fold
@@ -66,8 +63,6 @@ import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.itemPress
 import fr.courtillon.onimobile.ds.shrinks
 import fr.courtillon.onimobile.ds.wholeInRoot
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import uniffi.oni_mobile_ffi.Film
 
@@ -108,9 +103,9 @@ internal fun FilmDrawers(
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).clearsCutout().padding(horizontal = s.side).padding(bottom = s.last),
-            verticalArrangement = Arrangement.spacedBy(s.gap),
+            verticalArrangement = Arranged.drawers,
         ) {
-            if (sought && drawers.isEmpty()) Label(stringResource(R.string.stock_none_found), Modifier.padding(DS.Space.s), tone = Tone.INK2, wrap = true)
+            if (sought && drawers.isEmpty()) Label(stringResource(R.string.stock_none_found), Modifier.padding(s.said), tone = Tone.INK2, wrap = true)
             drawers.forEachIndexed { i, d ->
                 val id = d.maker.orEmpty()
                 key(id) {
@@ -206,15 +201,6 @@ private fun Can(can: FilmCan, chosen: Boolean, ink: Color, lies: (Rect) -> Unit,
         })
         Label(can.name, role = TextRole.CAPTION, centred = true, emphasis = chosen, wrap = true, on = ink)
     }
-}
-
-/** The colour of `can`'s own label, read off the main thread; the flat ground until then. */
-@Composable
-private fun filmFace(can: FilmCan, film: Film): Color? {
-    val source = LocalCanisters.current
-    if (LocalInspectionMode.current) return remember(can) { filmColours(source, can.key, film).face }
-    val face by produceState<Color?>(null, can.key) { value = withContext(Dispatchers.Default) { filmColours(source, can.key, film).face } }
-    return face
 }
 
 /** The few of a drawer's films seen closed: spread over the whole of it. */

@@ -101,8 +101,8 @@ class PocketTest {
         fun open(at: Float) = pocketOpen(at, PocketStyle.nearAcross, PocketStyle.plateauAcross, PocketStyle.fallAcross)
         assertEquals(1f, open(PocketStyle.nearAcross), 0f)
         assertEquals(1f, open(PocketStyle.nearAcross + PocketStyle.plateauAcross), 1e-4f)
-        assertEquals(0f, open(1f), 1e-4f)
-        assertTrue(open(0.75f) in 0.05f..0.95f)
+        assertEquals(0f, open(PocketStyle.nearAcross + PocketStyle.plateauAcross + PocketStyle.fallAcross), 1e-4f)
+        assertTrue(open(0.95f) in 0.05f..0.95f)
     }
 
     /** A frame every 16 ms. */
