@@ -796,6 +796,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_stocks(
     ): Int
+    external fun uniffi_oni_mobile_ffi_checksum_method_core_find_base(
+    ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_pick_base(
     ): Int
     external fun uniffi_oni_mobile_ffi_checksum_method_core_probe_base(
@@ -1054,6 +1056,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_rotate(`ptr`: Long,`quarters`:
 external fun uniffi_oni_mobile_ffi_fn_method_core_set_flat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_stocks(`ptr`: Long,`film`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_find_base(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_pick_base(`ptr`: Long,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1490,6 +1494,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_stocks() != 50845) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_find_base() != 61331) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pick_base() != 63429) {
@@ -2517,6 +2524,12 @@ public interface CoreInterface {
      * The stocks a roll of `film` is prepared on, under their brands.
      */
     fun `stocks`(`film`: Film): List<Brand>
+    
+    /**
+     * Where the open photo shows the bare film it stands on, looked for where it was not yet, fractions of its scan from the
+     * top left; none where it shows none, so a point laid there would read another black.
+     */
+    fun `findBase`(): ScanPoint?
     
     /**
      * The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
@@ -3827,6 +3840,23 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_stocks(
         it,
         FfiConverterTypeFilm.lower(`film`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Where the open photo shows the bare film it stands on, looked for where it was not yet, fractions of its scan from the
+     * top left; none where it shows none, so a point laid there would read another black.
+     */override fun `findBase`(): ScanPoint? {
+            return FfiConverterOptionalTypeScanPoint.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_find_base(
+        it,
+        _status)
 }
     }
     )
@@ -6104,9 +6134,14 @@ data class Photo (
     var `window`: Window? = null 
     , 
     /**
-     * Where its bare film was found with no hand, for its base's point to stand on; none where none was, or before.
+     * Where it shows the black it wears, picked or found with no hand; none until `find_base` looked for it on this photo.
      */
     var `baseShown`: ScanPoint? = null 
+    , 
+    /**
+     * Whether the black it wears was read on bare film, by a hand or with none: neither while it is asked nor once skipped.
+     */
+    var `baseLaid`: kotlin.Boolean = false 
     
 ){
     
@@ -6139,6 +6174,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalTypeFilm.read(buf),
             FfiConverterOptionalTypeWindow.read(buf),
             FfiConverterOptionalTypeScanPoint.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -6158,7 +6194,8 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalString.allocationSize(value.`stockName`) +
             FfiConverterOptionalTypeFilm.allocationSize(value.`laidFilm`) +
             FfiConverterOptionalTypeWindow.allocationSize(value.`window`) +
-            FfiConverterOptionalTypeScanPoint.allocationSize(value.`baseShown`)
+            FfiConverterOptionalTypeScanPoint.allocationSize(value.`baseShown`) +
+            FfiConverterBoolean.allocationSize(value.`baseLaid`)
     )
 
     override fun write(value: Photo, buf: ByteBuffer) {
@@ -6178,6 +6215,7 @@ public object FfiConverterTypePhoto: FfiConverterRustBuffer<Photo> {
             FfiConverterOptionalTypeFilm.write(value.`laidFilm`, buf)
             FfiConverterOptionalTypeWindow.write(value.`window`, buf)
             FfiConverterOptionalTypeScanPoint.write(value.`baseShown`, buf)
+            FfiConverterBoolean.write(value.`baseLaid`, buf)
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.ui.ToolsState
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,8 +26,14 @@ class BasePlacedTest {
     @After
     fun after() = done()
 
-    private fun placed() {
+    /** The point laid where the engine showed the black, `found` on the scan. */
+    private fun place(found: ScanPoint = ScanPoint(0.5, 0.5), turns: UInt = 0u) = runBlocking {
+        m.photo = m.photo?.copy(baseShown = found, quarterTurns = turns)
         m.placePoint()
+    }
+
+    private fun placed() {
+        place()
         m.aimPoint(Offset(300f, 200f), Size(900f, 600f))
     }
 
@@ -45,26 +52,25 @@ class BasePlacedTest {
         assertEquals(1, m.basePicked)
     }
 
-    @Test
-    fun takenUpAgainItStandsWhereItWasLaid() {
-        placed()
-        m.dragPoint(Offset(0.1f, 0.2f))
-        val at = m.basePoint
-        m.dropPoint()
-        m.placePoint()
-        assertEquals(at, m.basePoint)
-    }
-
-    /** Found by the engine, the bare film has the point on it, turned with its photo, until a hand lays it elsewhere. */
+    /** Found by the engine, the bare film has the point on it, turned with its photo. */
     @Test
     fun itStandsWhereTheBareFilmWasFound() {
-        m.photo = m.photo?.copy(baseShown = ScanPoint(0.25, 0.5), quarterTurns = 2u)
-        m.placePoint()
+        place(ScanPoint(0.25, 0.5), turns = 2u)
         assertEquals(Offset(0.75f, 0.5f), m.basePoint)
-        m.dragPoint(Offset(-0.25f, 0f))
+    }
+
+    /** Confirmed where it stood, a black already read is left as it is; asked or skipped, it is laid there. */
+    @Test
+    fun unmovedOverABlackLaidItReadsNothing() {
+        m.photo = m.photo?.copy(baseLaid = true)
+        placed()
         m.dropPoint()
-        m.placePoint()
-        assertEquals(Offset(0.5f, 0.5f), m.basePoint)
+        assertNull(m.basePoint)
+        assertEquals(0, m.basePicked)
+        m.photo = m.photo?.copy(baseLaid = false)
+        placed()
+        m.dropPoint()
+        assertEquals(1, m.basePicked)
     }
 
     /** Twin: put down or flicked away, nothing is laid. */

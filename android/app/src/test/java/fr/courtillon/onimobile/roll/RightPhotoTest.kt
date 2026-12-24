@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.roll
 
 import androidx.compose.ui.geometry.Offset
+import androidx.lifecycle.viewModelScope
 import fr.courtillon.onimobile.shots.alone
 import fr.courtillon.onimobile.shots.done
 import fr.courtillon.onimobile.shots.held
@@ -9,6 +10,8 @@ import fr.courtillon.onimobile.shots.paparazzi
 import fr.courtillon.onimobile.shots.slider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
@@ -32,6 +35,7 @@ import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
 import uniffi.oni_mobile_ffi.Picture
 import uniffi.oni_mobile_ffi.Readout
+import uniffi.oni_mobile_ffi.ScanPoint
 import uniffi.oni_mobile_ffi.View
 import uniffi.oni_mobile_ffi.Watcher
 import uniffi.oni_mobile_ffi.Zoom
@@ -106,6 +110,9 @@ internal class Rolled(private val first: Photo) : Core(NoHandle) {
         told("paste on ${indices?.joinToString()}")
         return 1u
     }
+    /** Where each photo holds the black laid, as the engine finds it. */
+    val holds = java.util.concurrent.ConcurrentHashMap<Int, ScanPoint>()
+    override fun findBase(): ScanPoint? = holds[open].also { told("find") }
     override fun pickBase(x: Double, y: Double): Photo {
         if (refuses) throw OniException.Failed("the disk is full")
         told("base")
@@ -306,11 +313,9 @@ class RightPhotoTest {
     /** The point comes back on the same place of the scan, whichever way the photo lies since. */
     @Test
     fun theBlacksPointTurnsWithItsPhoto() = roll {
-        m.basePoint = Offset(0.1f, 0.2f)
-        m.dropPoint()
         val back = { turns: Int, mirrored: Boolean ->
-            m.photo = m.photo!!.copy(quarterTurns = turns.toUInt(), mirrored = mirrored)
-            m.placePoint()
+            m.photo = m.photo!!.copy(baseShown = ScanPoint(0.1, 0.2), quarterTurns = turns.toUInt(), mirrored = mirrored)
+            runBlocking { m.placePoint() }
             m.basePoint!!
         }
         val near = { a: Offset, b: Offset -> assertEquals("$a, $b", 0f, (a - b).getDistance(), 0.001f) }
@@ -320,8 +325,17 @@ class RightPhotoTest {
         near(Offset(0.9f, 0.8f), back(2, false))
         near(Offset(0.9f, 0.2f), back(0, true))
         near(Offset(0.8f, 0.9f), back(1, true))
-        // Another photo of the roll takes the roll's, on the same place of its own scan.
-        m.photo = m.photo!!.copy(index = 5u)
-        near(Offset(0.2f, 0.9f), back(1, false))
+    }
+
+    /** Never the last photo's place on another: each is asked where it holds the black, and one that shows none has it at its centre. */
+    @Test
+    fun eachPhotoHasTheBlacksPointOnItsOwnFilm() = roll {
+        val here = m.photo!!.index.toInt()
+        core.holds[here] = ScanPoint(0.25, 0.5)
+        val placed = { m.basePoint = null; m.viewModelScope.launch { m.placePoint() }; until { m.basePoint != null }; m.basePoint }
+        m.photo = m.photo!!.copy(baseShown = null, quarterTurns = 0u, mirrored = false)
+        assertEquals(Offset(0.25f, 0.5f), placed())
+        core.holds.clear()
+        assertEquals(Offset(0.5f, 0.5f), placed())
     }
 }
