@@ -51,7 +51,6 @@ import fr.courtillon.onimobile.ds.FrameFormatStyle
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.clearsCutout
 import fr.courtillon.onimobile.ds.fade
-import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 import uniffi.oni_mobile_ffi.Film
@@ -81,15 +80,14 @@ internal fun FormatRow(chosen: FilmFormat?, film: Film, modifier: Modifier = Mod
     val s = FrameFormatStyle
     val said = stringResource(R.string.a11y_frame_format)
     BoxWithConstraints(modifier.fillMaxWidth().clearsCutout().padding(vertical = s.over)) {
-        val least = s.cell * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val cell = (maxWidth - s.side).let { it / (floor(it / least - s.cut).coerceAtLeast(1f) + s.cut) }
+        val card = FilmStepStyle.card(maxWidth)
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = s.side).selectableGroup().semantics {
                 contentDescription = said
                 collectionInfo = CollectionInfo(1, FORMATS.size)
             },
         ) {
-            FORMATS.forEachIndexed { i, f -> key(f) { FormatCell(f, film, i, f == chosen, cell) { pick(f) } } }
+            FORMATS.forEachIndexed { i, f -> key(f) { FormatCell(f, film, i, f == chosen, card) { pick(f) } } }
         }
     }
 }
@@ -104,8 +102,10 @@ private fun FormatCell(format: FilmFormat?, film: Film, i: Int, taken: Boolean, 
     // Brought in with the row's end beside it: the last one never stands against the screen's edge.
     LaunchedEffect(taken) { if (taken) place.bringIntoView(with(density) { Rect(-FrameFormatStyle.side.toPx(), 0f, (wide + FrameFormatStyle.side).toPx(), 1f) }) }
     val name = stringResource(formatName(format))
+    // Too long for its card at a large type, a name breaks after its hyphen or between two syllables.
+    val broken = remember(name) { hyphenated(name).replace("-", "-\u200B") }
     PickCell(
-        name, if (format == null) stringResource(R.string.a11y_frame_auto) else name, taken,
+        broken, if (format == null) stringResource(R.string.a11y_frame_auto) else name, taken,
         Modifier.bringIntoViewRequester(place).width(wide).semantics { collectionItemInfo = CollectionItemInfo(0, 1, i, 1) },
         FilmStepStyle.lines,
         picked = {

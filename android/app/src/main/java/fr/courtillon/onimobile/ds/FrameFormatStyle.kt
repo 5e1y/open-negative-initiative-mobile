@@ -8,9 +8,6 @@ import uniffi.oni_mobile_ffi.FilmFormat
 
 /** The frames a film may hold, each a piece of its own film cut round them, on the canisters' cells. Lengths in mm where said. */
 object FrameFormatStyle {
-    /** A cell's least width, and how much of the last one in view is seen, so the row is seen to slide. */
-    val cell = StockStyle.cell
-    const val cut = 0.5f
     /** The row's ends from the screen's sides, those of the canisters, and the air over it and under it. */
     val side = FilmStepStyle.side
     val over = DS.Space.s
