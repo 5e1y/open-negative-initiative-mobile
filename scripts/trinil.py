@@ -17,8 +17,8 @@ USED = [
     "WaterDrop", "Contrast", "Moon", "ArrowMinimize", "FilmRoll", "LightAera", "FileScan",
     # categories
     "ColorPalette", "LightBulbOn", "Printer", "Display", "Sparkle", "Scan", "SlidersHorizontal",
-    # kinds, the measuring window, the dust's tool, lock
-    "SliderHorizontal", "List", "Keyboard", "Viewport", "Bandage", "LockLocked",
+    # kinds, the measuring window, the dust and the laboratory, lock
+    "SliderHorizontal", "List", "Keyboard", "Viewport", "Bandage", "LabFlask", "LockLocked",
     # what links a photo's conversion to its roll
     "Link", "LinkAdd", "LinkUnlinked",
     # geometry

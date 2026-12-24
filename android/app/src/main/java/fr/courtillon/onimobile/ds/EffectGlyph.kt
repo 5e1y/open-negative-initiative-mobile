@@ -89,6 +89,12 @@ fun frameIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.VIEWPORT, size)
 /** The dust and scratches healed: a bandage. */
 fun dustIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.BANDAGE, size)
 
+/** The laboratory for ruined negatives: a flask. */
+fun labIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.LAB_FLASK, size)
+
+/** The amount of what is laid, over its picture: a slider's tracks. */
+fun doseIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.SLIDERS_HORIZONTAL, size)
+
 /** A single photo's type, negative or positive: a frame of two halves, minus and plus. */
 fun kindOfPhotoIcon(size: Dp): ImageVector = trinilAt(OniPaths.PHOTO_KIND, size)
 

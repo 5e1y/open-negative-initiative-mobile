@@ -100,6 +100,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** The laboratory for ruined negatives, its recipes laid on the whole photo: a tool as the black's point. */
+    data object Lab : Effect {
+        override val key get() = "lab"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** How a negative is converted, on its film or on its extremes: a roll's photos share the choice, a single photo has its own. */
     data object Conversion : Effect {
         override val key get() = "conversion"
@@ -132,7 +139,7 @@ fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean 
     if (conversion) add(Effect.Conversion)
     if (stock) add(Effect.Stock)
     for (b in blocks) {
-        if (b.controls.isEmpty() || b.roll || b.frame) continue
+        if (b.controls.isEmpty() || b.roll || b.frame || b.laboratory) continue
         val whys = b.controls.map { it.idleWhy() }
         val first = whys.first()
         if (first != null && whys.all { it == first }) {
@@ -158,7 +165,7 @@ val Effect.field: Control.Field? get() = (this as? Effect.Live)?.control as? Con
 val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Stock
 
 /** Whether the effect is a tool laid on the photo, never a tile of the row. */
-val Effect.tool: Boolean get() = this is Effect.Base || this is Effect.Frame || this is Effect.Dust
+val Effect.tool: Boolean get() = this is Effect.Base || this is Effect.Frame || this is Effect.Dust || this is Effect.Lab
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
@@ -166,7 +173,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
     is Effect.Geometry -> angle?.id == id
-    Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Conversion, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock -> false
 }
 
 /**
