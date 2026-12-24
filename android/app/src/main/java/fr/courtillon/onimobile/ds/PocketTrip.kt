@@ -58,9 +58,12 @@ internal val PocketShape.lip: Float
         else -> 0f
     }
 
-/** A photo's picture as its print shows it, cut to whatever shape the print takes. */
-internal class Picture(val image: ImageBitmap) {
+/** A photo's picture as its print shows it, cut to whatever shape the print takes; `bare`, it is a sheet of its own, whole and with no border. */
+internal class Picture(val image: ImageBitmap, val bare: Boolean = false) {
     val brush = ShaderBrush(ImageShader(image))
+    /** The border of its print, in units, and the print's size: a bare one's own shape, no larger than a photo's. */
+    val border: Float get() = if (bare) 0f else PocketStyle.printBorder
+    val size: Size get() = if (bare) fitted(Rect(0f, 0f, PocketStyle.printWide, PocketStyle.printTall), image.width.toFloat() / image.height).size else Size(PocketStyle.printWide, PocketStyle.printTall)
     fun crop(aspect: Float): Rect {
         val (w, h) = image.width.toFloat() to image.height.toFloat()
         val size = if (w / h > aspect) Size(h * aspect, h) else Size(w, w / aspect)
@@ -128,25 +131,27 @@ internal class PocketCast(val art: PocketArt, val sticker: PocketSticker?, val w
         val (plane) = slot(s, k, n, fan, climbed, down)
         val p = PocketStyle
         val soft = art.print
+        val size = picture?.size ?: Size(p.printWide, p.printTall)
+        val corner = if (picture?.bare == true) 0f else p.printCorner
         withTransform({ transform(plane.seen()) }) {
-            translate(-p.printWide / 2 + soft.area.left, -p.printTall / 2 + soft.area.top) { scale(1 / art.scale, 1 / art.scale, Offset.Zero) { drawImage(soft.image) } }
-            translate(0f, -p.printTall / 2) { paper(picture, Size(p.printWide, p.printTall), p.printBorder, 0f, p.printTall, p.printCorner) }
-            translate(-p.printWide / 2, -p.printTall / 2) { drawRoundRect(p.gloss, Offset.Zero, Size(p.printWide, p.printTall), CornerRadius(p.printCorner)) }
+            if (picture?.bare != true) translate(-p.printWide / 2 + soft.area.left, -p.printTall / 2 + soft.area.top) { scale(1 / art.scale, 1 / art.scale, Offset.Zero) { drawImage(soft.image) } }
+            translate(0f, -size.height / 2) { paper(picture, size, picture?.border ?: p.printBorder, 0f, size.height, corner) }
+            translate(-size.width / 2, -size.height / 2) { drawRoundRect(p.gloss, Offset.Zero, size, CornerRadius(corner)) }
         }
     }
 
     /** How many units print `k` of `n` climbs to be just clear of the pocket's edge. */
     fun climb(s: Stand, k: Float, n: Int): Float = slot(s, k, n, 1f, 1f).second
 
-    /** The print at slot `k` just clear of the pocket's edge, and how far in pixels it climbed to be. */
-    fun clear(s: Stand, pose: PocketPose, k: Float, n: Int, fan: Float): Pair<Airborne, Float> {
+    /** The print of `picture` at slot `k` just clear of the pocket's edge, and how far in pixels it climbed to be. */
+    fun clear(s: Stand, pose: PocketPose, k: Float, n: Int, fan: Float, picture: Picture? = null): Pair<Airborne, Float> {
         val (plane, climb) = slot(s, k, n, fan, 1f)
         val p = PocketStyle
         val at = plane.point(0f, 0f)
         val across = plane.point(p.printWide / 2, 0f) - plane.point(-p.printWide / 2, 0f)
         val grow = across.getDistance() / (p.printWide * unit) * pose.scale
         val lean = Math.toDegrees(atan2(across.y, across.x).toDouble()).toFloat()
-        return Airborne(out(at, pose), Size(p.printWide, p.printTall) * grow, p.printBorder * grow, pose.tilt.rise, pose.tilt.turn, lean) to climb * unit * grow
+        return Airborne(out(at, pose), (picture?.size ?: Size(p.printWide, p.printTall)) * grow, (picture?.border ?: p.printBorder) * grow, pose.tilt.rise, pose.tilt.turn, lean) to climb * unit * grow
     }
 }
 

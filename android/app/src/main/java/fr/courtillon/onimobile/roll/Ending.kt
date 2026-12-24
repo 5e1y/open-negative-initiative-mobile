@@ -24,7 +24,12 @@ data class Ending(
     val skipped: Set<Int>,
     val seconds: List<Double>,
     val total: Double,
+    /** Every photo asked is on one contact sheet, `written` naming it for each. */
+    val sheet: Boolean = false,
 ) {
+    /** The files written, in the order asked. */
+    val files: List<String> get() = asked.mapNotNull { written[it] }.distinct()
+
     /** The photos still to write: not written, or written and no longer `current` (edited since), and not skipped. */
     fun left(current: (Int) -> Boolean): List<Int> = asked.filter { it !in skipped && !(it in written && current(it)) }
 
@@ -44,7 +49,7 @@ data class Ending(
 
     /** A resumed run merged in: its files added, its time summed, its end and fault the ending's own. */
     fun then(e: Exported): Ending {
-        val run = of(asked, jpeg, e)
+        val run = of(asked, jpeg, e, sheet)
         return run.copy(
             written = written + run.written,
             folder = e.folder.ifEmpty { folder },
@@ -57,12 +62,12 @@ data class Ending(
 
     companion object {
         /** The end of a first run over `asked`, in `jpeg` or TIFF; files mapped to their photos, never by order. */
-        fun of(asked: List<Int>, jpeg: Boolean, e: Exported): Ending {
+        fun of(asked: List<Int>, jpeg: Boolean, e: Exported, sheet: Boolean = false): Ending {
             val failure = e.failure
             val at = failure?.photo?.toInt()
             return Ending(
                 asked = asked,
-                written = e.photos.map { it.toInt() }.zip(e.files).toMap(),
+                written = e.photos.map { it.toInt() }.let { on -> if (sheet) e.files.singleOrNull()?.let { file -> on.associateWith { file } }.orEmpty() else on.zip(e.files).toMap() },
                 folder = e.folder,
                 jpeg = jpeg,
                 how = when {
@@ -77,6 +82,7 @@ data class Ending(
                 skipped = emptySet(),
                 seconds = e.seconds,
                 total = e.total,
+                sheet = sheet,
             )
         }
     }

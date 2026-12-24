@@ -68,4 +68,6 @@ object ContactStyle {
     val side = 320.dp
     /** The most of the screen's height the keys may take before they scroll. */
     const val keysMost = 0.62f
+    /** The scopes and the formats share a line this wide, the size of the words told in; narrower, each has its own. */
+    val abreast = 344.dp
 }

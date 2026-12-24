@@ -96,6 +96,11 @@
     <string name="format">Format</string>
     <string name="export_photo">Photo</string>
     <string name="export_roll">Rouleau</string>
+    <string name="export_sheet">Planche</string>
+    <string name="export_sheet_one">Exporter la planche-contact</string>
+    <string name="sheet_in">Planche-contact dans %1$s</string>
+    <string name="view_sheet">Ouvrir la planche</string>
+    <string name="sheet_developed">Planche-contact exportée</string>
     <string name="close">Fermer</string>
     <string name="tiff">TIFF</string>
     <string name="jpeg">JPEG</string>

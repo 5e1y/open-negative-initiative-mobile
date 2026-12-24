@@ -68,10 +68,11 @@ object ExportNotices {
         val title = when {
             job.failed != null -> context.getString(R.string.export_failed_at, files.size, job.total)
             job.halted -> context.getString(R.string.export_stopped_at, files.size, job.total)
+            job.sheet -> context.getString(R.string.sheet_developed)
             job.whole -> context.getString(R.string.roll_developed)
             else -> context.getString(R.string.photo_developed)
         }
-        val text = if (job.halted) job.roll else context.resources.getQuantityString(R.plurals.photos_ready, files.size, files.size)
+        val text = if (job.halted || job.sheet) job.roll else context.resources.getQuantityString(R.plurals.photos_ready, files.size, files.size)
         val builder = Notification.Builder(context, DONE)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
@@ -91,9 +92,9 @@ object ExportNotices {
         context.getSystemService(NotificationManager::class.java).notify(ENDED, builder.build())
     }
 
-    /** The picture an end shows: the lone photo as it was written, else the roll's cover, else a strip tile. */
+    /** The picture an end shows: the lone photo or the contact sheet as it was written, else the roll's cover, else a strip tile. */
     private fun picture(context: Context, job: ExportJob, files: List<File>): Bitmap? {
-        val lone = files.singleOrNull()?.takeIf { !job.whole && job.jpeg }
+        val lone = files.singleOrNull()?.takeIf { (!job.whole || job.sheet) && job.jpeg }
         val cover = File(coverOf(context, job.folder), "0.jpg")
         return listOfNotNull(lone, cover).firstNotNullOfOrNull(::decoded) ?: job.indices.firstNotNullOfOrNull { Exports.tile(it.toInt()) }
     }

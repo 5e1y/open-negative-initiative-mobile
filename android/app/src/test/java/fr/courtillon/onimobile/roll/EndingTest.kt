@@ -41,6 +41,20 @@ class EndingTest {
     }
 
     @Test
+    fun aContactSheetIsOneFileEveryPhotoIsOn() {
+        val file = "$folder/sheet.jpg"
+        val done = Ending.of(roll, true, run(roll).copy(files = listOf(file)), sheet = true)
+        assertTrue(done.whole)
+        assertEquals(listOf(file), done.files)
+        // Stopped, nothing is written and the whole sheet is still to do.
+        val stopped = Ending.of(roll, true, run(emptyList(), stopped = true), sheet = true)
+        assertEquals(roll, stopped.left)
+        assertEquals(listOf(file), stopped.then(run(roll).copy(files = listOf(file))).files)
+        // Twin: read as a file a photo, the one file would be the first photo's alone.
+        assertEquals(1, Ending.of(roll, true, run(roll).copy(files = listOf(file))).written.size)
+    }
+
+    @Test
     fun filesLandingOutOfOrderAreMappedByTheirPhotos() {
         val e = Ending.of(listOf(4, 7, 9), true, run(listOf(9, 4)).copy(files = listOf("$folder/9.jpg", "$folder/4.jpg"), stopped = true))
         assertEquals("$folder/4.jpg", e.written[4])
