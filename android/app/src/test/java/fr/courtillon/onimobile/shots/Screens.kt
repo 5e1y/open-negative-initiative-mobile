@@ -584,26 +584,6 @@ fun blocks(french: Boolean): List<Block> {
     )
 }
 
-/** The roll's film block: its stock, a choice of more than twenty in their makers' groups, laid first. */
-fun stockBlock(french: Boolean): Block {
-    // Keys as the engine's canisters name them, so each row with a fixture canister draws its own.
-    val makers = listOf(
-        "Kodak" to listOf("portra160" to "Portra 160", "portra400" to "Portra 400", "portra800" to "Portra 800", "ektar100" to "Ektar 100", "gold200" to "Gold 200", "ultramax400" to "Ultramax 400", "colorplus200" to "ColorPlus 200", "proimage100" to "Pro Image 100"),
-        "Fujifilm" to listOf("pro400h" to "Pro 400H", "superia-xtra400" to "Superia 400", "c200" to "C200", "velvia50" to "Velvia 50", "provia100f" to "Provia 100F"),
-        "Ilford" to listOf("hp5" to "HP5 Plus", "fp4" to "FP4 Plus", "delta400" to "Delta 400", "xp2" to "XP2 Super"),
-        "Cinestill" to listOf("800t" to "800T", "400d" to "400D", "50d" to "50D"),
-        "Lomography" to listOf("color100" to "Color 100", "color400" to "Color 400", "color800" to "Color 800"),
-    )
-    val options = makers.flatMap { (maker, stocks) -> stocks.map { (key, name) -> Entry("${maker.lowercase()}-$key", name, maker) } }
-    return Block(
-        if (french) "Pellicule" else "Roll",
-        if (french) "Film" else "Film",
-        "FILM",
-        listOf(choice("film.stock", if (french) "Film" else "Film", options, "kodak-portra400")),
-        roll = true,
-    )
-}
-
 /**
  * Blocks whose controls stand idle on the photo, each with the engine's reason: the flat-field's three for one same
  * reason, an idle slider Prepare can bring in beside a live one, an idle switch no Prepare changes.
@@ -657,6 +637,7 @@ val fixtureGlyphs = mapOf(
     FIELD to "FIELD", "filtration.red" to "FILTER", "filtration.green" to "FILTER",
     "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
     "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "grain" to "GRAIN",
+    "tone.paper" to "PAPER", "vignette" to "VIGNETTE", "effects.vignette-shape" to "VIGNETTE_SHAPE",
 )
 
 /** The block glyph names the engine's `blockGlyph()` gives the fixture's categories, by `categoryKey`, in both languages. */

@@ -92,6 +92,7 @@
     <string name="reset">Réinitialiser</string>
     <string name="rotate">Pivoter 90°</string>
     <string name="mirror">Miroir</string>
+    <string name="mirror_none">Normal</string>
     <string name="export">Exporter</string>
     <string name="format">Format</string>
     <string name="export_photo">Photo</string>

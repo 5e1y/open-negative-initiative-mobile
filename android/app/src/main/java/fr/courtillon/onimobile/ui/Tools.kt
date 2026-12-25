@@ -75,6 +75,7 @@ import fr.courtillon.onimobile.roll.tool
 import fr.courtillon.onimobile.roll.holds
 import fr.courtillon.onimobile.roll.id
 import fr.courtillon.onimobile.roll.openOf
+import fr.courtillon.onimobile.roll.pictured
 import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.flow.drop
 import uniffi.oni_mobile_ffi.Block
@@ -405,8 +406,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
         val logic = rememberToolsLogic(m, state, side = false)
         val films = triesFilms(m, logic.open)
         val conversions = picturesConversions(logic.open)
-        val recipes = picturesRecipes(logic.open)
-        val tier = rememberTier(logic.open, films || conversions || recipes)
+        val tier = rememberTier(logic.open, films || conversions || logic.open?.pictured == true)
         val squared = logic.open?.field != null
         val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
         LaunchedEffect(travels) { moving(travels) }
@@ -430,7 +430,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
             Deck(m, logic, state, tier, size, wide, square, asks, Modifier.gridFollows(3).laid("deck"))
             FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
             ConversionRow(m, conversions, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
-            LabRow(m, recipes, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd)) { state.dosing = true }
+            VariantRows(m, logic, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd)) { state.dosing = true }
         }
     }
 }
@@ -476,7 +476,7 @@ private fun SideControl(m: RollModel, logic: ToolsLogic, state: ToolsState, size
             TieKey(m, conversions)
             ConversionRow(m, conversions, min(size.carousel, height), Modifier.weight(1f))
         }
-        LabRow(m, picturesRecipes(logic.open), min(size.carousel, height), Modifier.align(Alignment.Center).then(clear)) { state.dosing = true }
+        VariantRows(m, logic, min(size.carousel, height), Modifier.align(Alignment.Center).then(clear)) { state.dosing = true }
     }
 }
 

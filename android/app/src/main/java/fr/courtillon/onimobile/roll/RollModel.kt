@@ -46,13 +46,10 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.animation.core.animate
 import androidx.compose.ui.platform.AndroidUiDispatcher
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
@@ -78,7 +75,6 @@ import uniffi.oni_mobile_ffi.stripsAmong
 import uniffi.oni_mobile_ffi.blockGlyph
 import uniffi.oni_mobile_ffi.Bands
 import uniffi.oni_mobile_ffi.Change
-import uniffi.oni_mobile_ffi.CopiedSettings
 import uniffi.oni_mobile_ffi.Orientation
 import fr.courtillon.onimobile.ds.OrientStyle
 import fr.courtillon.onimobile.ds.PreparingStyle
@@ -893,9 +889,19 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var windowShown by mutableStateOf(false)
     /** Whether a finger has a side or a corner of that window: the stage takes nothing from it. */
     var windowHeld = false
-    /** The laboratory laid on the open photo, and the photo drawn on each of its recipes. */
+    /** The laboratory laid on the open photo. */
     val laboratory: Laboratory? get() = laboratory(blocks)
-    val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key -> quiet { it.choicePicture(i.toUInt(), id, key, ConversionsStyle.side) }?.image() }
+    /** The open photo drawn on each variant of the setting open: its type, its paper, a recipe, its mirror. */
+    val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key ->
+        quiet {
+            val (at, side) = i.toUInt() to ConversionsStyle.side
+            when (id) {
+                Effect.Kind.key -> it.filmPicture(at, Film.valueOf(key.orEmpty()), side)
+                Effect.Geometry(mirror = true).key -> it.mirrorPicture(at, key.toBoolean(), side)
+                else -> it.choicePicture(at, id, key, side)
+            }
+        }?.image()
+    }
     /** The open photo's dust, while its tool is up. */
     val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
     /** Where the black's point was laid by itself on the open photo: let go there, it reads nothing new. */
@@ -3647,9 +3653,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         return edited { it.restControl(id) }
     }
 
-    fun choose(id: String, key: String?) = edited { it.choose(id, key) }
-
-    /** Option `key` turned to on a wheel: each detent waits for the last one's edit, and only the latest waits at all. */
+    /** Option `key` picked on its picture: a tap waits for the last one's edit, and only the latest waits at all; the others' pictures stand. */
     fun pick(id: String, key: String?) {
         picks.trySend(id to key)
     }
@@ -4765,7 +4769,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }
         // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
         viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
-        viewModelScope.launch { for ((id, key) in picks) choose(id, key).join() }
+        viewModelScope.launch { for ((id, key) in picks) edited(repicture = false) { it.choose(id, key) }.join() }
         // Notches follow one another on the engine's thread, each one's readout handed to Main without waiting for it,
         // so the next value is sent as soon as the last is laid; the slider alone is read back, the panel on the lift.
         viewModelScope.launch(work) {

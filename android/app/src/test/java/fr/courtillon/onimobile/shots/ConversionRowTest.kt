@@ -23,7 +23,7 @@ internal fun RollModel.pictures() = picture(photo!!.conversions.withIndex().asso
 private const val SETTLED = 900L
 private const val FPS = 20
 
-/** A negative's conversions, each swatch the open photo converted, their whole names under them and the chain over them. */
+/** A negative's conversions, each swatch the open photo converted, their whole names on them and the chain over them. */
 abstract class ConversionRowShots(private val name: String, device: DeviceConfig) {
     @get:Rule
     val paparazzi = paparazzi("fr", device)

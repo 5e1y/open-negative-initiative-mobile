@@ -60,7 +60,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   (`Photo.conversions`): Pellicule, the film's own proportions, only to a photo already standing on it, and to black and white.
 - **The conversions are swatches, the open photo in each** (owner's ask, 2026-12-23: simpler than the wheel, which cut their names): a row in
   the open control's place, like the digital films' (`ui/SwatchRow.kt`), the check at its end. Each shows the photo as that conversion
-  would lay it (`Core::whites_picture`), its edits included, over its whole name. All stand in view side by side, scrolling only where
+  would lay it (`Core::whites_picture`), its edits included, its whole name on it (`editor.md`, 2026-12-25). All stand in view side by side, scrolling only where
   that would make them too thin. A tap lights one at once; what is drawn stays until its next picture lands, asked again after an edit or an undo.
 - **No matrix, and no switch for one** (owner's call, 2026-12-23): a negative is read in its camera's own channels, so each body
   keeps its own rendering, the generic film's proportions set there. A roll or a photo laid through the matrix before comes off it as
@@ -90,7 +90,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   generic film, a colour picture under no orange mask a digital photo shot on the neutral film (owner, 2026-12-20: the
   digital pipe), its Film block's effects in the row.
 - **No Prepare, and nothing to measure**: the accuracy card says Améliorer la précision grâce au rouleau instead and opens the choice of other photos (`ui/Gather.kt`, `Core::readable_together`, `Core::read_together`, owner's call, 2026-12-20): each keeps its own base and conversion on the lights of them all.
-- **Its row leads with Type de photo**, the three types in tabs, a photo misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
+- **Its row leads with Type de photo**, the photo under each of the three types (`editor.md`, 2026-12-25), one misread read again at a tap (`Core::set_film`; owner, 2026-12-20), then
   the base (a negative's), then, after the conversion, **Pellicule**, a sheet of the type's tabs (Couleur, N&B, Numérique: `Core::set_film`, a
   photo misread read again) over that type's stock list (`screens.md`; `Core::set_stock`, the base kept; a digital photo's films in a row of their own, `editor.md`), opened by itself once the base
   is picked.

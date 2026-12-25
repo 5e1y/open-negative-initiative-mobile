@@ -12,7 +12,6 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import uniffi.oni_mobile_ffi.Block
-import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Readout
 
@@ -37,7 +36,7 @@ abstract class LabRowShots(private val name: String, device: DeviceConfig, priva
     protected fun ruined(laid: String?, silver: Boolean = false): RollModel = model(paparazzi.context).apply {
         blocks = blocks(french) + laboratoryBlock(french, laid, silver)
         val c = laboratory!!.recipes
-        tried.lay(c, c.options.withIndex().associate { (i, o) -> o.key to scene(384, 256, 5, muted = i % 2 == 1) })
+        tried.lay(c.id, c.options.withIndex().associate { (i, o) -> o.key to scene(384, 256, 5, muted = i % 2 == 1) })
     }
 
     protected fun shot(name: String, m: RollModel, tool: Effect? = Effect.Lab, dosing: Boolean = false) =
@@ -70,11 +69,11 @@ class LabRowTest : LabRowShots("row", phone("fr")) {
         val m = ruined(null)
         val c = m.laboratory!!.recipes
         val drawn: ImageBitmap = placeholder(4, 4)
-        m.tried.lay(c, mapOf("a" to drawn))
-        assertEquals(drawn, m.tried.picture(c, "a"))
-        assertNull(m.tried.picture(c.copy(id = "another"), "a"))
+        m.tried.lay(c.id, mapOf("a" to drawn))
+        assertEquals(drawn, m.tried.picture(c.id, "a"))
+        assertNull(m.tried.picture("another", "a"))
         m.photo = m.photo?.copy(index = 5u)
-        assertNull(m.tried.picture(c, "a"))
+        assertNull(m.tried.picture(c.id, "a"))
     }
 }
 

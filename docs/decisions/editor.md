@@ -71,7 +71,7 @@ Owner's calls, 2026-12-23: the open control always standing over the effects too
 - **The effects' row opens each effect where it stands**: the swatch tapped grows into its control's face at the row's own
   height, its neighbours parting from it and fading, and Done, a check at the
   row's right (owner's call, 2026-12-24, over a back arrow at its left), folds the face into its swatch again. It keeps that corner whatever
-  is open. The phone's own back does the same. The photo keeps the height the second tier took, and does not move for a slider, a wheel or a switch.
+  is open. The phone's own back does the same. The photo keeps the height the second tier took, and does not move for a slider or a wheel.
 - **The row is hidden while an effect is open** ("Cachée", chosen over a row kept small under the control).
 - **The face says its effect's name over its value**, the ringed swatch that said it being gone.
 - A photo opens on the row; an undo, the film base asked and a digital photo's films open their own face.
@@ -95,7 +95,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
 
 - **One freely scrolling list of equal square swatches** (84 dp, 76 compact; icon over a name of up to two lines centred in their room, never bold, every section the same grey, each on the same quiet ground, quieter than a slider's blob, that the ring alone marks when open; owner, r28, r29, r32): a tap opens
   one, the open one ringed 2 dp all round in a superellipse of 28, no fill, the name as clear of the ring below as the icon above (r27), scrolling never opens anything (owner's list, 2026-12-18), its
-  slider, tabs, wheel, switch or row of looks to try (the films, the conversions) taking the row's own place (above), or, on its side, the row under the photo. A long press on an icon grows its block's menu
+  slider, wheel or row of looks to try (the films, the conversions, the choices below) taking the row's own place (above), or, on its side, the row under the photo. A long press on an icon grows its block's menu
   from it: the block's name, then More's own row putting it back on its prepared settings.
 - **A glyph is simple and each setting has its own** (owner, 2026-12-22): Trinil's where it holds one, else drawn on its grid
   and to its spacing (`ds/README.md`), serious with a little wit where the setting invites it (the secret sauce is a cauldron
@@ -132,6 +132,22 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   end opens the whole list and its search; on its side the lens alone leads the row.
 - A negative keeps its value row and the panel: its stock is what it was shot on, not a look to try.
 
+## A choice is seen on the photo
+
+Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): the tabs, the paper's wheel and Miroir's switch looked ill kept.
+
+- **Type de photo, Papier, the vignette's Forme, Miroir and the laboratory's recipes are each a row of swatches** (`ui/VariantRow.kt`), the
+  Conversion's own: the open photo as each choice would leave it. A tap lays it, the row stays, Done folds it. Miroir's two are Normal and Miroir.
+- **The engine draws every picture** (`Core::film_picture`, `mirror_picture`, `choice_picture`), the chosen one first, then outward from it. A type read
+  another way decodes the file again, the slowest: its swatch shows the wait's mark meanwhile, and lays the same at a tap.
+- **The photo fills its swatch, its name on it over a light veil** (owner's call, the same day, the picture over its name on a grey ground being
+  refused), the Conversion's row with them: `ConversionSwatch` is the one face of all. The veil rises from the foot to just over the name, no
+  further, so the colours above are the photo's own; a close dark about the letters keeps 4.5:1 on a white photo where the veil alone would
+  have to be heavy. The chosen photo draws in from its ring, the dark between them, so the ring is seen on any picture.
+- **A paper is named whole**: where the row scrolls, its swatches widen together until the longest name holds on its two lines, up to half the row, as
+  two of Fujifilm's differ by their last word alone. The maker's name is left out, the house's own kept.
+- **The wheel is left to the white balance's keys** on the phone's side.
+
 ## Its controls
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
@@ -142,7 +158,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 - **A slider on notches alone** (a digital photo's grain, halation, bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's
   foot, the rest's ringed, the one stood on a pill; a drag walks a notch per dot's spacing with a tick, a tap lands on the dot
   under it, − and + a notch each.
-- **A choice too long for tabs is a wheel on the slider's face**, turned by a drag with a tick per option or by its ‹ ›, no list (r29). A slider and a wheel (Auto, paper) share one face kept, their contents handed over on it, the drum turning in; a wheel's names are whole, at least a gap apart (owner, r33).
+- **The white balance's keys, on the phone's side, are a wheel on the slider's face**, turned by a drag with a tick per option or by its ‹ ›, no list (r29). A slider and a wheel share one face kept, their contents handed over on it, the drum turning in; a wheel's names are whole, at least a gap apart (owner, r33).
   On its side, the square put away, the white balance's keys turn on it and end on Custom (`keys_by_hand`), chosen, once the square moved by hand (r31).
 - **A hand's sweep through a choice is one undo step** (`Core::begin_gesture` holds every command until it lifts). Undo and Redo open the effect they changed.
 - **Undo or Redo held runs on step by step** (owner's call, 2026-12-23, on a mock-up): each step follows the last sooner, from 260 to 110 ms
