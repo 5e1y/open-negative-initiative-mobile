@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -116,6 +115,21 @@ internal fun nameLines(names: List<String>, wide: Dp): Int {
     val room = with(LocalDensity.current) { (wide - ConversionsStyle.inset * 2).roundToPx() }
     return remember(names, style, room) {
         names.maxOfOrNull { measurer.measure(it, style, constraints = Constraints(maxWidth = room)).lineCount }?.coerceIn(1, ToolsStyle.labelLines) ?: 1
+    }
+}
+
+/** The narrowest a swatch of a scrolling row `tall` high stands in `room` for each of `names` to be read whole: two alike to their last word are told apart. */
+@Composable
+internal fun nameWide(names: List<String>, room: Dp, tall: Dp): Dp {
+    val style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true))
+    val measurer = rememberTextMeasurer(0)
+    val density = LocalDensity.current
+    return remember(names, style, room, tall, density) {
+        val whole = { wide: Dp ->
+            val within = Constraints(maxWidth = with(density) { (wide - (ConversionsStyle.inset + ConversionsStyle.nameSide) * 2).roundToPx() })
+            names.all { measurer.measure(it, style, constraints = within).lineCount <= ToolsStyle.labelLines }
+        }
+        ConversionsStyle.widths(room, tall).let { all -> all.firstOrNull(whole) ?: all.last() }
     }
 }
 

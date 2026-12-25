@@ -162,7 +162,7 @@ abstract class SideLineShots(private val name: String, device: DeviceConfig) {
         photo = photo!!.negative(true).copy(window = Window(0.05, 0.07, 0.9, 0.86))
         blocks = blocks(true) + laboratoryBlock(true, "b")
         val c = laboratory!!.recipes
-        tried.lay(c, c.options.withIndex().associate { (i, o) -> o.key to scene(384, 256, 5, muted = i % 2 == 1) })
+        tried.lay(c.id, c.options.withIndex().associate { (i, o) -> o.key to scene(384, 256, 5, muted = i % 2 == 1) })
         pictures()
     }
 

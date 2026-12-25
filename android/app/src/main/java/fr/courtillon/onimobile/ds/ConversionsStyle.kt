@@ -3,6 +3,7 @@ package fr.courtillon.onimobile.ds
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** The conversions to choose from: the open photo on each, in the effects' own swatches. */
 object ConversionsStyle {
@@ -25,10 +26,20 @@ object ConversionsStyle {
     const val narrowest = 0.8f
     /** Room to spare, it widens to this share of its height, a name then on one line. */
     const val widest = 1.25f
+    /** The air a name keeps at its sides in a swatch widened for it, off the ring's corners. */
+    val nameSide = DS.Space.xs
+    /** Where the row scrolls, a swatch widens up to this share of its height for its name to be read whole. */
+    const val named = 1.75f
 
     /** Each of `n` swatches' width in a row `room` wide and `tall` high: all in view, whole points, else squares. */
     fun wide(room: Dp, tall: Dp, n: Int): Dp {
         val even = floor(((room - ToolsStyle.swatchEnds) / maxOf(n, 1)).value).dp
         return if (even >= tall * narrowest) minOf(even, tall * widest) else tall
+    }
+
+    /** The widths a swatch `tall` high may take in a row that scrolls, whole points from its square up, two of them always whole in `room`. */
+    fun widths(room: Dp, tall: Dp): List<Dp> {
+        val least = tall.value.roundToInt()
+        return (least..floor(minOf(tall * named, (room - ToolsStyle.swatchEnds) / 2).value).toInt().coerceAtLeast(least)).map { it.dp }
     }
 }

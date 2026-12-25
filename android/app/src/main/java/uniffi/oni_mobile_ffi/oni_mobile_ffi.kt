@@ -740,6 +740,8 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_export(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_ready_export(
 ): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_film_picture(
+): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_loose_tile(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_open_photos(
@@ -851,6 +853,8 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_extent(
 external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror_picture(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile(
 ): Int
@@ -1023,6 +1027,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_ready_export(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+external fun uniffi_oni_mobile_ffi_fn_method_core_film_picture(`ptr`: Long,`index`: Int,`film`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_loose_tile(`ptr`: Long,`apart`: RustBuffer.ByValue,`photo`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_open_photos(`ptr`: Long,`apart`: RustBuffer.ByValue,`added`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1134,6 +1140,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_
 external fun uniffi_oni_mobile_ffi_fn_method_core_file_picture(`ptr`: Long,`path`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_mirror_picture(`ptr`: Long,`index`: Int,`mirrored`: Byte,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_pasted_tile(`ptr`: Long,`index`: Int,`settings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1451,6 +1459,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_ready_export() != 15430) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_film_picture() != 25212) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_loose_tile() != 37307) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1617,6 +1628,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 22631) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror_picture() != 4991) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile() != 62250) {
@@ -2441,6 +2455,12 @@ public interface CoreInterface {
     fun `readyExport`()
     
     /**
+     * Photo `index`, a single one, as `set_film` would leave it on `film`, `side` on its long side, nothing laid; on its
+     * own film, as it stands. None once another photo is open: what it reads of itself is read with the state free.
+     */
+    fun `filmPicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture?
+    
+    /**
      * The tile of the loose photo at `photo`, whatever roll is open, `side` on its long side, drawn and kept as `thumbnail`
      * does: on the sidecar `apart` keeps of it, even while a roll holding it too is open.
      */
@@ -2746,6 +2766,12 @@ public interface CoreInterface {
      * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
      */
     fun `frameSizes`(): List<Extent?>
+    
+    /**
+     * Photo `index` as `mirror` would leave it where it stands otherwise than `mirrored`, else as it stands, `side` on its
+     * long side, nothing laid; none once another photo is open.
+     */
+    fun `mirrorPicture`(`index`: kotlin.UInt, `mirrored`: kotlin.Boolean, `side`: kotlin.UInt): Picture?
     
     /**
      * Photo `index`'s tile as `paste_settings` would leave it, its sidecar untouched: what the grid shows under a hand
@@ -3458,6 +3484,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Photo `index`, a single one, as `set_film` would leave it on `film`, `side` on its long side, nothing laid; on its
+     * own film, as it stands. None once another photo is open: what it reads of itself is read with the state free.
+     */
+    @Throws(OniException::class)override fun `filmPicture`(`index`: kotlin.UInt, `film`: Film, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_film_picture(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterTypeFilm.lower(`film`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -4403,6 +4447,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index` as `mirror` would leave it where it stands otherwise than `mirrored`, else as it stands, `side` on its
+     * long side, nothing laid; none once another photo is open.
+     */
+    @Throws(OniException::class)override fun `mirrorPicture`(`index`: kotlin.UInt, `mirrored`: kotlin.Boolean, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_mirror_picture(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterBoolean.lower(`mirrored`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )

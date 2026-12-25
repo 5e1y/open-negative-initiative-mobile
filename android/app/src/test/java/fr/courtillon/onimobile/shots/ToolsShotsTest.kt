@@ -1,13 +1,8 @@
 package fr.courtillon.onimobile.shots
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.roll.RollModel
-import fr.courtillon.onimobile.roll.Told
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.Healing
 import fr.courtillon.onimobile.roll.categoryKey
@@ -115,28 +110,11 @@ class ToolsShotsTest {
         shot("tools_slider_steps")
     }
 
-    /** A choice of three: one row of tabs. */
-    @Test
-    fun tabs() {
-        m.blocks = m.blocks.map { it.copy(roll = false) }
-        m.pick("profile")
-        shot("tools_tabs")
-    }
-
     /** Couleur: the square, its keys beside it, Back among them. */
     @Test
     fun square() {
         m.pick(FIELD)
         shot("tools_square")
-    }
-
-    /** A choice too long for tabs: the wheel, on the current stock. */
-    @Test
-    fun wheel() {
-        // A photo's own choice too long for tabs: the stock's list stands for it.
-        m.blocks = listOf(stockBlock(true).copy(roll = false)) + m.blocks
-        m.pick("film.stock")
-        shot("tools_wheel")
     }
 
     /** An idle slider beside live ones: its reason and Préparer à nouveau. */
