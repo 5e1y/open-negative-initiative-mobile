@@ -952,66 +952,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The key a finger's detent lights under a held hand: the latest pressed, one in flight. */
     private val aims = Channel<String>(Channel.CONFLATED)
 
-    init {
-        ended = readEnded(app, prefs)
-        Engines.core?.let { listen(it) }
-        // What an export refused is said on whichever screen is up, its cause in the log the dialog shares; the open
-        // sheet tells it in its ending instead.
-        viewModelScope.launch { snapshotFlow { Exports.job }.drop(1).filterNotNull().collect { j -> if (j.began != ran && j.failed != null && j.ended == null && !exportShown) raise(Trouble(OTHER, j.failed, fault = true, recover = null)) } }
-        // The first is this launch's own state, laid once the last run's record is read.
-        viewModelScope.launch { snapshotFlow { exporting }.drop(1).collect { keepRecord() } }
-        // This model's run, once the process says it ended.
-        viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
-        viewModelScope.launch {
-            val awaited = snapshotFlow {
-                waiting?.let { Awaited(it, standIn(it) != null && (laid?.photo == it || !live) && landedOn != it, if (pictures) picture != null else !bare) }
-            }
-            develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
-        }
-        // The finish read again on each landing, then every 30 s, each second in the last minute.
-        viewModelScope.launch { follow(runs, readies, SystemClock::elapsedRealtime) }
-        viewModelScope.launch {
-            val asked = snapshotFlow {
-                when {
-                    comparing -> Work.HIDDEN
-                    // It is told where its offer stood, on the count of its photos.
-                    measuringRoll -> Work.NONE
-                    // A restored editor stands drawn before its engine does: its touches wait, and say so.
-                    awaited -> Work.UNDER_WAY
-                    else -> Work.NONE
-                }
-            }
-            signal(asked, SystemClock::uptimeMillis) { signalling = it }
-        }
-        viewModelScope.launch {
-            // Read lock-free, off the thread the work holds.
-            overhear(snapshotFlow { (prepRunning || awaited) to waiting }, { withContext(Dispatchers.Default) { engine?.doing() } }) { doing = it }
-        }
-        viewModelScope.launch {
-            for (id in aims) {
-                call(OTHER) { it.press(id) }
-                call(OTHER) { it.panel() }?.let { blocks = it }
-                photo = call(OTHER) { it.photo() } ?: photo
-            }
-        }
-        // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
-        viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
-        viewModelScope.launch { for ((id, key) in picks) choose(id, key).join() }
-        // Notches follow one another on the engine's thread, each one's readout handed to Main without waiting for it,
-        // so the next value is sent as soon as the last is laid; the slider alone is read back, the panel on the lift.
-        viewModelScope.launch(work) {
-            for (slide in slides) {
-                val moved = runCatching { slide.lay(core()) }
-                val drawn = if (pictures) runCatching { core().render((SHARP / 2).toUInt(), false) }.getOrNull() else null
-                viewModelScope.launch(Dispatchers.Main) {
-                    moved.onSuccess { c -> if (c != null) blocks = blocks.map { b -> b.copy(controls = b.controls.map { o -> if (o.id() == c.id()) c else o }) } }
-                        .onFailure { e -> raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)) }
-                    if (drawn != null) picture = buffers.fill(drawn, picture)
-                }
-            }
-        }
-    }
-
     /** `told`, handed to the screen that tells it if `mine`, and gone from here: no turn of the phone tells it twice. */
     fun claim(mine: (Ended) -> Boolean): Ended? {
         val t = ended?.takeIf(mine) ?: return null
@@ -4748,24 +4688,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         step = Step.HOME
     }
 
-    init {
-        app.registerComponentCallbacks(trimming)
-        // The roll left, on the photo left: drawn from its snapshot before the engine opens it, or opened plainly when no
-        // whole snapshot was kept.
-        val last = folder
-        // A list of rolls kept before the single photos had their own grid holds them as one, with its pile.
-        if (prefs.getString("rolls", null)?.split('\n')?.contains(apart) == true) {
-            forget(prefs, apart, rolls)
-            if (last == apart) prefs.edit().putString("folder", apart).apply()
-            viewModelScope.launch(Dispatchers.IO) { coverOf(app, apart).deleteRecursively() }
-        }
-        // Edits still unwritten as the process ended leave their photo's tile behind it.
-        if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
-        viewModelScope.launch(Dispatchers.IO) { trimmed(thumbnailFolder(app), THUMBNAILS_KEPT) }
-        singles.start(viewModelScope)
-        goBack(last)
-    }
-
     /**
      * A launch's return to roll `last`, unless the app was left on Home. After a crash it stays on Home too, whose line says so: a photo that crashes the
      * engine would close the app at every launch, its update key out of reach.
@@ -4796,6 +4718,82 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         surfacing.close()
         prints.close()
         super.onCleared()
+    }
+
+    // The class's last lines: on the main thread a launch runs at once, so it finds every state above already made.
+    init {
+        ended = readEnded(app, prefs)
+        Engines.core?.let { listen(it) }
+        // What an export refused is said on whichever screen is up, its cause in the log the dialog shares; the open
+        // sheet tells it in its ending instead.
+        viewModelScope.launch { snapshotFlow { Exports.job }.drop(1).filterNotNull().collect { j -> if (j.began != ran && j.failed != null && j.ended == null && !exportShown) raise(Trouble(OTHER, j.failed, fault = true, recover = null)) } }
+        // The first is this launch's own state, laid once the last run's record is read.
+        viewModelScope.launch { snapshotFlow { exporting }.drop(1).collect { keepRecord() } }
+        // This model's run, once the process says it ended.
+        viewModelScope.launch { snapshotFlow { Exports.job }.collect { j -> if (j != null && !j.running && j.began == ran) landed(j) } }
+        viewModelScope.launch {
+            val awaited = snapshotFlow {
+                waiting?.let { Awaited(it, standIn(it) != null && (laid?.photo == it || !live) && landedOn != it, if (pictures) picture != null else !bare) }
+            }
+            develop(awaited, android.os.SystemClock::uptimeMillis) { develop = it }
+        }
+        // The finish read again on each landing, then every 30 s, each second in the last minute.
+        viewModelScope.launch { follow(runs, readies, SystemClock::elapsedRealtime) }
+        viewModelScope.launch {
+            val asked = snapshotFlow {
+                when {
+                    comparing -> Work.HIDDEN
+                    // It is told where its offer stood, on the count of its photos.
+                    measuringRoll -> Work.NONE
+                    // A restored editor stands drawn before its engine does: its touches wait, and say so.
+                    awaited -> Work.UNDER_WAY
+                    else -> Work.NONE
+                }
+            }
+            signal(asked, SystemClock::uptimeMillis) { signalling = it }
+        }
+        viewModelScope.launch {
+            // Read lock-free, off the thread the work holds.
+            overhear(snapshotFlow { (prepRunning || awaited) to waiting }, { withContext(Dispatchers.Default) { engine?.doing() } }) { doing = it }
+        }
+        viewModelScope.launch {
+            for (id in aims) {
+                call(OTHER) { it.press(id) }
+                call(OTHER) { it.panel() }?.let { blocks = it }
+                photo = call(OTHER) { it.photo() } ?: photo
+            }
+        }
+        // Every aim read in turn, the latest once one ends: a newer one never cuts a read short, so a slide keeps landing.
+        viewModelScope.launch { aimed.collect { a -> if (a != null) looked(a) } }
+        viewModelScope.launch { for ((id, key) in picks) choose(id, key).join() }
+        // Notches follow one another on the engine's thread, each one's readout handed to Main without waiting for it,
+        // so the next value is sent as soon as the last is laid; the slider alone is read back, the panel on the lift.
+        viewModelScope.launch(work) {
+            for (slide in slides) {
+                val moved = runCatching { slide.lay(core()) }
+                val drawn = if (pictures) runCatching { core().render((SHARP / 2).toUInt(), false) }.getOrNull() else null
+                viewModelScope.launch(Dispatchers.Main) {
+                    moved.onSuccess { c -> if (c != null) blocks = blocks.map { b -> b.copy(controls = b.controls.map { o -> if (o.id() == c.id()) c else o }) } }
+                        .onFailure { e -> raise(Trouble(OTHER, reasonOf(e), fault = true, recover = null)) }
+                    if (drawn != null) picture = buffers.fill(drawn, picture)
+                }
+            }
+        }
+        app.registerComponentCallbacks(trimming)
+        // The roll left, on the photo left: drawn from its snapshot before the engine opens it, or opened plainly when no
+        // whole snapshot was kept.
+        val last = folder
+        // A list of rolls kept before the single photos had their own grid holds them as one, with its pile.
+        if (prefs.getString("rolls", null)?.split('\n')?.contains(apart) == true) {
+            forget(prefs, apart, rolls)
+            if (last == apart) prefs.edit().putString("folder", apart).apply()
+            viewModelScope.launch(Dispatchers.IO) { coverOf(app, apart).deleteRecursively() }
+        }
+        // Edits still unwritten as the process ended leave their photo's tile behind it.
+        if (prefs.getBoolean("dirty", false)) storedSingle()?.let(singles::changed)
+        viewModelScope.launch(Dispatchers.IO) { trimmed(thumbnailFolder(app), THUMBNAILS_KEPT) }
+        singles.start(viewModelScope)
+        goBack(last)
     }
 }
 
