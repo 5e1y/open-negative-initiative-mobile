@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +49,14 @@ class RestoreTest {
 
     @After
     fun after() = done()
+
+    /** On the phone the main thread runs what the model launches at once, inside its constructor: no state may still be missing. */
+    @Test
+    fun aLaunchReadsNoStateBeforeItIsThere() {
+        Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
+        // Fails on what a launched coroutine throws, which ends the app on the phone.
+        runTest { alone { assertEquals(Step.HOME, RollModel(FakeApp(paparazzi.context)).held().step) } }
+    }
 
     @Test
     fun noSnapshotOrAPartialOneLeavesHome() = alone {
