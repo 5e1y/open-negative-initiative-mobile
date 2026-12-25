@@ -143,6 +143,8 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
 
     /** The row of a digital photo's films. */
     val films = FilmsState()
+    /** Where the dust's bubble goes from and to. */
+    val dust = DustPlaces()
     /** The side the row was last laid on; a turn lays it again. */
     var side: Boolean? = null
 }
@@ -349,6 +351,8 @@ private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLog
         if (dusting) m.dusting.start()
         onDispose { if (dusting) m.dusting.stop() }
     }
+    // Put down, its key still says whether the photo is corrected.
+    LaunchedEffect(m, dusty, dusting, m.photo?.index, m.repictured, m.toldSerial) { if (dusty && !dusting) m.dusting.mark() }
     // A digital photo's films read ahead, so their row comes whole.
     LaunchedEffect(m.folder, m.digital) { if (m.digital) m.askLooseStocks() }
     // A photo misread, turned digital by its Type: its films open, the next question as they are on one read so.
@@ -406,7 +410,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
         val logic = rememberToolsLogic(m, state, side = false)
         val films = triesFilms(m, logic.open)
         val conversions = picturesConversions(logic.open)
-        val tier = rememberTier(logic.open, films || conversions || logic.open?.pictured == true)
+        val tier = rememberTier(logic.open, films || conversions || logic.open?.pictured == true || logic.open == Effect.Dust)
         val squared = logic.open?.field != null
         val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
         LaunchedEffect(travels) { moving(travels) }
@@ -431,6 +435,7 @@ internal fun Tools(m: RollModel, state: ToolsState, size: ToolsSize, square: Dp,
             FilmRow(m, state.films, films, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
             ConversionRow(m, conversions, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd))
             VariantRows(m, logic, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd)) { state.dosing = true }
+            DustRow(m, state.dust, logic.open == Effect.Dust, size.carousel, Modifier.gridFollows(3).padding(end = ToolsStyle.deckEnd + dustRoom(m, logic)))
         }
     }
 }
@@ -452,6 +457,7 @@ internal fun SideRow(m: RollModel, logic: ToolsLogic, state: ToolsState, height:
         val left = (maxWidth - ToolsStyle.sideControlLeast).coerceAtLeast(DS.Touch.target)
         Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
             SideControl(m, logic, state, size, height, asks, Modifier.weight(1f, fill = false).widthIn(max = ToolsStyle.sideRowMost + ToolsStyle.sideRowGutter * 2))
+            DustSideKey(m, logic, min(size.carousel, height))
             SideToolbar(m, logic, Modifier.widthIn(max = left).laid("toolbar").still(squared).then(if (squared) Modifier.clearAndSetSemantics {} else Modifier))
         }
     }
@@ -477,6 +483,7 @@ private fun SideControl(m: RollModel, logic: ToolsLogic, state: ToolsState, size
             ConversionRow(m, conversions, min(size.carousel, height), Modifier.weight(1f))
         }
         VariantRows(m, logic, min(size.carousel, height), Modifier.align(Alignment.Center).then(clear)) { state.dosing = true }
+        DustRow(m, state.dust, logic.open == Effect.Dust, min(size.carousel, height), Modifier.align(Alignment.Center).then(clear))
     }
 }
 

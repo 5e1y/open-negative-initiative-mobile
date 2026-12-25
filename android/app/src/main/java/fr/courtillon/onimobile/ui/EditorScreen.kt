@@ -93,6 +93,7 @@ import fr.courtillon.onimobile.ds.DS
 import fr.courtillon.onimobile.ds.FieldStyle
 import fr.courtillon.onimobile.roll.field
 import fr.courtillon.onimobile.ds.HandoffStyle
+import fr.courtillon.onimobile.ds.LocalAccentHeld
 import fr.courtillon.onimobile.ds.LocalFlight
 import fr.courtillon.onimobile.ds.LocalHaptics
 import fr.courtillon.onimobile.ds.Tag
@@ -232,7 +233,8 @@ internal fun EditorScreen(
         val menuTapped = { val was = menuing; others(); menuing = !was }
         // Export gives the accent up under a sheet with its own commit.
         val sunk = exporting
-        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
+        // So it does while the dust's key asks for the hand's word.
+        val bar = @Composable { CompositionLocalProvider(LocalTurning provides turning, LocalAccentHeld provides (LocalAccentHeld.current || m.dusting.asks)) { Box(up.then(faded)) { EditorBar(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } } }
         // A notice always stands above the tools, never over them.
         val parameters = @Composable { size: ToolsSize, square: Dp ->
             CompositionLocalProvider(LocalTurning provides turning) { Tools(m, tools, size, square, asks, down.then(faded).noticeFloor()) { staged.moving = it } }
@@ -282,7 +284,7 @@ internal fun EditorScreen(
             LaunchedEffect(travels) { staged.moving = travels }
             // Left to right: the rail, the photo over its open control and the tools, the effects standing; TalkBack reads them so.
             Row(Modifier.fillMaxSize().safeVertical().semantics { isTraversalGroup = true }) {
-                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
+                Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning, LocalAccentHeld provides (LocalAccentHeld.current || m.dusting.asks)) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools)
@@ -322,6 +324,7 @@ internal fun EditorScreen(
             // Down to the screen's foot: the sheet's fill runs under the system's bar.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { sheets(e.bar + stage, null, null) }
         }
+        DustBubble(m, tools.dust) { m.photoRect()?.let { if (m.pictures) it else it.translate(-staged.origin) } }
         LookFlight(m) { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }
         // Over all of it, from where the photo is shown.
         ExportRoom(m, exporting && !m.grid, shown, side, { shownWhole(m, glass)?.asImageBitmap() }, { m.displayed?.takeIf { it.fitted }?.photo?.rect() ?: staged.stage.takeIf { !it.isEmpty } }) { exporting = false }
@@ -427,7 +430,7 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it); gf?.laidStage(it) }.then(hand),
             contentAlignment = Alignment.Center,
         ) {
-            Viewer(m, turning, compare, loupe, staged, pager)
+            Viewer(m, turning, compare, loupe, staged, pager, tools.dust)
             Guides(m.straightening) { m.displayed?.photo?.rect()?.translate(-origin()) }
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Tags(m, origin = origin)
@@ -480,9 +483,9 @@ internal fun RollModel.pictured(): Boolean = if (pictures) picture != null else 
  * Until its first frame lands, what the phone already held of it stands in for it, and no wait is drawn on the photo.
  */
 @Composable
-private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, staged: Staged, pager: Pager) {
+private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, staged: Staged, pager: Pager, dust: DustPlaces) {
     val model by rememberUpdatedState(m)
-    if (m.pictures) return Pictures(m, turning, compare, loupe, pager)
+    if (m.pictures) return Pictures(m, turning, compare, loupe, pager, dust)
     val haptics = LocalHaptics.current
     // TalkBack's way round the gestures: the photo named, 100 % or fitted, Before, and the base taken at the centre.
     val named = stringResource(R.string.stage_photo, (m.photo?.index?.toInt() ?: 0) + 1, m.roll?.photos?.size ?: 0)
@@ -521,7 +524,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
                 },
         )
         WindowOver(m, Modifier.shifted(pager)) { model.photoRect()?.translate(-staged.origin) }
-        DustOver(m, pager) { model.photoRect()?.translate(-staged.origin) }
+        DustOver(m, pager, loupe, dust) { model.photoRect()?.translate(-staged.origin) }
         BaseLoupe(m, pager) { model.photoRect()?.translate(-staged.origin) }
     }
 }
@@ -605,7 +608,7 @@ internal fun wholeIn(box: Size, w: Int, h: Int): Rect {
  * lies; Before over it in the same place, left of a split's seam once it opens.
  */
 @Composable
-private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, pager: Pager) {
+private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Loupe, pager: Pager, dust: DustPlaces) {
     val shown = m.picture
     val model by rememberUpdatedState(m)
     val haptics = LocalHaptics.current
@@ -645,7 +648,7 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         if (m.comparing) Box(Modifier.fillMaxSize().drawBehind { seam(model) })
         stand?.let { Image(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = standing }, contentScale = ContentScale.Fit) }
         WindowOver(m) { model.photoRect() }
-        DustOver(m, pager) { model.photoRect() }
+        DustOver(m, pager, loupe, dust) { model.photoRect() }
         BaseLoupe(m, pager) { model.photoRect() }
         TurnOverlay(turning)
     }

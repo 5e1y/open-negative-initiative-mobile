@@ -4,7 +4,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.Effect
+import fr.courtillon.onimobile.roll.DustSaid
+import fr.courtillon.onimobile.roll.Followed
 import fr.courtillon.onimobile.roll.Healing
+import fr.courtillon.onimobile.roll.Taking
 import fr.courtillon.onimobile.roll.categoryKey
 import fr.courtillon.onimobile.roll.effects
 import fr.courtillon.onimobile.roll.ordered
@@ -156,16 +159,29 @@ class ToolsShotsTest {
         shot("tools_base_known", tool = Effect.Base)
     }
 
-    /** The dust's tool up: a ring round each defect found, a fainter one where the photo is healed, a stroke under the finger. */
+    /** The dust's tool from its search to its end: the light and the cases coming, the key asking, one left out, all gone, a photo that holds none. */
     @Test
     fun dust() {
-        dusted(m)
         placed()
-        shot("tools_dust", tool = Effect.Dust)
-        // Left by the shot before, the tool is taken up again.
-        dusted(m)
-        m.dusting.lay(Healing(List(20) { Offset(0.3f + it * 0.012f, 0.4f + it * it * 0.0006f) }, 0.007f))
-        shot("tools_dust_stroke", tool = Effect.Dust)
+        val drawn = { name: String, then: () -> Unit ->
+            // Left by the shot before, the tool is taken up again.
+            then()
+            shot("tools_dust_$name", tool = Effect.Dust)
+        }
+        drawn("search") { dusted(m, share = 0.55f, found = 2) }
+        drawn("asks") { dusted(m) }
+        drawn("kept") { dusted(m, kept = setOf(1)) }
+        drawn("none_checked") { dusted(m, kept = setOf(0, 1, 2, 3)) }
+        drawn("taking") { dusted(m, gone = setOf(0)); m.dusting.taking = Taking(1, 4) }
+        drawn("gone") { dusted(m, gone = setOf(0, 1, 2, 3)); m.dusting.said = DustSaid.Taken(4) }
+        drawn("clean") { dusted(m, found = 0); m.dusting.said = DustSaid.Clean }
+        drawn("before") { dusted(m, gone = setOf(0, 1, 2, 3)); m.dusting.before = true }
+        drawn("stroke") {
+            dusted(m, gone = setOf(0, 1, 2, 3))
+            val stroke = Healing(List(20) { Offset(0.3f + it * 0.012f, 0.4f + it * it * 0.0006f) }, 0.007f)
+            m.dusting.lay(stroke)
+            m.dusting.followed = Followed(Offset(560f, 900f), stroke.points.last(), picture = magnified(360, dusty = true))
+        }
     }
 
     /** A finger picking the film base. */

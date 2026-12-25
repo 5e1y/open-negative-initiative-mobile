@@ -47,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import androidx.compose.animation.core.animate
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -295,7 +296,7 @@ internal class Buffers {
 }
 
 /** A picture made a bitmap off the main thread: a large one is megabytes to copy, a frame's time and more. */
-private suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
+internal suspend fun Picture.image(): ImageBitmap = withContext(Dispatchers.Default) { bitmap() }
 
 /** How long after the last edit of a burst the edits are written. */
 const val KEEP_AFTER_MS = 700L
@@ -903,7 +904,11 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         }?.image()
     }
     /** The open photo's dust, while its tool is up. */
-    val dusting: Dusting = Dusting(viewModelScope, { photo?.index?.toInt() }, work, { on, f -> attempt(on, f).getOrNull() }, { edited(f = it) })
+    val dusting: Dusting = Dusting(viewModelScope, object : DustWork {
+        override fun open() = photo?.index?.toInt()
+        override suspend fun <T> ask(on: CoroutineDispatcher?, f: (Core) -> T): T? = attempt(on ?: work, f).getOrNull()
+        override fun edit(f: (Core) -> Unit) = edited(f = f)
+    })
     /** Where the black's point was laid by itself on the open photo: let go there, it reads nothing new. */
     private var placedAt: Offset? = null
     /** The single photos whose black was said laid, or laid by the hand: a photo opened again says it no more. */
@@ -1685,7 +1690,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** `f` on the engine's thread; what it refused is said as a trouble of `kind`, `recover` its way on, and answers null. */
     private suspend fun <T> call(
         kind: Trouble.Kind = OTHER,
-        on: kotlinx.coroutines.CoroutineDispatcher = work,
+        on: CoroutineDispatcher = work,
         recover: (() -> Unit)? = null,
         f: (Core) -> T,
     ): T? = attempt(on, f).getOrElse { e ->
@@ -1707,7 +1712,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /** `f` on the engine's thread, what it refused left to the caller. */
-    private suspend fun <T> attempt(on: kotlinx.coroutines.CoroutineDispatcher = work, f: (Core) -> T): Result<T> =
+    private suspend fun <T> attempt(on: CoroutineDispatcher = work, f: (Core) -> T): Result<T> =
         withContext(on) { runCatching { f(core()) } }
 
     /** The engine's own words for what it refused. */

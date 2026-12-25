@@ -47,14 +47,26 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   rested a moment on a side or a corner (`WindowStyle.restMs`) takes it, the tick saying so, and a drag straight across the top or the foot takes it at once,
   since no page turns that way. It is laid as the finger lifts, one undo step. It goes while the black's point, Before, a turn or a straightening has the photo.
 
-- **Poussières et rayures** (`Effect.Dust`; the owner's ask, 2026-12-24: the desktop's tool, in a key as the black's point), on any scan,
-  never on a digital photo. Taken up, the photo is searched behind the hand and each defect found is ringed; one key takes them all, one
-  undo step. A tap takes the one under it, found or not, or gives a corrected place back; a drag heals what it follows (`ui/DustOver.kt`).
-  - What the finger lays shows at once and goes once the photo is healed under it, never a wait on the hand.
+- **Poussières et rayures** (`Effect.Dust`; in a key as the black's point, the owner's ask, 2026-12-24), on any scan, never on a digital
+  photo. Rethought whole at the owner's ask (« avec chargement, et une ux plus intuitive », 2026-12-25), on a mock-up tried twice: **nothing goes
+  without the hand's word**, and that word is one ivory key at the row's right, « Retirer » over how many, in Done's own place
+  (« Go version a droite »; the version that cleaned by itself is refused).
+  - **The search is seen**: the tools' keys fold into one that says « Lecture », then « Recherche », its share on the mark's ring, while a light
+    crosses the photo as far as the engine has read (`Core::dust_search`) and each defect is ringed and falls in the row as it is found.
+  - **Each defect is seen close** in a tile of its own (`ui/DustRow.kt`): at the screen's size a speck is two pixels, lost under its ring. A tap
+    on the tile flies to it, a second one comes back; its check leaves it out, or, once the rest is gone, gives it back.
+  - **The key at the right is one, whatever it does** (`ui/DustKey.kt`): a cross while it searches, « Retirer », then Done. The rings close
+    one after the other as each patch is seen, counted, then « 5 poussières retirées ». While it asks, Export gives up its ivory, and
+    the checks are light grey: one ivory a screen.
+  - **A tap or a stroke acts at once**, with no key: on a found defect it goes; on a speck the search left out, a bubble shows it, then shows it gone,
+    and flies to the row (`ui/DustBubble.kt`); where nothing stands it says « Rien à retirer ici » and heals nothing. A stroke has a loupe over the finger.
+  - A finger held shows Before with every ring. While it searches or takes away, the photo is only paged, framed and seen before.
   - One finger is the tool's, two frame the photo, and at fit a quick swipe along still turns it. The tool stays up from photo to photo,
-    each one searched as it opens, so a roll is cleaned at a run.
+    each one searched as it opens. Put down, its key wears the dot of a photo corrected.
+  - What is taken away together is one undo step; each tap or stroke is its own.
   - No Sensitivity and no brush size: the search keeps what stands alone (`rolls-and-files.md` in the engine's notes), a tap finds the
     rest, and the brush keeps its size on the screen, so a zoom makes it finer.
+  - Without movement the light is not drawn, rings and tiles fade, and the photo is framed on the defect at once.
 
 - **Labo** (`Effect.Lab`; the owner's ask, 2026-12-24), a flask among the keys on any negative standing on its bare film: eight ways of
   drawing a picture out of a ruined one, none tied to a defect, so they are **letters, A to H, and nothing else** (his call: one is never sure a
@@ -152,7 +164,7 @@ Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): 
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets). From one slider to the next the blob stays put, only its value traced again from rest, never a fade, and where no blob lay it opens from its centre. Its keys (Auto) stand off it, between it and Done and in Done's own shape (owner's call, 2026-12-24, over a capsule on the face), ringed while they hold, on
-  the face's quieter ground; so do Pivoter's quarter turn, the measuring window's reset and the dust's Tout retirer (`ui/Beside.kt`). The face gives them their room.
+  the face's quieter ground; so do Pivoter's quarter turn and the measuring window's reset (`ui/Beside.kt`). The face gives them their room.
 - **No typed entry**: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed.
 - **A slider on notches alone** (a digital photo's grain, halation, bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's

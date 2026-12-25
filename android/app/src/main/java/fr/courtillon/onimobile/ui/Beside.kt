@@ -39,12 +39,11 @@ import fr.courtillon.onimobile.roll.RollModel
 import uniffi.oni_mobile_ffi.Act
 import uniffi.oni_mobile_ffi.Key
 
-/** A key standing beside the open face, never on it: a slider's own (Auto), the quarter turn, the window's reset, all the dust, the black's. */
+/** A key standing beside the open face, never on it: a slider's own (Auto), the quarter turn, the window's reset, the black's. */
 internal sealed interface Beside {
     data class Auto(val id: String) : Beside
     data object Quarter : Beside
     data object Refit : Beside
-    data object TakeAll : Beside
     data object Why : Beside
     data object Skip : Beside
     data object Lay : Beside
@@ -58,7 +57,6 @@ internal fun beside(m: RollModel, e: Effect?, effects: List<Effect>, row: Boolea
     Effect.Base -> listOfNotNull(Beside.Why, Beside.Skip.takeIf { m.photo?.awaitingBase == true }, Beside.Lay.takeIf { row })
     is Effect.Geometry -> if (e.mirror) emptyList() else listOf(Beside.Quarter)
     Effect.Frame -> listOf(Beside.Refit)
-    Effect.Dust -> listOf(Beside.TakeAll)
     else -> e?.onBlob()?.keys.orEmpty().takeIf { effects.none { it is Effect.KeysOf && it.slider.id == e?.key } }.orEmpty().map { Beside.Auto(it.id) }
 }
 
@@ -93,12 +91,6 @@ internal fun BesideKey(m: RollModel, b: Beside, effects: List<Effect>, asks: Zon
             val said = stringResource(R.string.base_confirm_here)
             TierKey(DS.Colour.control, enabled, { m.dropPoint() }, modifier.semantics { contentDescription = said }) {
                 Icon(Icons.check, Modifier.size(ToolsStyle.doneGlyph), DS.Colour.ink)
-            }
-        }
-        Beside.TakeAll -> {
-            val some = m.dusting.found > 0
-            TierKey(DS.Colour.surface, enabled && some, { m.dusting.clean() }, modifier) {
-                Label(stringResource(R.string.dust_all), Modifier.padding(horizontal = ToolsStyle.keySide).shrinks(lined = true), role = TextRole.CAPTION, tone = if (some) Tone.INK else Tone.OFF, centred = true, wrap = true)
             }
         }
     }

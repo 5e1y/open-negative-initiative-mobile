@@ -728,11 +728,19 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_await_healed(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_dust(
 ): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_dust_search(
+): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_find_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_leave_dust(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_paint_dust(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_remove_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_restore_dust(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_spot_picture(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_touch_dust(
 ): Int
@@ -1015,13 +1023,21 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_await_healed(`ptr`: Long,uniff
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_dust_search(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_find_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_leave_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_paint_dust(`ptr`: Long,`points`: RustBuffer.ByValue,`brush`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_remove_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_remove_dust(`ptr`: Long,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_touch_dust(`ptr`: Long,`x`: Double,`y`: Double,`reach`: Double,`brush`: Double,uniffi_out_err: UniffiRustCallStatus, 
+external fun uniffi_oni_mobile_ffi_fn_method_core_restore_dust(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_spot_picture(`ptr`: Long,`id`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_touch_dust(`ptr`: Long,`x`: Double,`y`: Double,`reach`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_export(`ptr`: Long,`indices`: RustBuffer.ByValue,`jpeg`: Byte,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1441,16 +1457,28 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_dust() != 6236) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_find_dust() != 7137) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_dust_search() != 28048) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paint_dust() != 38242) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_find_dust() != 65529) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_remove_dust() != 376) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_leave_dust() != 29728) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_touch_dust() != 45554) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_paint_dust() != 15647) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_remove_dust() != 44055) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_restore_dust() != 22975) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_spot_picture() != 165) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_touch_dust() != 30081) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_export() != 47129) {
@@ -1669,7 +1697,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare() != 24498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare_without() != 26653) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare_without() != 36096) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
@@ -2421,26 +2449,48 @@ public interface CoreInterface {
     fun `dust`(): Dust
     
     /**
-     * The open photo read for its dust, and what stands then: a second or so, on the calling thread, the photo and its
-     * controls free meanwhile. A digital photo's film holds none.
+     * The search `find_dust` runs, as far as it has gone; none while none does.
+     */
+    fun `dustSearch`(): DustSearch?
+    
+    /**
+     * The open photo searched for its dust, and what stands then: a second or so, on the calling thread, the photo and its
+     * controls free meanwhile, `dust_search` telling how far it is. A digital photo's film holds none.
      */
     fun `findDust`(): Dust
     
     /**
-     * What lies under a finger's stroke healed: `points` are its places on the picture shown, x then y, `brush` its radius.
+     * The dust's tool put down: a search under way ends, and nothing more is made ready.
      */
-    fun `paintDust`(`points`: List<kotlin.Double>, `brush`: kotlin.Double): Photo
+    fun `leaveDust`()
     
     /**
-     * Every speck found taken away as one step.
+     * What lies under a finger's stroke healed: `points` are its places on the picture shown, x then y, `brush` its radius
+     * in fractions of the width.
      */
-    fun `removeDust`(): Photo
+    fun `paintDust`(`points`: List<kotlin.Double>, `brush`: kotlin.Double): Touched
     
     /**
-     * A tap at `x`, `y`, fractions of the picture shown: a corrected place under it is given back, else the speck found or
-     * seen within `reach` of it is taken away, else a dot `brush` in radius is healed there, both in fractions of the width.
+     * The defects `ids` taken away as one step.
      */
-    fun `touchDust`(`x`: kotlin.Double, `y`: kotlin.Double, `reach`: kotlin.Double, `brush`: kotlin.Double): Touched
+    fun `removeDust`(`ids`: List<kotlin.String>): Photo
+    
+    /**
+     * The defect `id` given back as it was scanned; it stays among those known.
+     */
+    fun `restoreDust`(`id`: kotlin.String): Photo
+    
+    /**
+     * The defect `id` seen close as it was scanned, a square of `side` pixels, whether it is gone or not; none once the
+     * photo no longer holds it.
+     */
+    fun `spotPicture`(`id`: kotlin.String, `side`: kotlin.UInt): SpotPicture?
+    
+    /**
+     * A tap at `x`, `y`, fractions of the picture shown: the defect found or seen within `reach` of it, in fractions of its
+     * width, is taken away; one already gone is told, and nothing is healed where nothing stands.
+     */
+    fun `touchDust`(`x`: kotlin.Double, `y`: kotlin.Double, `reach`: kotlin.Double): Touched
     
     /**
      * The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
@@ -2843,8 +2893,8 @@ public interface CoreInterface {
     fun `compare`(`t`: kotlin.Double)
     
     /**
-     * Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
-     * false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+     * Compare's reference made of the photo with control `id` alone at rest, or as scanned with its dust where `id` is
+     * `dust`, none back to the photo before any edit; false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
      */
     fun `compareWithout`(`id`: kotlin.String?): kotlin.Boolean
     
@@ -3384,8 +3434,24 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The open photo read for its dust, and what stands then: a second or so, on the calling thread, the photo and its
-     * controls free meanwhile. A digital photo's film holds none.
+     * The search `find_dust` runs, as far as it has gone; none while none does.
+     */override fun `dustSearch`(): DustSearch? {
+            return FfiConverterOptionalTypeDustSearch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_dust_search(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo searched for its dust, and what stands then: a second or so, on the calling thread, the photo and its
+     * controls free meanwhile, `dust_search` telling how far it is. A digital photo's film holds none.
      */
     @Throws(OniException::class)override fun `findDust`(): Dust {
             return FfiConverterTypeDust.lift(
@@ -3402,10 +3468,26 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * What lies under a finger's stroke healed: `points` are its places on the picture shown, x then y, `brush` its radius.
+     * The dust's tool put down: a search under way ends, and nothing more is made ready.
+     */override fun `leaveDust`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_leave_dust(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What lies under a finger's stroke healed: `points` are its places on the picture shown, x then y, `brush` its radius
+     * in fractions of the width.
      */
-    @Throws(OniException::class)override fun `paintDust`(`points`: List<kotlin.Double>, `brush`: kotlin.Double): Photo {
-            return FfiConverterTypePhoto.lift(
+    @Throws(OniException::class)override fun `paintDust`(`points`: List<kotlin.Double>, `brush`: kotlin.Double): Touched {
+            return FfiConverterTypeTouched.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_paint_dust(
@@ -3419,15 +3501,15 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Every speck found taken away as one step.
+     * The defects `ids` taken away as one step.
      */
-    @Throws(OniException::class)override fun `removeDust`(): Photo {
+    @Throws(OniException::class)override fun `removeDust`(`ids`: List<kotlin.String>): Photo {
             return FfiConverterTypePhoto.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_remove_dust(
         it,
-        _status)
+        FfiConverterSequenceString.lower(`ids`),_status)
 }
     }
     )
@@ -3436,16 +3518,51 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * A tap at `x`, `y`, fractions of the picture shown: a corrected place under it is given back, else the speck found or
-     * seen within `reach` of it is taken away, else a dot `brush` in radius is healed there, both in fractions of the width.
+     * The defect `id` given back as it was scanned; it stays among those known.
      */
-    @Throws(OniException::class)override fun `touchDust`(`x`: kotlin.Double, `y`: kotlin.Double, `reach`: kotlin.Double, `brush`: kotlin.Double): Touched {
+    @Throws(OniException::class)override fun `restoreDust`(`id`: kotlin.String): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_restore_dust(
+        it,
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The defect `id` seen close as it was scanned, a square of `side` pixels, whether it is gone or not; none once the
+     * photo no longer holds it.
+     */
+    @Throws(OniException::class)override fun `spotPicture`(`id`: kotlin.String, `side`: kotlin.UInt): SpotPicture? {
+            return FfiConverterOptionalTypeSpotPicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_spot_picture(
+        it,
+        FfiConverterString.lower(`id`),FfiConverterUInt.lower(`side`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A tap at `x`, `y`, fractions of the picture shown: the defect found or seen within `reach` of it, in fractions of its
+     * width, is taken away; one already gone is told, and nothing is healed where nothing stands.
+     */
+    @Throws(OniException::class)override fun `touchDust`(`x`: kotlin.Double, `y`: kotlin.Double, `reach`: kotlin.Double): Touched {
             return FfiConverterTypeTouched.lift(
     callWithHandle {
     uniffiRustCallWithError(OniException) { _status ->
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_touch_dust(
         it,
-        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`reach`),FfiConverterDouble.lower(`brush`),_status)
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`reach`),_status)
 }
     }
     )
@@ -4677,8 +4794,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
-     * false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+     * Compare's reference made of the photo with control `id` alone at rest, or as scanned with its dust where `id` is
+     * `dust`, none back to the photo before any edit; false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
      */override fun `compareWithout`(`id`: kotlin.String?): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     callWithHandle {
@@ -5819,18 +5936,18 @@ public object FfiConverterTypeDoing: FfiConverterRustBuffer<Doing> {
 
 
 /**
- * The dust of the open photo, in fractions of the picture shown.
+ * The dust of the open photo.
  */
 data class Dust (
     /**
-     * The specks found and still there; none before `find_dust` has read this photo.
+     * Whether `find_dust` has read this photo as it stands.
      */
-    var `found`: List<Window>?
+    var `searched`: kotlin.Boolean
     , 
     /**
-     * The places corrected.
+     * The defects found, the photo's left first, then the other places corrected.
      */
-    var `laid`: List<Window>
+    var `spots`: List<Spot>
     , 
     /**
      * The widest brush's radius, in fractions of the picture's width.
@@ -5852,22 +5969,69 @@ data class Dust (
 public object FfiConverterTypeDust: FfiConverterRustBuffer<Dust> {
     override fun read(buf: ByteBuffer): Dust {
         return Dust(
-            FfiConverterOptionalSequenceTypeWindow.read(buf),
-            FfiConverterSequenceTypeWindow.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeSpot.read(buf),
             FfiConverterDouble.read(buf),
         )
     }
 
     override fun allocationSize(value: Dust) = (
-            FfiConverterOptionalSequenceTypeWindow.allocationSize(value.`found`) +
-            FfiConverterSequenceTypeWindow.allocationSize(value.`laid`) +
+            FfiConverterBoolean.allocationSize(value.`searched`) +
+            FfiConverterSequenceTypeSpot.allocationSize(value.`spots`) +
             FfiConverterDouble.allocationSize(value.`widest`)
     )
 
     override fun write(value: Dust, buf: ByteBuffer) {
-            FfiConverterOptionalSequenceTypeWindow.write(value.`found`, buf)
-            FfiConverterSequenceTypeWindow.write(value.`laid`, buf)
+            FfiConverterBoolean.write(value.`searched`, buf)
+            FfiConverterSequenceTypeSpot.write(value.`spots`, buf)
             FfiConverterDouble.write(value.`widest`, buf)
+    }
+}
+
+
+
+/**
+ * A search under way.
+ */
+data class DustSearch (
+    /**
+     * The share of the photo searched, from its left; none while it is still being decoded.
+     */
+    var `share`: kotlin.Float?
+    , 
+    /**
+     * The defects found so far.
+     */
+    var `spots`: List<Spot>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDustSearch: FfiConverterRustBuffer<DustSearch> {
+    override fun read(buf: ByteBuffer): DustSearch {
+        return DustSearch(
+            FfiConverterOptionalFloat.read(buf),
+            FfiConverterSequenceTypeSpot.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DustSearch) = (
+            FfiConverterOptionalFloat.allocationSize(value.`share`) +
+            FfiConverterSequenceTypeSpot.allocationSize(value.`spots`)
+    )
+
+    override fun write(value: DustSearch, buf: ByteBuffer) {
+            FfiConverterOptionalFloat.write(value.`share`, buf)
+            FfiConverterSequenceTypeSpot.write(value.`spots`, buf)
     }
 }
 
@@ -7028,6 +7192,113 @@ public object FfiConverterTypeScanPoint: FfiConverterRustBuffer<ScanPoint> {
 
 
 
+/**
+ * A defect of the open photo: one the search found, or a place the hand corrected.
+ */
+data class Spot (
+    /**
+     * The same whether it is there or taken away.
+     */
+    var `id`: kotlin.String
+    , 
+    /**
+     * Where it lies, in fractions of the picture shown.
+     */
+    var `at`: Window
+    , 
+    /**
+     * Taken away.
+     */
+    var `gone`: kotlin.Boolean
+    , 
+    /**
+     * Taken away, and the photo drawn without it, or as near as it will be.
+     */
+    var `healed`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpot: FfiConverterRustBuffer<Spot> {
+    override fun read(buf: ByteBuffer): Spot {
+        return Spot(
+            FfiConverterString.read(buf),
+            FfiConverterTypeWindow.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Spot) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterTypeWindow.allocationSize(value.`at`) +
+            FfiConverterBoolean.allocationSize(value.`gone`) +
+            FfiConverterBoolean.allocationSize(value.`healed`)
+    )
+
+    override fun write(value: Spot, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterTypeWindow.write(value.`at`, buf)
+            FfiConverterBoolean.write(value.`gone`, buf)
+            FfiConverterBoolean.write(value.`healed`, buf)
+    }
+}
+
+
+
+/**
+ * A defect seen close, as it was scanned.
+ */
+data class SpotPicture (
+    var `picture`: Picture
+    , 
+    /**
+     * The part of the picture shown it is taken from.
+     */
+    var `at`: Window
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpotPicture: FfiConverterRustBuffer<SpotPicture> {
+    override fun read(buf: ByteBuffer): SpotPicture {
+        return SpotPicture(
+            FfiConverterTypePicture.read(buf),
+            FfiConverterTypeWindow.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SpotPicture) = (
+            FfiConverterTypePicture.allocationSize(value.`picture`) +
+            FfiConverterTypeWindow.allocationSize(value.`at`)
+    )
+
+    override fun write(value: SpotPicture, buf: ByteBuffer) {
+            FfiConverterTypePicture.write(value.`picture`, buf)
+            FfiConverterTypeWindow.write(value.`at`, buf)
+    }
+}
+
+
+
 data class Stock (
     var `key`: kotlin.String
     , 
@@ -7162,15 +7433,20 @@ public object FfiConverterTypeTick: FfiConverterRustBuffer<Tick> {
 
 
 /**
- * What a tap did.
+ * What a tap or a stroke met.
  */
 data class Touched (
     var `photo`: Photo
     , 
     /**
-     * A corrected place was given back as it was scanned, instead of a speck taken away.
+     * The defect under it, none where nothing stands.
      */
-    var `restored`: kotlin.Boolean
+    var `spot`: Spot?
+    , 
+    /**
+     * It has just been taken away; else it already was.
+     */
+    var `taken`: kotlin.Boolean
     
 ){
     
@@ -7188,18 +7464,21 @@ public object FfiConverterTypeTouched: FfiConverterRustBuffer<Touched> {
     override fun read(buf: ByteBuffer): Touched {
         return Touched(
             FfiConverterTypePhoto.read(buf),
+            FfiConverterOptionalTypeSpot.read(buf),
             FfiConverterBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: Touched) = (
             FfiConverterTypePhoto.allocationSize(value.`photo`) +
-            FfiConverterBoolean.allocationSize(value.`restored`)
+            FfiConverterOptionalTypeSpot.allocationSize(value.`spot`) +
+            FfiConverterBoolean.allocationSize(value.`taken`)
     )
 
     override fun write(value: Touched, buf: ByteBuffer) {
             FfiConverterTypePhoto.write(value.`photo`, buf)
-            FfiConverterBoolean.write(value.`restored`, buf)
+            FfiConverterOptionalTypeSpot.write(value.`spot`, buf)
+            FfiConverterBoolean.write(value.`taken`, buf)
     }
 }
 
@@ -8874,6 +9153,38 @@ public object FfiConverterOptionalTypeDoing: FfiConverterRustBuffer<Doing?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeDustSearch: FfiConverterRustBuffer<DustSearch?> {
+    override fun read(buf: ByteBuffer): DustSearch? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeDustSearch.read(buf)
+    }
+
+    override fun allocationSize(value: DustSearch?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeDustSearch.allocationSize(value)
+        }
+    }
+
+    override fun write(value: DustSearch?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeDustSearch.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeExportFailure: FfiConverterRustBuffer<ExportFailure?> {
     override fun read(buf: ByteBuffer): ExportFailure? {
         if (buf.get().toInt() == 0) {
@@ -9088,6 +9399,70 @@ public object FfiConverterOptionalTypeScanPoint: FfiConverterRustBuffer<ScanPoin
         } else {
             buf.put(1)
             FfiConverterTypeScanPoint.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSpot: FfiConverterRustBuffer<Spot?> {
+    override fun read(buf: ByteBuffer): Spot? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSpot.read(buf)
+    }
+
+    override fun allocationSize(value: Spot?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSpot.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Spot?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSpot.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSpotPicture: FfiConverterRustBuffer<SpotPicture?> {
+    override fun read(buf: ByteBuffer): SpotPicture? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSpotPicture.read(buf)
+    }
+
+    override fun allocationSize(value: SpotPicture?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSpotPicture.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SpotPicture?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSpotPicture.write(value, buf)
         }
     }
 }
@@ -9408,38 +9783,6 @@ public object FfiConverterOptionalSequenceDouble: FfiConverterRustBuffer<List<ko
         } else {
             buf.put(1)
             FfiConverterSequenceDouble.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalSequenceTypeWindow: FfiConverterRustBuffer<List<Window>?> {
-    override fun read(buf: ByteBuffer): List<Window>? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterSequenceTypeWindow.read(buf)
-    }
-
-    override fun allocationSize(value: List<Window>?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterSequenceTypeWindow.allocationSize(value)
-        }
-    }
-
-    override fun write(value: List<Window>?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterSequenceTypeWindow.write(value, buf)
         }
     }
 }
@@ -9804,6 +10147,34 @@ public object FfiConverterSequenceTypePlace: FfiConverterRustBuffer<List<Place>>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypePlace.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSpot: FfiConverterRustBuffer<List<Spot>> {
+    override fun read(buf: ByteBuffer): List<Spot> {
+        val len = buf.getInt()
+        return List<Spot>(len) {
+            FfiConverterTypeSpot.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Spot>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSpot.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Spot>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSpot.write(it, buf)
         }
     }
 }

@@ -158,6 +158,8 @@ private class Plan(density: Density, wide: Dp, tall: Dp, val square: Dp, size: T
     private val face = size.face.toPx()
     private val c = square.toPx()
     val done = Rect(right - s.done.toPx(), foot - face, right, foot)
+    /** Done widened by `more`, as the key that takes the dust away is. */
+    fun done(more: Dp) = done.copy(left = done.left - more.toPx())
     /** A control's face, `keys` standing between it and Done. */
     fun control(keys: Float) = Rect(side, foot - face, done.left - gap - keys * (done.width + gap), foot)
 
@@ -233,9 +235,9 @@ internal fun Deck(m: RollModel, logic: ToolsLogic, state: ToolsState, tier: Tier
                 arrives(minOf(over(tier.raise, lag), (room.value - i).coerceIn(0f, 1f), if (tier.square == null) 1f else 1f - over(tier.wide, 0f)), tier.still)
             }, enabled = live && b in sides)
         }
-        DoneKey(
-            m, logic, Modifier.at { lerp(plan.done, plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) },
-        )
+        val more = dustRoom(m, logic)
+        val end = Modifier.at { lerp(plan.done(more), plan.cell(DONE), tier.shape) }.graphicsLayer { arrives(over(tier.away, ToolsStyle.showsFrom), tier.still) }
+        if (logic.open == Effect.Dust) DustKeyFace(m, logic, end) else DoneKey(m, logic, end)
         if (last != null) Box(Modifier.fillMaxSize().drawWithContent {
             // Settled, a control's ground is drawn whole and the square is its own.
             val done = tier.raise == 1f && (tier.shape == 0f || tier.shape == 1f)

@@ -76,7 +76,7 @@ internal fun Tags(m: RollModel, modifier: Modifier = Modifier, origin: () -> Off
     // The figure as said, a whole percent, so a pinch recomposes the tag only when the figure changes; -1 is Fit.
     val said by remember(m) { derivedStateOf { m.zoom?.let { if (it.fitted) -1 else (it.scale * 100).roundToInt() } } }
     Box(modifier.fillMaxSize().onSizeChanged { stage = it.toSize() }) {
-        Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null, Corner.TOP_LEFT, seat, plate = true)
+        Pinned(stringResource(R.string.tag_before), m.comparing && m.splitAt == null || m.dusting.before, Corner.TOP_LEFT, seat, plate = true)
         // No figure for a photo whose picture is not in yet.
         val figure = said
         if (figure != null && m.pictured()) {

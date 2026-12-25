@@ -58,16 +58,16 @@ internal class Finger(val root: View) {
 
 /**
  * `screen` under the hand of `touches` for `ms`, then the jobs it asked of `m` run to `until`, with a real clock behind the engine's
- * threads; `live`, they run at each frame too, as the hand goes on.
+ * threads; `live`, they run at each frame too, as the hand goes on; `timed`, their waits run as well.
  */
-internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = { true }, touches: suspend Finger.() -> Unit, live: Boolean = false, screen: @Composable () -> Unit) {
+internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = { true }, touches: suspend Finger.() -> Unit, live: Boolean = false, timed: Boolean = false, screen: @Composable () -> Unit) {
     val jobs = TestCoroutineScheduler()
     val view = ComposeView(context)
     view.setContent {
         Screen {
             screen()
             val root = LocalView.current
-            if (live) LaunchedEffect(Unit) { while (true) withFrameMillis { jobs.runCurrent() } }
+            if (live) LaunchedEffect(Unit) { while (true) withFrameMillis { if (timed) jobs.advanceTimeBy(FRAME_MS) else jobs.runCurrent() } }
             LaunchedEffect(Unit) {
                 repeat(3) { withFrameMillis { } }
                 Finger(root).touches()
@@ -82,7 +82,7 @@ internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = {
     fun turned(done: () -> Boolean) {
         while (!done()) {
             check(System.nanoTime() < end) { "still running: ${all.children.filter { it !in asleep }.toList()}" }
-            jobs.runCurrent()
+            if (timed) jobs.advanceTimeBy(FRAME_MS) else jobs.runCurrent()
             Thread.sleep(1)
         }
     }
@@ -110,3 +110,6 @@ internal suspend fun pause(frames: Int) = repeat(frames) { withFrameMillis { } }
 
 /** Long enough for what a tap opens to stand. */
 private const val FRAMES = 25
+
+/** A frame of the hand's film, in milliseconds. */
+private const val FRAME_MS = 20L

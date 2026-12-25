@@ -556,16 +556,24 @@
     <string name="frame_note_alone">Les lumières de la photo sont lues dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="base_note_short">Glissez le point sur le film nu.</string>
     <string name="dust_tile">Poussières et rayures</string>
-    <string name="dust_note">Touchez un défaut, suivez une rayure.</string>
-    <string name="dust_searching">Recherche…</string>
-    <string name="dust_none">Aucune poussière trouvée</string>
-    <string name="dust_clean">Plus rien à retirer</string>
-    <string name="dust_all">Tout retirer</string>
-    <string name="dust_restored">Défaut remis</string>
-    <plurals name="dust_found">
-        <item quantity="one">%1$d défaut trouvé</item>
-        <item quantity="other">%1$d défauts trouvés</item>
+    <string name="dust_search">Recherche</string>
+    <string name="dust_take">Retirer</string>
+    <plurals name="dust_take_all">
+        <item quantity="one">Retirer %1$d poussière</item>
+        <item quantity="other">Retirer %1$d poussières</item>
     </plurals>
+    <plurals name="dust_taken">
+        <item quantity="one">%1$d poussière retirée</item>
+        <item quantity="other">%1$d poussières retirées</item>
+    </plurals>
+    <string name="dust_close">Fermer sans rien retirer</string>
+    <string name="dust_none">Photo propre</string>
+    <string name="dust_empty">Touchez ce que vous voyez encore.</string>
+    <string name="dust_nothing">Rien à retirer ici</string>
+    <string name="dust_spot">Défaut %1$d sur %2$d</string>
+    <string name="dust_spot_check">Retirer le défaut %1$d</string>
+    <string name="dust_spot_there">Sur la photo</string>
+    <string name="dust_spot_gone">Retiré</string>
     <string name="base_confirm_here">Poser le noir ici</string>
     <string name="menu_title">Photo et rouleau</string>
     <string name="export_show_photo">Voir la photo</string>

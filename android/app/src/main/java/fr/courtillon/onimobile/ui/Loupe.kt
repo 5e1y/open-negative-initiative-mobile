@@ -29,9 +29,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import uniffi.oni_mobile_ffi.Bounds
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Felt
 import uniffi.oni_mobile_ffi.View
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 
@@ -113,10 +115,42 @@ internal class Loupe(
             rested = true
             return
         }
+        travel(from, to, laid, at - laid.stage.centre())
+    }
+
+    /** The photo brought from where it is to `scale` (none, whole) about its point `x`, `y`, straight across the stage. */
+    fun fly(scale: Double?, x: Double, y: Double): Job? {
+        hold()
+        val from = view.view() ?: return null
+        val laid = view.laid() ?: return null
+        val s = scale ?: laid.fit
+        // As near the stage's middle as the photo's edges let its point come.
+        val across = (laid.stage.right - laid.stage.left) / (s * laid.fullWidth.coerceAtLeast(1.0)) / 2
+        val down = (laid.stage.bottom - laid.stage.top) / (s * laid.fullHeight.coerceAtLeast(1.0)) / 2
+        val within = { at: Double, half: Double -> if (half >= 0.5) 0.5 else at.coerceIn(half, 1 - half) }
+        val to = View(scale, within(x, across), within(y, down))
+        if (from == to) return null
+        if (reduced) {
+            view.setView(to.scale, to.cx, to.cy, false)
+            view.settle()
+            zoomed = scale != null
+            rested = true
+            return null
+        }
+        // The one point of the stage that holds still between the two views; none where they are as large, a plain pan.
+        val s0 = from.scale ?: laid.fit
+        val apart = 1 / s0 - 1 / s
+        val still = if (abs(ln(s / s0)) < ZoomStyle.alike) Offset.Zero
+        else Offset(((to.cx - from.cx) * laid.fullWidth / apart).toFloat(), ((to.cy - from.cy) * laid.fullHeight / apart).toFloat())
+        travel(from, to, laid, still)
+        return moving
+    }
+
+    /** From view `from` to `to` on the view's spring, the photo's point `off` the stage's middle kept there as the scale moves. */
+    private fun travel(from: View, to: View, laid: Displayed, off: Offset) {
         rested = false
         val (s0, s1) = (from.scale ?: laid.fit) to (to.scale ?: laid.fit)
-        val off = at - Offset(((laid.stage.left + laid.stage.right) / 2).toFloat(), ((laid.stage.top + laid.stage.bottom) / 2).toFloat())
-        // The photo's point under the finger, in fractions of the photo as the centre is, kept there at each scale `s`.
+        // That point, in fractions of the photo as the centre is, and how far the way must still bring it.
         val (fw, fh) = laid.fullWidth.coerceAtLeast(1.0) to laid.fullHeight.coerceAtLeast(1.0)
         val (px, py) = (from.cx + off.x / (s0 * fw)) to (from.cy + off.y / (s0 * fh))
         val (ex, ey) = (to.cx - (px - off.x / (s1 * fw))) to (to.cy - (py - off.y / (s1 * fh)))
@@ -214,6 +248,8 @@ internal class Loupe(
         val Whole = TwoWayConverter<AnimationVector3D, AnimationVector3D>({ AnimationVector3D(it.v1, it.v2, it.v3) }, { AnimationVector3D(it.v1, it.v2, it.v3) })
     }
 }
+
+private fun Bounds.centre() = Offset(((left + right) / 2).toFloat(), ((top + bottom) / 2).toFloat())
 
 /** The stage's loupe, its speeds in this screen's pixels, and the engine told how far a pan gives past an edge. */
 @Composable

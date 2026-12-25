@@ -31,6 +31,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.PagerState
@@ -739,6 +740,10 @@ suspend fun eachFrame(step: (Float) -> Unit) {
 
 /** A grid item moved to its new place on CHROME as the grid around it changes; at once while not `moves`. */
 fun LazyGridItemScope.placed(moves: Boolean): Modifier =
+    Modifier.animateItem(fadeInSpec = null, placementSpec = if (moves) CHROME.spec(IntOffset.VisibilityThreshold) else null, fadeOutSpec = null)
+
+/** A row's item moved to its new place on CHROME as the row around it changes; at once while not `moves`. */
+fun LazyItemScope.moved(moves: Boolean): Modifier =
     Modifier.animateItem(fadeInSpec = null, placementSpec = if (moves) CHROME.spec(IntOffset.VisibilityThreshold) else null, fadeOutSpec = null)
 
 /** A grid brought to `index` on its own scroll. */
