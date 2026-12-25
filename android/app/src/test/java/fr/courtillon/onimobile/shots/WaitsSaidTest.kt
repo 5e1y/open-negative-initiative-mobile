@@ -82,7 +82,7 @@ class WaitsSaidTest {
     fun drawn() = paparazzi.settled("wait_drawn", SETTLED) {
         Row(horizontalArrangement = Arrangement.spacedBy(DS.Space.s)) {
             for ((i, name) in listOf("Redressé", "Grand jury").withIndex())
-                ConversionSwatch(null, name, i, 2, chosen = i == 1, SIDE, SIDE, 1, Modifier, { true }, working = i == 0) {}
+                ConversionSwatch(null, name, i, 2, chosen = i == 1, SIDE, SIDE, Modifier, { true }, working = i == 0) {}
         }
     }
 

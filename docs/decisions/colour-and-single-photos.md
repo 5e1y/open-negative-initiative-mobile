@@ -60,7 +60,7 @@ Read before touching how a roll or a photo standing alone is laid: Prepare, Conv
   (`Photo.conversions`): Pellicule, the film's own proportions, only to a photo already standing on it, and to black and white.
 - **The conversions are swatches, the open photo in each** (owner's ask, 2026-12-23: simpler than the wheel, which cut their names): a row in
   the open control's place, like the digital films' (`ui/SwatchRow.kt`), the check at its end. Each shows the photo as that conversion
-  would lay it (`Core::whites_picture`), its edits included, over its whole name. All stand in view side by side, scrolling only where
+  would lay it (`Core::whites_picture`), its edits included, its whole name on it (`editor.md`, 2026-12-25). All stand in view side by side, scrolling only where
   that would make them too thin. A tap lights one at once; what is drawn stays until its next picture lands, asked again after an edit or an undo.
 - **No matrix, and no switch for one** (owner's call, 2026-12-23): a negative is read in its camera's own channels, so each body
   keeps its own rendering, the generic film's proportions set there. A roll or a photo laid through the matrix before comes off it as

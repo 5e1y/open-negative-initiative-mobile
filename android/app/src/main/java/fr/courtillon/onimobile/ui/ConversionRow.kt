@@ -25,13 +25,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -95,9 +96,8 @@ internal fun ConversionRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Mod
     val late = shownWorking(m.picturing != null)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = ConversionsStyle.wide(maxWidth, tall, offered.size)
-        val lines = nameLines(names, wide)
         SwatchRow(rememberLazyListState(), offered, { it }, offered.indexOf(m.whitesLit).takeIf { it >= 0 }, shown, wide, tall, ends = DS.Space.none) { i, w, place, ringed ->
-            ConversionSwatch(m.picturedOn(w), names[i], i, offered.size, w == m.whitesLit, wide, tall, lines, place, ringed, working = late && m.picturing == w) {
+            ConversionSwatch(m.picturedOn(w), names[i], i, offered.size, w == m.whitesLit, wide, tall, place, ringed, working = late && m.picturing == w) {
                 if (shown && w != m.whitesLit) {
                     haptics.tick()
                     m.convert(w)
@@ -107,15 +107,13 @@ internal fun ConversionRow(m: RollModel, shown: Boolean, tall: Dp, modifier: Mod
     }
 }
 
-/** How many lines the longest of `names` takes in a swatch `wide` across: every picture then stands as tall as the others. */
+/** How many lines `name` takes in a swatch `wide` across: its veil stands no taller. */
 @Composable
-internal fun nameLines(names: List<String>, wide: Dp): Int {
+private fun nameLines(name: String, wide: Dp): Int {
     val style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true))
     val measurer = rememberTextMeasurer(0)
-    val room = with(LocalDensity.current) { (wide - ConversionsStyle.inset * 2).roundToPx() }
-    return remember(names, style, room) {
-        names.maxOfOrNull { measurer.measure(it, style, constraints = Constraints(maxWidth = room)).lineCount }?.coerceIn(1, ToolsStyle.labelLines) ?: 1
-    }
+    val room = with(LocalDensity.current) { (wide - ConversionsStyle.nameSide * 2).roundToPx() }
+    return remember(name, style, room) { measurer.measure(name, style, constraints = Constraints(maxWidth = room)).lineCount.coerceIn(1, ToolsStyle.labelLines) }
 }
 
 /** The narrowest a swatch of a scrolling row `tall` high stands in `room` for each of `names` to be read whole: two alike to their last word are told apart. */
@@ -126,7 +124,7 @@ internal fun nameWide(names: List<String>, room: Dp, tall: Dp): Dp {
     val density = LocalDensity.current
     return remember(names, style, room, tall, density) {
         val whole = { wide: Dp ->
-            val within = Constraints(maxWidth = with(density) { (wide - (ConversionsStyle.inset + ConversionsStyle.nameSide) * 2).roundToPx() })
+            val within = Constraints(maxWidth = with(density) { (wide - ConversionsStyle.nameSide * 2).roundToPx() })
             names.all { measurer.measure(it, style, constraints = within).lineCount <= ToolsStyle.labelLines }
         }
         ConversionsStyle.widths(room, tall).let { all -> all.firstOrNull(whole) ?: all.last() }
@@ -134,15 +132,16 @@ internal fun nameWide(names: List<String>, room: Dp, tall: Dp): Dp {
 }
 
 /**
- * One look: the photo it makes, coming in as it is drawn, over its whole name on the swatches' ground, the mark there while
- * its first picture is `working`; `dose` names what a second tap opens.
+ * One look: the photo it makes fills the swatch, coming in as it is drawn on the swatches' ground, its name on it over a light
+ * veil, the mark there while its first picture is `working`; `dose` names what a second tap opens.
  */
 @Composable
 internal fun ConversionSwatch(
-    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, lines: Int, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, working: Boolean = false, picked: () -> Unit,
+    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, working: Boolean = false, picked: () -> Unit,
 ) {
     val s = ConversionsStyle
     val lit = fade(chosen)
+    val held = animateChrome(if (chosen) 1f else 0f)
     val drawn = fade(picture != null)
     val dosed = fade(dose != null)
     val worked = fade(working && picture == null)
@@ -150,12 +149,16 @@ internal fun ConversionSwatch(
     val pressed by interaction.collectIsPressedAsState()
     val press = itemPress(pressed)
     val position = stringResource(R.string.effect_position, i + 1, n)
+    val lines = nameLines(name, wide)
     val label = with(LocalDensity.current) { DS.Type.caption.lineHeight.toDp() * lines }
+    val halo = with(LocalDensity.current) { Shadow(s.nameHaloInk, blurRadius = s.nameHalo.toPx()) }
     Box(
         modifier
             .size(wide, tall)
             .drawBehind {
-                swatchGround(size)
+                // Gone under a whole picture, the chosen one's then parted from its ring by the dark behind.
+                if (drawn.value < 1f) swatchGround(size)
+                if (picture != null) covering(picture, (s.inset + s.held * held.value).toPx(), press.held, (label + s.nameFoot).toPx(), drawn.value)
                 if (ringed() && lit.value > 0f) swatchRing(Offset.Zero, size, lit.value)
             }
             .clickable(interaction, null, onClick = picked)
@@ -169,10 +172,8 @@ internal fun ConversionSwatch(
     ) {
         Box(
             Modifier
-                .padding(start = s.inset, top = s.inset, end = s.inset)
-                .size(wide - s.inset * 2, tall - s.inset - s.nameGap - label - s.nameFoot)
-                .graphicsLayer { scaleX = press.held; scaleY = press.held }
-                .drawBehind { if (picture != null) covering(picture, drawn.value) },
+                .size(wide, tall - label - s.nameFoot)
+                .graphicsLayer { scaleX = press.held; scaleY = press.held },
             contentAlignment = Alignment.Center,
         ) {
             if (worked.value > 0f) Spinner(
@@ -191,28 +192,34 @@ internal fun ConversionSwatch(
         }
         BasicText(
             name,
-            Modifier.align(Alignment.BottomCenter).padding(start = s.inset, end = s.inset, bottom = s.nameFoot).height(label).wrapContentHeight(unbounded = true),
-            style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)),
-            color = { lerp(DS.Colour.ink2, DS.Colour.ink, lit.value) },
+            Modifier.align(Alignment.BottomCenter).padding(start = s.nameSide, end = s.nameSide, bottom = s.nameFoot).height(label).wrapContentHeight(Alignment.Bottom, unbounded = true),
+            style = rowLabel(textStyle(TextRole.CAPTION, Tone.INK, centred = true)).copy(shadow = halo),
             maxLines = ToolsStyle.labelLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** `picture` more than filling the box about its middle, in the box's own corners. */
-private fun DrawScope.covering(picture: ImageBitmap, alpha: Float) {
-    val k = max(size.width / picture.width, size.height / picture.height) * ConversionsStyle.closer
-    val cut = Size(size.width / k, size.height / k)
-    clipPath(squircle(Rect(Offset.Zero, size), minOf(ConversionsStyle.corner.toPx(), size.minDimension / 2))) {
+/** `picture` more than filling the swatch about its middle, `inset` off its sides and `scale` of itself, veiled from over its name, `named` high. */
+private fun DrawScope.covering(picture: ImageBitmap, inset: Float, scale: Float, named: Float, alpha: Float) {
+    val s = ConversionsStyle
+    val box = Size(size.width - inset * 2, size.height - inset * 2).times(scale).let { Rect(Offset(center.x - it.width / 2, center.y - it.height / 2), it) }
+    val k = max(box.width / picture.width, box.height / picture.height) * s.closer
+    val cut = Size(box.width / k, box.height / k)
+    val corner = (s.corner + s.inset).toPx() - inset
+    clipPath(squircle(box, minOf(corner, box.minDimension / 2))) {
         drawImage(
             picture,
             IntOffset(((picture.width - cut.width) / 2).roundToInt(), ((picture.height - cut.height) / 2).roundToInt()),
             IntSize(cut.width.roundToInt(), cut.height.roundToInt()),
-            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+            IntOffset(box.left.roundToInt(), box.top.roundToInt()),
+            IntSize(box.width.roundToInt(), box.height.roundToInt()),
             alpha = alpha,
             filterQuality = FilterQuality.Medium,
         )
+        val whole = size.height - named
+        val veil = Brush.verticalGradient(s.veil, whole - s.veilRise.toPx(), whole)
+        drawRect(veil, box.topLeft, box.size, alpha = alpha)
     }
 }
 

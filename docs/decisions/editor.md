@@ -137,9 +137,13 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): the tabs, the paper's wheel and Miroir's switch looked ill kept.
 
 - **Type de photo, Papier, the vignette's Forme, Miroir and the laboratory's recipes are each a row of swatches** (`ui/VariantRow.kt`), the
-  Conversion's own: the open photo as each choice would leave it, over its name. A tap lays it, the row stays, Done folds it. Miroir's two are Normal and Miroir.
+  Conversion's own: the open photo as each choice would leave it. A tap lays it, the row stays, Done folds it. Miroir's two are Normal and Miroir.
 - **The engine draws every picture** (`Core::film_picture`, `mirror_picture`, `choice_picture`), the chosen one first, then outward from it. A type read
   another way decodes the file again, the slowest: its swatch shows the wait's mark meanwhile, and lays the same at a tap.
+- **The photo fills its swatch, its name on it over a light veil** (owner's call, the same day, the picture over its name on a grey ground being
+  refused), the Conversion's row with them: `ConversionSwatch` is the one face of all. The veil rises from the foot to just over the name, no
+  further, so the colours above are the photo's own; a close dark about the letters keeps 4.5:1 on a white photo where the veil alone would
+  have to be heavy. The chosen photo draws in from its ring, the dark between them, so the ring is seen on any picture.
 - **A paper is named whole**: where the row scrolls, its swatches widen together until the longest name holds on its two lines, up to half the row, as
   two of Fujifilm's differ by their last word alone. The maker's name is left out, the house's own kept.
 - **The wheel is left to the white balance's keys** on the phone's side.
