@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import fr.courtillon.onimobile.R
@@ -52,11 +53,10 @@ import kotlin.math.sin
  * Where the loupe's centre stands for a finger at `finger` in `stage`: lifted above it, below it when the disc would
  * come within the margin of the stage's top, and kept the margin inside the stage's sides.
  */
-internal fun loupeCentre(finger: Offset, stage: Rect, d: Density): Offset = with(d) {
-    val st = DS.LoupeStyle
-    val (r, lift, margin) = Triple(st.diameter.toPx() / 2, st.lift.toPx(), st.margin.toPx())
-    val above = finger.y - lift
-    val y = if (above - r < stage.top + margin) finger.y + lift else above
+internal fun loupeCentre(finger: Offset, stage: Rect, d: Density, diameter: Dp = DS.LoupeStyle.diameter, lift: Dp = DS.LoupeStyle.lift): Offset = with(d) {
+    val (r, up, margin) = Triple(diameter.toPx() / 2, lift.toPx(), DS.LoupeStyle.margin.toPx())
+    val above = finger.y - up
+    val y = if (above - r < stage.top + margin) finger.y + up else above
     val (lo, hi) = stage.left + margin + r to stage.right - margin - r
     Offset(if (lo <= hi) finger.x.coerceIn(lo, hi) else stage.center.x, y)
 }

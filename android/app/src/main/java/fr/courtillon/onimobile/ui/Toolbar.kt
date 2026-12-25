@@ -6,6 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import fr.courtillon.onimobile.R
 import fr.courtillon.onimobile.ds.Button
 import fr.courtillon.onimobile.ds.ButtonKind
@@ -85,9 +89,9 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
             horizontalArrangement = ToolsStyle.toolKeys,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (e in logic.tools) ToolKey(m, logic, e)
+            ToolKeys(m, logic, ToolsStyle.toolGap)
             TieKey(m, picturesConversions(logic.open))
-            LookKey(m, !triesFilms(m, logic.open))
+            LookKey(m, !triesFilms(m, logic.open) && !speaks(m, logic))
         }
         Handover(triesFilms(m, logic.open)) { if (it) FilmMakers(m, films) }
     }
@@ -102,8 +106,27 @@ internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = M
         modifier.padding(end = ToolsStyle.sideRowGutter * some.coerceIn(0f, 1f)).horizontalScroll(rememberScrollState()).semantics { isTraversalGroup = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (e in logic.tools) ToolKey(m, logic, e)
-        LookKey(m, true)
+        ToolKeys(m, logic, DS.Space.none)
+        LookKey(m, !speaks(m, logic))
+    }
+}
+
+/** The tools' keys, `gap` apart; while the dust's says what it does, it widens and the others fold away beside it. */
+@Composable
+private fun ToolKeys(m: RollModel, logic: ToolsLogic, gap: Dp) {
+    val said = animateChrome(if (speaks(m, logic)) 1f else 0f)
+    val left = { 1f - said.value }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        logic.tools.forEachIndexed { i, e ->
+            if (i > 0) Spacer(Modifier.growing(left).width(gap))
+            if (e != Effect.Dust) Box(Modifier.growing(left)) { ToolKey(m, logic, e) } else {
+                val speaking by remember { derivedStateOf { said.value > 0f } }
+                Box(contentAlignment = Alignment.Center) {
+                    Box(Modifier.graphicsLayer { alpha = (1f - said.value * ToolsStyle.toolsFade).coerceIn(0f, 1f) }) { ToolKey(m, logic, e) }
+                    if (speaking) DustPill(m, logic) { said.value }
+                }
+            }
+        }
     }
 }
 
@@ -115,7 +138,9 @@ private fun ToolKey(m: RollModel, logic: ToolsLogic, e: Effect) {
     val asked = e == Effect.Base && m.photo?.awaitingBase == true && !m.basing
     // A recipe laid is marked too: nothing in the row says it.
     val recipe = m.laboratory?.recipes?.takeIf { e == Effect.Lab && !it.atRest }?.let { c -> c.options.firstOrNull { it.key == c.chosen }?.name }
-    val mark by fade((asked && !on) || recipe != null)
+    // So is a photo healed somewhere, while its tool is down.
+    val dusted = e == Effect.Dust && !on && m.dusting.marked
+    val mark by fade((asked && !on) || recipe != null || dusted)
     Box(contentAlignment = Alignment.Center) {
         Box {
             Button(

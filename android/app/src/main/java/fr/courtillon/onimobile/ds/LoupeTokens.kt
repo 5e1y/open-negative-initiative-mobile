@@ -18,6 +18,8 @@ object ZoomStyle {
     val revealStiffness = stiffness(0.2f)
     /** The longest a double tap waits for the picture it ends on before the view sets off. */
     const val leadMs = 50L
+    /** Two scales this close, as a logarithm, are one: the way from view to view is a pan. */
+    const val alike = 0.05
     /** Where a view's spring is at rest: this share of its scale, this much of a pixel. */
     const val restScale = 0.001f
     const val restPixels = 0.5f

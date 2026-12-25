@@ -52,7 +52,8 @@ object ToolsStyle {
     const val keyFrom = 0.86f
     /** What is left of the tools on the photo as the square takes their room. */
     const val toolsFade = 2.5f
-    val toolKeys: Arrangement.Horizontal = Arrangement.spacedBy(DS.Space.s)
+    val toolGap = DS.Space.s
+    val toolKeys: Arrangement.Horizontal = Arrangement.spacedBy(toolGap)
     /** A tool's mark off its target's corner, on its pill's shoulder. */
     val toolMark = DS.Space.s
     // On its side (landscape §10)

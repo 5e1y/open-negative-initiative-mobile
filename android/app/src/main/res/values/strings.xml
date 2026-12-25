@@ -558,16 +558,24 @@
     <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>
     <string name="base_note_short">Slide the point onto bare film.</string>
     <string name="dust_tile">Dust and scratches</string>
-    <string name="dust_note">Tap a defect, trace a scratch.</string>
-    <string name="dust_searching">Searching…</string>
-    <string name="dust_none">No dust found</string>
-    <string name="dust_clean">Nothing left to remove</string>
-    <string name="dust_all">Remove all</string>
-    <string name="dust_restored">Defect put back</string>
-    <plurals name="dust_found">
-        <item quantity="one">%1$d defect found</item>
-        <item quantity="other">%1$d defects found</item>
+    <string name="dust_search">Searching</string>
+    <string name="dust_take">Remove</string>
+    <plurals name="dust_take_all">
+        <item quantity="one">Remove %1$d defect</item>
+        <item quantity="other">Remove %1$d defects</item>
     </plurals>
+    <plurals name="dust_taken">
+        <item quantity="one">%1$d defect removed</item>
+        <item quantity="other">%1$d defects removed</item>
+    </plurals>
+    <string name="dust_close">Close, remove nothing</string>
+    <string name="dust_none">Clean photo</string>
+    <string name="dust_empty">Tap anything you still see.</string>
+    <string name="dust_nothing">Nothing to remove here</string>
+    <string name="dust_spot">Defect %1$d of %2$d</string>
+    <string name="dust_spot_check">Remove defect %1$d</string>
+    <string name="dust_spot_there">On the photo</string>
+    <string name="dust_spot_gone">Removed</string>
     <string name="base_confirm_here">Set the black here</string>
     <string name="menu_title">Photo and roll</string>
     <string name="export_show_photo">Show photo</string>

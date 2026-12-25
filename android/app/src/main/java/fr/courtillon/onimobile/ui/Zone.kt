@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -118,9 +117,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                 ) {
                     val said = e?.let { rowName(it) }.orEmpty()
                     val named = !row && key != FACE && said.isNotEmpty()
-                    // The dust's tool says how in its name's place, its key lit above it naming it: what it found needs the line under.
-                    val how = if (e == Effect.Dust) stringResource(R.string.dust_note) else said
-                    if (named) FaceName(how, size, Modifier.align(Alignment.TopCenter))
+                    if (named) FaceName(said, size, Modifier.align(Alignment.TopCenter))
                     Row(
                         Modifier
                             .then(if (named) Modifier.nameClear(size) else Modifier)
@@ -138,9 +135,8 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             is Effect.IdleBlock -> RowIdle(m, e.idle, e.block.controls.first().id())
                             Effect.Base -> RowBase(m, open == Effect.Base, centred = !row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m, centred = !row)
-                            Effect.Dust -> RowDust(m, centred = !row)
-                            // The variants chosen on the photo's pictures (VariantRow, ConversionRow) and a digital photo's films (FilmRow) stand in a row of their own, in this place.
-                            Effect.Kind, Effect.Conversion, Effect.Lab -> Unit
+                            // The variants chosen on the photo's pictures (VariantRow, ConversionRow), a digital photo's films (FilmRow) and its dust (DustRow) stand in a row of their own, in this place.
+                            Effect.Kind, Effect.Conversion, Effect.Lab, Effect.Dust -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
                             is Effect.Geometry -> Spacer(Modifier.weight(1f))
                         }
@@ -343,19 +339,6 @@ private fun RowScope.RowBase(m: RollModel, live: Boolean, centred: Boolean, clos
     }
     DisposableEffect(m) { onDispose { m.cancelPoint() } }
     Label(stringResource(R.string.base_note_short), Modifier.weight(1f), role = TextRole.CAPTION, tone = Tone.INK2, centred = centred, wrap = true)
-}
-
-/** The dust's tool: what is left to take away on the photo, as it is searched and once it is; the key that takes it all stands beside. */
-@Composable
-private fun RowScope.RowDust(m: RollModel, centred: Boolean) {
-    val d = m.dusting
-    val found = d.found
-    val said = when {
-        found > 0 -> pluralStringResource(R.plurals.dust_found, found, found)
-        d.dust?.found == null -> stringResource(R.string.dust_searching)
-        else -> stringResource(if (d.laid > 0) R.string.dust_clean else R.string.dust_none)
-    }
-    Handover(said, Modifier.weight(1f), if (centred) Alignment.Center else Alignment.CenterStart) { Label(it, role = TextRole.BODY, tone = Tone.INK2) }
 }
 
 /** The measuring window while it is shown: what is read in it; its reset, back to the picture found on the scan, stands beside. */

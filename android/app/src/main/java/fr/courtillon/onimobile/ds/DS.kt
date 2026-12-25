@@ -1051,32 +1051,94 @@ object DS {
     }
 
     /**
-     * The dust on the photo: a ring round each defect found, on the point's own dark rim, a fainter one where the photo is
-     * healed, and what the finger lays over it until it is.
+     * The dust: a light crossing the photo as it is searched, a ring round each defect a hand may take away, a case holding
+     * each seen close, and the key that agrees to them all.
      */
     object DustStyle {
         val stroke = 1.5.dp
         val rim = 1.dp
         val ink = BasePointStyle.ink
         val rimInk = BasePointStyle.rimInk
-        val laidInk = ink.copy(alpha = 0.4f)
-        val laidStroke = Stroke.hairline
         /** A ring stands this far off its defect, and is this wide at least. */
-        val air = 3.dp
+        val air = 5.dp
         val least = 16.dp
+        /** It comes from this many times its size, a glow round it going, and closes to this share of itself. */
+        const val foundMs = 420
+        const val ringFrom = 2.1f
+        const val goneMs = 320
+        const val ringTo = 0.25f
+        val glow = 26.dp
+        val glowInk = Color(0x8CFFFAEE)
+        /** The light of the search: this share of the photo's width behind its brightest, and before it; its stops, and the time it takes from one share told to the next. */
+        const val lightBehind = 0.5f
+        const val lightAhead = 0.35f
+        const val lightPast = 0.3f
+        val lightInk = Color(0xFFFFFAEE)
+        val light = listOf(0f to 0f, 0.35f to 0.05f, 0.62f to 0.17f, 0.74f to 0.26f, 0.84f to 0.15f, 0.93f to 0.04f, 1f to 0f)
+        const val lightMs = 240
         /** Under the finger: its mark, its brush's radius, how far round it a defect is looked for. */
-        val mark = ink.copy(alpha = 0.45f)
+        val mark = ink.copy(alpha = 0.3f)
         val brush = 7.dp
         val reach = 16.dp
-        /** A stroke's places lie this far apart. */
+        /** A stroke's places lie this far apart; what lies under it is healed, and its mark goes. */
         val step = 2.dp
-        /** The rings come one after the other across the photo, each from this many times its size over this share of the run. */
-        const val foundMs = 520
-        const val ringShare = 0.4f
-        const val ringFrom = 1.8f
-        /** Healed, what lay over it goes, its ring closing to this share of itself. */
         const val healedMs = 220
-        const val ringTo = 0.4f
+        /** A defect looked at is this wide on the stage, between these many times the photo fitted. */
+        val near = 64.dp
+        const val nearLeast = 3.0
+        const val nearMost = 6.0
+        /** One already gone, looked at: seen this long before it goes again. */
+        const val againMs = 420L
+        /** The bubble: its disc, over the finger, its rim; seen from this many ms into a stroke, how much larger than the photo. */
+        val bubble = 120.dp
+        val bubbleLift = 96.dp
+        val bubbleRim = Color(0xD9FFFFFF)
+        const val bubbleAfterMs = 130L
+        const val magnify = 2.4
+        /** Its defect stands, goes and is seen gone this long; then the bubble flies to its case, this much smaller. */
+        const val standsMs = 300L
+        const val goesMs = 260
+        const val cleanlyMs = 300L
+        const val flyMs = 380
+        const val flyTo = 0.62f
+        /** The search and the healing told this often; a photo not seen healed after `healTries` of them is taken as it is. */
+        const val pollMs = 40L
+        const val healTries = 250
+        /** One ring closes this long after the last, all of them within `runMs`; agreed to, the first waits, longer where the photo first comes back whole. */
+        const val paceMs = 130L
+        const val runMs = 1100L
+        const val agreeMs = 140L
+        const val homeMs = 420L
+        /** How long the key says what it did, and that a photo holds none. */
+        const val saidMs = 1800L
+        const val cleanMs = 2200L
+        /** The haptic tick of a defect found and of one gone, under a touch's own. */
+        const val tick = 0.25f
+        // The row's cases
+        /** A case's width; what the engine draws its defect at, in pixels. */
+        val case = 92.dp
+        val pictureSide = 288u
+        /** A picture gone is this dim, one left on the photo this. */
+        const val goneInk = 0.5f
+        const val keptInk = 0.75f
+        /** The check in the case's corner: its disc, off the corner by `checkOff`; its target, which leaves the case's middle to the case. */
+        val check = 22.dp
+        val checkReach = Touch.bar
+        val checkGlyph = 14.dp
+        val checkOff = Space.s
+        val checkEdge = 1.5.dp
+        val checkEdgeInk = Color(0xF2FFFFFF)
+        val checkOpen = Color(0x77000000)
+        val checkGone = Color(0xCCADADAD)
+        /** A case comes from this share of itself. */
+        const val caseFrom = 0.55f
+        val emptySide = Space.m
+        // The key that agrees
+        /** Its width at the row's right, upright and on the phone's side. */
+        val take = 92.dp
+        val takeBeside = 84.dp
+        /** The tool's key while it speaks: its words off its ends, and the tools' own gap folding beside it. */
+        val pillSide = Space.m
     }
 
     /** The switch the system's page holds, drawn as ONI's own on the canvas: its row, its corner, its sides' air. */
