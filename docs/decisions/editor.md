@@ -58,7 +58,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
 
 - **Labo** (`Effect.Lab`; the owner's ask, 2026-12-24), a flask among the keys on any negative standing on its bare film: eight ways of
   drawing a picture out of a ruined one, none tied to a defect, so they are **letters, A to H, and nothing else** (his call: one is never sure a
-  fogged negative suits "Fogged"). `ui/LabRow.kt`: the open photo in each swatch as that letter draws it, after Aucune, the photo's own
+  fogged negative suits "Fogged"). `ui/VariantRow.kt`: the open photo in each swatch as that letter draws it, after Aucune, the photo's own
   conversion; a tap lays one, a tap on the one laid opens its amount in the row's place, Done or Back leading out one step at a time.
   - The flask is marked while a letter is laid, as nothing in the row says it. It stays up from photo to photo, on its letters.
   - One letter at a time; it travels in a copied look. A black and white film is offered F and H, its layers being one.
