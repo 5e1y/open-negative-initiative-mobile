@@ -179,7 +179,8 @@ def main():
             plain.append(test)
     drawn.sort()
     kept = drawn[:a.drawn]
-    print("\n".join(name for _, name in sorted(plain) + kept))
+    for _, name in sorted(plain) + kept:
+        print(name)
     left = f", {len(drawn) - len(kept)} farther screens left to the whole run" if len(drawn) > len(kept) else ""
     print(f"{len(changed)} files changed: {len(plain)} tests and {len(kept)} drawn screens{left}", file=sys.stderr)
 

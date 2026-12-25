@@ -179,9 +179,9 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  # The tests and the screens run on the JVM: no engine is built.
+  # The tests and the screens run on the JVM: no engine is built. Beside an APK to publish, its launch alone is run.
   tests:
-    if: inputs.trace == '' && (inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests')
+    if: inputs.trace == '' && (inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests' || inputs.run == 'ship' || inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -203,9 +203,9 @@ jobs:
         run: '"$ONI/scripts/ci-kept" get gradle-tests | tee -a "$GITHUB_OUTPUT"'
 
       - name: Run
-        run: '"$ONI/scripts/gradle" "$VERB" $SHOTS'
+        run: '"$ONI/scripts/gradle" "$VERB" $CLASSES'
         env:
-          SHOTS: ${{ inputs.shots }}
+          CLASSES: ${{ inputs.shots || (inputs.run == 'apk' || inputs.run == 'ship') && 'RestoreTest' || '' }}
 
       # Where the seconds went, so a test that slows the run is seen.
       - name: Slowest classes
@@ -254,9 +254,9 @@ jobs:
         env:
           TRACE: ${{ inputs.trace }}
 
-  # The release the app's update key reads, one laid at a time.
+  # The release the app's update key reads, one laid at a time, and only of an app that launches.
   publish:
-    needs: apk
+    needs: [apk, tests]
     concurrency: publish
     if: inputs.trace == '' && inputs.shots == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
     runs-on: ubuntu-latest
