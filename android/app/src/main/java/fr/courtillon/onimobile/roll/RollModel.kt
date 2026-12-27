@@ -67,6 +67,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import uniffi.oni_mobile_ffi.Watcher
+import uniffi.oni_mobile_ffi.Glyph
 import uniffi.oni_mobile_ffi.glyph
 import uniffi.oni_mobile_ffi.forgetPhotos
 import uniffi.oni_mobile_ffi.loosePhotos
@@ -701,6 +702,9 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** Each effect's glyph name as the engine gives it (`Glyph`), by control id; empty without the engine (shots). */
     val glyphs = mutableStateMapOf<String, String>()
 
+    /** Whether setting `id` lays what surrounds the photo, seen at its corner alone. */
+    fun edges(id: String): Boolean = glyphs[id] == Glyph.FILM_EDGE.name
+
     /** Each category's glyph name as the engine gives it (`BlockGlyph`), by category key; empty without the engine (shots). */
     val blockGlyphs = mutableStateMapOf<String, String>()
 
@@ -899,7 +903,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             when (id) {
                 Effect.Kind.key -> it.filmPicture(at, Film.valueOf(key.orEmpty()), side)
                 Effect.Geometry(mirror = true).key -> it.mirrorPicture(at, key.toBoolean(), side)
-                else -> it.choicePicture(at, id, key, side)
+                else -> it.choicePicture(at, id, key, if (edges(id)) ConversionsStyle.cornerSide else side)
             }
         }?.image()
     }

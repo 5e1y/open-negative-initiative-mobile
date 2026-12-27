@@ -1664,7 +1664,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile() != 62250) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 48775) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_photo_preview() != 58212) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_placed() != 926) {
@@ -2830,8 +2830,8 @@ public interface CoreInterface {
     fun `pastedTile`(`index`: kotlin.UInt, `settings`: CopiedSettings): Picture
     
     /**
-     * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
-     * upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+     * Photo `index` as its file holds it, no longer than `side`, clear where its film's edge will lie: what the editor
+     * shows until its render lands. None for a file carrying no picture.
      */
     fun `photoPreview`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture?
     
@@ -4608,8 +4608,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
-     * upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+     * Photo `index` as its file holds it, no longer than `side`, clear where its film's edge will lie: what the editor
+     * shows until its render lands. None for a file carrying no picture.
      */override fun `photoPreview`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture? {
             return FfiConverterOptionalTypePicture.lift(
     callWithHandle {
@@ -8248,6 +8248,7 @@ enum class Glyph {
     HALATION,
     HALATION_SIZE,
     BLOOM,
+    FILM_EDGE,
     LIGHT,
     LENS,
     SCAN,

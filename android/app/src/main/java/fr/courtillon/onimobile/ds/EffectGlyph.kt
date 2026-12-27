@@ -40,6 +40,7 @@ private val EFFECT_PATHS = mapOf(
     "HALATION" to OniPaths.HALATION,
     "HALATION_SIZE" to OniPaths.HALATION_SIZE,
     "BLOOM" to OniPaths.BLOOM,
+    "FILM_EDGE" to OniPaths.FILM_EDGE,
     "LIGHT" to TrinilPaths.LIGHT_AERA,
     "LENS" to OniPaths.LENS,
     "SCAN" to TrinilPaths.FILE_SCAN,

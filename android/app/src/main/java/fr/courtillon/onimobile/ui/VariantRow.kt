@@ -59,6 +59,7 @@ private fun VariantRow(m: RollModel, e: Effect, shown: Boolean, tall: Dp, modifi
     val names = l.options.map { it.name }
     val dose = stringResource(R.string.lab_dose)
     val late = shownWorking(m.tried.drawing)
+    val cornered = m.edges(l.id)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val even = ConversionsStyle.wide(maxWidth, tall, names.size)
         val wide = if (even * names.size > maxWidth) nameWide(names, maxWidth, tall) else even
@@ -66,7 +67,7 @@ private fun VariantRow(m: RollModel, e: Effect, shown: Boolean, tall: Dp, modifi
         SwatchRow(rememberLazyListState(), l.options, { it.key.orEmpty() }, chosen.takeIf { it >= 0 }, shown, wide, tall) { i, o, place, ringed ->
             // None is the photo's own conversion: it has no amount.
             val doses = e == Effect.Lab && i == chosen && o.key != null
-            ConversionSwatch(m.tried.picture(l.id, o.key), o.name, i, names.size, i == chosen, wide, tall, place, ringed, dose.takeIf { doses }, working = late && m.tried.draws(l.id, o.key)) {
+            ConversionSwatch(m.tried.picture(l.id, o.key), o.name, i, names.size, i == chosen, wide, tall, place, ringed, dose.takeIf { doses }, working = late && m.tried.draws(l.id, o.key), cornered = cornered) {
                 if (!shown || i == chosen && !doses) return@ConversionSwatch
                 when {
                     doses -> dosed()

@@ -133,11 +133,12 @@ internal fun nameWide(names: List<String>, room: Dp, tall: Dp): Dp {
 
 /**
  * One look: the photo it makes fills the swatch, coming in as it is drawn on the swatches' ground, its name on it over a light
- * veil, the mark there while its first picture is `working`; `dose` names what a second tap opens.
+ * veil, the mark there while its first picture is `working`; `dose` names what a second tap opens. `cornered`, the photo is
+ * seen close at its top left corner, where its edge lies.
  */
 @Composable
 internal fun ConversionSwatch(
-    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, working: Boolean = false, picked: () -> Unit,
+    picture: ImageBitmap?, name: String, i: Int, n: Int, chosen: Boolean, wide: Dp, tall: Dp, modifier: Modifier, ringed: () -> Boolean, dose: String? = null, working: Boolean = false, cornered: Boolean = false, picked: () -> Unit,
 ) {
     val s = ConversionsStyle
     val lit = fade(chosen)
@@ -158,7 +159,7 @@ internal fun ConversionSwatch(
             .drawBehind {
                 // Gone under a whole picture, the chosen one's then parted from its ring by the dark behind.
                 if (drawn.value < 1f) swatchGround(size)
-                if (picture != null) covering(picture, (s.inset + s.held * held.value).toPx(), press.held, (label + s.nameFoot).toPx(), drawn.value)
+                if (picture != null) covering(picture, (s.inset + s.held * held.value).toPx(), press.held, (label + s.nameFoot).toPx(), drawn.value, cornered)
                 if (ringed() && lit.value > 0f) swatchRing(Offset.Zero, size, lit.value)
             }
             .clickable(interaction, null, onClick = picked)
@@ -200,17 +201,17 @@ internal fun ConversionSwatch(
     }
 }
 
-/** `picture` more than filling the swatch about its middle, `inset` off its sides and `scale` of itself, veiled from over its name, `named` high. */
-private fun DrawScope.covering(picture: ImageBitmap, inset: Float, scale: Float, named: Float, alpha: Float) {
+/** `picture` more than filling the swatch about its middle, or from its corner where `cornered`, `inset` off its sides and `scale` of itself, veiled from over its name, `named` high. */
+private fun DrawScope.covering(picture: ImageBitmap, inset: Float, scale: Float, named: Float, alpha: Float, cornered: Boolean) {
     val s = ConversionsStyle
     val box = Size(size.width - inset * 2, size.height - inset * 2).times(scale).let { Rect(Offset(center.x - it.width / 2, center.y - it.height / 2), it) }
-    val k = max(box.width / picture.width, box.height / picture.height) * s.closer
+    val k = max(box.width / picture.width, box.height / picture.height) * if (cornered) s.cornered else s.closer
     val cut = Size(box.width / k, box.height / k)
     val corner = (s.corner + s.inset).toPx() - inset
     clipPath(squircle(box, minOf(corner, box.minDimension / 2))) {
         drawImage(
             picture,
-            IntOffset(((picture.width - cut.width) / 2).roundToInt(), ((picture.height - cut.height) / 2).roundToInt()),
+            if (cornered) IntOffset.Zero else IntOffset(((picture.width - cut.width) / 2).roundToInt(), ((picture.height - cut.height) / 2).roundToInt()),
             IntSize(cut.width.roundToInt(), cut.height.roundToInt()),
             IntOffset(box.left.roundToInt(), box.top.roundToInt()),
             IntSize(box.width.roundToInt(), box.height.roundToInt()),
