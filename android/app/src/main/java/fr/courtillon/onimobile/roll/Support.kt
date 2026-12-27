@@ -11,6 +11,9 @@ fun supportDir(context: Context): File = File(context.filesDir, "support")
 /** The engine's log, which the app adds to and the error dialog shares: one file tells a fault whole. */
 fun logFile(context: Context): File = File(supportDir(context), "Logs/oni.log")
 
+/** The log of the launch before, which the engine sets aside as it opens this one's. */
+fun previousLog(context: Context): File = File(supportDir(context), "Logs/oni.previous.log")
+
 // The app's lines written in their order on a thread of their own: the caller, the screen's often, never waits on the disk.
 private val writer = Executors.newSingleThreadExecutor { Thread(it, "oni-log").apply { isDaemon = true } }
 

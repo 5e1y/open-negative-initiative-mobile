@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -133,6 +134,7 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
             return@BoxWithConstraints
         }
         SideEffect { was.value = true }
+        DisposableEffect(session, shown) { onDispose { if (shown) m.leaveExport() } }
         LaunchedEffect(session, shown) {
             if (!shown) return@LaunchedEffect
             // The open photo's whole decode starts at once, while the choices are read, and both are weighed.

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
 import fr.courtillon.onimobile.roll.logFile
+import fr.courtillon.onimobile.roll.previousLog
 import java.io.File
 
 /** A file of the app or of shared storage as another app may read it, through the app's own provider. */
@@ -87,8 +88,11 @@ fun logText(step: String, film: String, stock: String, reason: String, version: 
 fun versionOf(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
-/** The engine's log, which names no file or folder of the person's, handed on under `title` with `text` in its body. */
+/**
+ * The engine's log, which names no file or folder of the person's, handed on under `title` with `text` in its body; the
+ * launch before's beside it, which alone tells what the system ended.
+ */
 fun shareLog(context: Context, title: String, text: String) {
-    val log = logFile(context)
-    share(context, listOfNotNull(log.takeIf { it.isFile }), "ONI mobile ${versionOf(context)} · $title", text)
+    val logs = listOf(logFile(context), previousLog(context))
+    share(context, logs.filter { it.isFile }, "ONI mobile ${versionOf(context)} · $title", text)
 }

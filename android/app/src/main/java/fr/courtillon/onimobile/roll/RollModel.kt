@@ -4307,7 +4307,18 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     }
 
     /** The open photo, or the whole roll but its flat-field, written to the roll's `exports` folder. */
-    fun readyExport() = viewModelScope.launch(Dispatchers.IO) { engine?.readyExport() }
+    fun readyExport() {
+        // The pockets and covers of Home, a screen away, give their room to the photo held whole.
+        letPocketsGo()
+        letCoversGo()
+        viewModelScope.launch(readying) { engine?.readyExport() }
+    }
+
+    /** The export's screen left: what [readyExport] made ready is given back, unless an export is writing it. */
+    fun leaveExport() = viewModelScope.launch(readying) { engine?.leaveExport() }
+
+    /** One at a time, in the order asked: a screen left at once would else be made ready after it was left. */
+    private val readying = Dispatchers.IO.limitedParallelism(1)
 
     /** The session of the roll open, its choices remembered in `prefs` under the roll's folder. */
     private fun session(path: String? = folder): ExportSession = ExportSession(
