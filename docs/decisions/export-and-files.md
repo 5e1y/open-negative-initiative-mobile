@@ -4,6 +4,9 @@ Read before touching an export, sharing, or what is written beside the photos.
 
 - **An export runs in the background** (owner's call): the process owns it, so closing the sheet, editing, opening
   another roll or leaving the app lets it run on, its progress in the notification; one screen says it.
+- **An export has the phone's memory to itself**: its screen, opening, gives back the pockets and covers, and the engine
+  what the editor kept; left without exporting, it gives its photo back at once (`leaveExport`). An app past its share is ended by
+  Android, so the log shared carries the last launch's own beside it.
 - **The photos of an export go into the roll's pocket, one as each is written** (owner's call, 2026-12-22; `ui/Gathering.kt`),
   then it closes, with no check mark. It wears its sticker from the start and leans as Home's does (owner, 2026-12-22).
   Nothing sticks out of a pocket once shut.
