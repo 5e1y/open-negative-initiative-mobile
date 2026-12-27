@@ -15,6 +15,9 @@ object ConversionsStyle {
     val corner = ToolsStyle.swatchCorner
     /** How much closer than covering its place a picture is drawn: a scan's bare border stays out of sight. */
     const val closer = 1.12f
+    /** How much closer than covering its place a picture is drawn from its corner, where what is laid round the photo shows; the engine draws it `cornerSide` long. */
+    const val cornered = 2.8f
+    val cornerSide = side * 2u
     /** The name's air off the swatch's foot, and off its sides. */
     val nameFoot = DS.Space.s + DS.Space.xs / 2
     val nameSide = DS.Space.s

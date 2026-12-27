@@ -638,6 +638,7 @@ val fixtureGlyphs = mapOf(
     "filtration.blue" to "FILTER", "saturation" to "SATURATION", "exposure" to "EXPOSURE", "contrast" to "CONTRAST",
     "highlights" to "HIGHLIGHTS", "shadows" to "SHADOWS", "film.stock" to "CANISTER", "grain" to "GRAIN",
     "tone.paper" to "PAPER", "vignette" to "VIGNETTE", "effects.vignette-shape" to "VIGNETTE_SHAPE",
+    "film.edge" to "FILM_EDGE",
 )
 
 /** The block glyph names the engine's `blockGlyph()` gives the fixture's categories, by `categoryKey`, in both languages. */

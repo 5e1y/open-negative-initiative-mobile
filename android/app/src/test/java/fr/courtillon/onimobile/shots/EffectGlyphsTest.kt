@@ -41,16 +41,16 @@ import uniffi.oni_mobile_ffi.Glyph
 
 /** The tools' glyphs: effects at 24 and 20 dp, bare and ringed; categories at rest and on a pill; kinds. */
 class EffectGlyphsTest {
-    // A phone twice as tall, so the ringed rows stand whole.
+    // A phone tall enough for every row, so the ringed rows stand whole.
     @get:Rule
-    val paparazzi = phone("fr").let { paparazzi("fr", it.copy(screenHeight = it.screenHeight * 2)) }
+    val paparazzi = phone("fr").let { paparazzi("fr", it.copy(screenHeight = it.screenHeight * 9 / 4)) }
 
     @After
     fun after() = done()
 
     @Test
     fun everyConstantIsDrawn() {
-        assertEquals(37, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
+        assertEquals(38, EFFECT_GLYPHS.mapNotNull { effectIcon(it) }.toSet().size)
         // Every constant the engine names is drawn, but its NONE.
         assertEquals(Glyph.entries.map { it.name } - "NONE", EFFECT_GLYPHS)
         // Jaune and vert take their own letter; cyan reads the same in both.

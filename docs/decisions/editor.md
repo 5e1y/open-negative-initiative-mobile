@@ -156,6 +156,9 @@ Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): 
   refused), the Conversion's row with them: `ConversionSwatch` is the one face of all. The veil rises from the foot to just over the name, no
   further, so the colours above are the photo's own; a close dark about the letters keeps 4.5:1 on a white photo where the veil alone would
   have to be heavy. The chosen photo draws in from its ring, the dark between them, so the ring is seen on any picture.
+- **Bords is seen at the photo's corner** (asked by the owner, 2026-12-27): a digital photo alone, shown bare, in its film, on a home scan's white, or in
+  both. The engine lays it (its `digital-photos-on-film.md`); what it adds lies round the photo, which a swatch covering itself would cut
+  off, so these four are drawn from the top left corner, 2.8 times closer, and asked twice as large.
 - **A paper is named whole**: where the row scrolls, its swatches widen together until the longest name holds on its two lines, up to half the row, as
   two of Fujifilm's differ by their last word alone. The maker's name is left out, the house's own kept.
 - **The wheel is left to the white balance's keys** on the phone's side.
