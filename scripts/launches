@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Whether an APK opens on Android and stays open: `launches <apk>`, on a machine with KVM and Android's SDK, a CI runner.
+# The image runs the phone's own arm64 engine, translated: what this proves is a launch, never a speed.
+set -euo pipefail
+
+APK=$1
+APP=fr.courtillon.onimobile
+IMAGE="system-images;android-34;google_apis;x86_64"
+SDK=${ANDROID_HOME:?names the Android SDK}
+PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
+WORK=$(mktemp -d)
+# Named, since the two tools that make and open it look for it in different places by themselves.
+export ANDROID_AVD_HOME=$WORK/avd
+mkdir "$ANDROID_AVD_HOME"
+
+(yes 2>/dev/null || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+sdkmanager emulator platform-tools "$IMAGE" >"$WORK/sdk.log" 2>&1 || { tail -5 "$WORK/sdk.log"; exit 1; }
+echo no | avdmanager create avd --force -n launches -k "$IMAGE" -d pixel_6 >/dev/null
+emulator -avd launches -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >"$WORK/emulator.log" 2>&1 &
+trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+
+booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+for _ in $(seq 100); do booted || ! kill -0 $! 2>/dev/null && break; sleep 3; done
+booted || { echo "Android never started"; tail -5 "$WORK/emulator.log"; exit 1; }
+
+adb install -r "$APK"
+adb shell appops set "$APP" MANAGE_EXTERNAL_STORAGE allow
+adb logcat -c
+adb shell am start -W -n "$APP/.MainActivity"
+
+told() { adb logcat -d | grep -E "$1" || true; }
+CRASHED="Process: $APP|Process $APP .*has died|ANR in $APP|>>> $APP <<<"
+for _ in $(seq 24); do [ -n "$(told "Displayed $APP|$CRASHED")" ] && break; sleep 5; done
+# A launch that draws can still fall in the seconds after, its work off the screen landing.
+sleep 20
+
+shown=$(told "Displayed $APP")
+alive=$(adb shell pidof "$APP" || true)
+if [ -z "$shown" ] || [ -z "$alive" ] || [ -n "$(told "$CRASHED")" ]; then
+  echo "The app does not stay open: shown '${shown##*: }', process '${alive:-gone}'"
+  told "$CRASHED" | tail -10
+  adb logcat -d -b crash | tail -60
+  exit 1
+fi
+echo "The app opens and stays open: ${shown##*: }"
