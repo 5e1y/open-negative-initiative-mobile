@@ -9,15 +9,18 @@ IMAGE="system-images;android-34;google_apis;x86_64"
 SDK=${ANDROID_HOME:?names the Android SDK}
 PATH=$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$SDK/emulator:$PATH
 WORK=$(mktemp -d)
+# Named, since the two tools that make and open it look for it in different places by themselves.
+export ANDROID_AVD_HOME=$WORK/avd
+mkdir "$ANDROID_AVD_HOME"
 
-(yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+(yes 2>/dev/null || true) | sdkmanager --licenses >/dev/null 2>&1 || true
 sdkmanager emulator platform-tools "$IMAGE" >"$WORK/sdk.log" 2>&1 || { tail -5 "$WORK/sdk.log"; exit 1; }
 echo no | avdmanager create avd --force -n launches -k "$IMAGE" -d pixel_6 >/dev/null
 emulator -avd launches -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >"$WORK/emulator.log" 2>&1 &
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
 
 booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
-for _ in $(seq 100); do booted && break; sleep 3; done
+for _ in $(seq 100); do booted || ! kill -0 $! 2>/dev/null && break; sleep 3; done
 booted || { echo "Android never started"; tail -5 "$WORK/emulator.log"; exit 1; }
 
 adb install -r "$APK"
