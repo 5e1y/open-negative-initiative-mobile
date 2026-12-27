@@ -559,7 +559,7 @@
     <string name="crop_reset">Whole photo, straight</string>
     <string name="crop_done">Done, crop the photo</string>
     <string name="crop_cancel">Cancel the crop</string>
-    <string name="crop_desc">Crop frame, %1$d%% of the width, %2$d%% of the height</string>
+    <string name="crop_desc">Crop, %1$d%% of the width, %2$d%% of the height</string>
     <string name="frame_tile">Measuring window</string>
     <string name="frame_note">Auto settings are read in this window. Drag an edge to adjust it.</string>
     <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>

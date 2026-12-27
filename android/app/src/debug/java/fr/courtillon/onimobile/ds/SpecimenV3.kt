@@ -129,6 +129,8 @@ internal fun SegmentedShelf() {
         ) {}
         // Where names lead to places in a list (the stocks' makers): the row scrolls, its pill under the place in sight.
         Shortcuts(listOf("Kodak", "Fujifilm", "Ilford", "CineStill", "Lomography", "Agfa"), 1) {}
+        // The crop's formats: each its shape, the one held standing the other way up, a free frame first.
+        Formats(listOf(FormatFace(stringResource(R.string.crop_free), null), FormatFace("1:1", 1f), FormatFace("4:5", 0.8f), FormatFace("16:9", 16 / 9f)), 2) {}
     }
 }
 

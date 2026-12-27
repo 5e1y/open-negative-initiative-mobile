@@ -103,7 +103,7 @@ private fun nudge(c: Cropping, by: Double) = object : StepHand {
 
 /** `angle` as the editor's figures read: its sign, a tenth, the language's own point. */
 internal fun degrees(angle: Double, widest: Double, locale: Locale): Readout {
-    val figure = { v: Double -> String.format(locale, "%.1f", v) }
+    val figure = { v: Double -> decimal(v, 1, locale) }
     val sign = if (angle > 0) "+" else if (angle < 0) "\u2212" else ""
     return Readout(null, sign + figure(abs(angle)), "°", false, "\u2212" + figure(widest), angle == 0.0)
 }
