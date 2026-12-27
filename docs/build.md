@@ -19,10 +19,9 @@ Read before building the engine or the APK, or changing a workflow. The commands
 - **A `ship` run publishes its APK** as the GitHub release `android-<versionCode>`, the latest one being what the app's
   update key installs (`update/`, owner's call, 2026-12-22). `publish` beside `run=apk` gives it a
   change to try, minutes sooner. Either only on a branch the owner should get.
-- **An APK is published as soon as it is built** (owner's call, 2026-12-27): only `RestoreTest`, run beside the build, can keep the
-  release from being made (2026-12-25, 1209 closed at every launch while every other test was green). The workflow also opens
-  the APK on an Android with its engine (`scripts/launches`, 2 minutes), beside the release and never before it: a failure is read after.
-  `launch` set to a version, such as 1209, opens that published one alone.
+- **An APK is published as soon as it is built** (owner's call, 2026-12-27): no launch test is part of a release, neither before it nor
+  beside it. `launch` set to a published version, such as 1209, opens that one on an Android with its engine (`scripts/launches`),
+  asked by hand to read a crash.
 - **The APK published is the release build** (`scripts/gradle ship`): shrunk by R8 and compiled ahead of time from its Baseline
   Profile, where Android runs a debuggable app's Kotlin uncompiled. It is signed with the debug key, so either installs over the other.
 - **The day's engine is built on the `app` profile** of the Rust workspace, which rebuilds only what changed; `--ship` (the
