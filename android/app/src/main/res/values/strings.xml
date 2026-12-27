@@ -505,7 +505,6 @@
     <string name="effect_less">Less</string>
     <string name="effect_more">More</string>
     <string name="more_options">More options</string>
-    <string name="menu_rotate">Rotate</string>
     <string name="orient_roll">Orientation for the whole roll</string>
     <string name="reset_photo">Reset this photo</string>
     <string name="reset_photo_none">No edits of its own on this photo</string>
@@ -553,6 +552,14 @@
     <string name="base_cancel">Cancel</string>
     <string name="base_tile">Set black</string>
     <string name="tool_asked">To set</string>
+    <string name="crop_tool">Crop</string>
+    <string name="crop_free">Free</string>
+    <string name="crop_original">Original</string>
+    <string name="crop_angle">Angle</string>
+    <string name="crop_reset">Whole photo, straight</string>
+    <string name="crop_done">Done, crop the photo</string>
+    <string name="crop_cancel">Cancel the crop</string>
+    <string name="crop_desc">Crop frame, %1$d%% of the width, %2$d%% of the height</string>
     <string name="frame_tile">Measuring window</string>
     <string name="frame_note">Auto settings are read in this window. Drag an edge to adjust it.</string>
     <string name="frame_note_alone">The photo’s light is read in this window. Drag an edge to adjust it.</string>

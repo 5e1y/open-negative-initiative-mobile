@@ -9,7 +9,7 @@ ONI on the phone: film negatives prepared and edited with the desktop's own engi
   and white or a roll to be measured, the window laid on the roll's frames.
 - **The editor**: the photo nearly whole (pinch to zoom, swipe to change photo, hold to compare with the photo before any
   edit), then one control at a time over the row of effects: the film base, Filtration, Colour and its automatic balance,
-  Lighting, Tone and its papers, Effects, rotation, straightening and mirror, with undo and redo.
+  Lighting, Tone and its papers, Effects, crop, rotation, straightening and mirror, with undo and redo.
 - **Export**: the photo or the whole roll in sRGB, JPEG or 16-bit TIFF, in the roll's `exports` folder.
 
 The edits are written in the desktop's sidecars beside a roll's files, so a roll edited on the phone opens on the desktop

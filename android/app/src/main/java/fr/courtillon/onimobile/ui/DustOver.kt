@@ -72,7 +72,7 @@ internal fun DustOver(m: RollModel, pager: Pager, loupe: Loupe, places: DustPlac
     val d = m.dusting
     val open = m.photo?.index?.toInt()
     val away = pager.from != null || m.askedPhoto.let { it != null && it != open } || m.waiting.let { it != null && it != open }
-    val stands = d.up && !away && !m.comparing && !m.veiled && !m.straightening
+    val stands = d.up && !away && !m.comparing && !m.veiled
     val place by rememberUpdatedState(image)
     // What is looked at outlives the tool: put down, it brings the photo back whole.
     val again = remember { motionShare(0f) }

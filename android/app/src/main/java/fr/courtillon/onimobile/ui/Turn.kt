@@ -16,23 +16,11 @@ fun fitted(aspect: Float, stage: Rect): Rect {
     return Rect(c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y + h / 2)
 }
 
-/**
- * The print's scale at `degrees` of turn: `even` at a half turn, `odd` at a quarter, between them by sin², which is
- * exact at every quarter, so a burst through 180° and 270° never stretches it.
- */
-fun scaleAt(degrees: Float, even: Float, odd: Float): Float {
-    val s = sin(Math.toRadians(degrees.toDouble())).toFloat()
-    return even + (odd - even) * s * s
-}
-
 /** How dark a print turned `degrees` over is: nothing face on, the most edge-on. */
 fun shade(degrees: Float): Float = DS.TurnStyle.shade * abs(sin(Math.toRadians(degrees.toDouble())).toFloat())
 
 /** How the engine lays the photo: its quarter turns, 0 to 3, as it counts them, and its mirror. */
 data class TurnPose(val quarters: Int, val mirrored: Boolean) {
-    /** Turned by `by` of the engine's quarters. */
-    fun turned(by: Int): TurnPose = TurnPose(Math.floorMod(quarters + by, 4), mirrored)
-
     fun flipped(): TurnPose = TurnPose(quarters, !mirrored)
 
     /**

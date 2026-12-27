@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
@@ -62,8 +61,8 @@ import kotlin.math.roundToInt
 data class Print(val image: ImageBitmap, val from: Rect, val stage: Rect)
 
 /**
- * Rotate and Mirror moving the photo: the photo's snapshot laid over the stage's ground, turned a quarter clockwise or
- * turned over like a print on the light table, while the engine lays the new geometry under it; handed back to the
+ * Mirror moving the photo: the photo's snapshot laid over the stage's ground, turned over like a print on the light table,
+ * while the engine lays the new geometry under it; handed back to the
  * engine's frame, with no pop, once that frame is in. A burst of taps is one continuous move and one undo step.
  */
 @Stable
@@ -76,21 +75,16 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
 
     var print by mutableStateOf<Print?>(null)
         private set
-    /** The print's turn and its flip, in degrees; the Rotate glyph may turn with `angleZ`. */
-    val angleZ = motionShare(0f)
+    /** The print's flip, in degrees. */
     val angleY = motionShare(0f)
     val shown = motionShare(1f)
 
-    /** Taps not yet sent, a quarter right 1, left -1 and Mirror 0, and the springs moving. */
-    private val taps = mutableStateListOf<Int>()
+    /** Taps not yet sent, and the springs moving. */
+    private var taps by mutableIntStateOf(0)
     private var moving by mutableIntStateOf(0)
     private var job: Job? = null
     private var last: Job? = null
     private var kept: Bitmap? = null
-
-    fun rotate() = tapped(RIGHT)
-
-    fun mirror() = tapped(MIRROR)
 
     /** The overlay dropped at once: the open photo changed or the surface went, the stand-in covering the photo. */
     fun drop() {
@@ -150,41 +144,36 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
         return s.launch { done.await(); edits?.join() }
     }
 
-    private fun tapped(rotate: Int) {
+    fun mirror() {
         val s = scope
         // Nothing laid to turn yet: the command goes alone, as it always went.
         val bare = s == null || m.displayed == null || m.waiting != null
         if (bare && job == null) {
-            // How the photo coming lies is not told here yet: the engine reads its mirror as it turns it.
-            if (rotate == MIRROR) m.mirror() else m.turnRight(rotate)
+            m.mirror()
             return
         }
-        taps += rotate
+        taps++
         if (job == null) job = s!!.launch { burst() }
     }
 
     /** One command for one tap, on `pose` as the engine will hold it; the pose it leaves. */
-    private fun send(rotate: Int, pose: TurnPose): TurnPose = if (rotate != MIRROR) {
-        val q = pose.clockwise * rotate
-        last = m.rotate(q)
-        pose.turned(q)
-    } else {
+    private fun send(pose: TurnPose): TurnPose {
+        taps--
         last = m.mirror()
-        pose.flipped()
+        return pose.flipped()
     }
 
     private suspend fun burst() {
         var began = false
         val open = m.photo?.index to m.pictures
         try {
-            angleZ.snapTo(0f)
             angleY.snapTo(0f)
             shown.snapTo(1f)
             val taken = take()
             if (taken == null) {
                 // No snapshot to show: the commands go as they always went.
                 var pose = m.displayed?.pose() ?: TurnPose(0, false)
-                while (taps.isNotEmpty()) pose = send(taps.removeAt(0), pose)
+                while (taps > 0) pose = send(pose)
                 return
             }
             print = taken
@@ -196,32 +185,24 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
                 val watch = launch { snapshotFlow { m.photo?.index to m.pictures }.first { it != open }; drop() }
                 // The pictures are told no geometry: their turn crossfades, from the pose the surface last told.
                 var pose = m.displayed?.pose() ?: TurnPose(0, false)
-                var turned = 0f
                 var flipped = 0f
                 var half = 0f
                 while (true) {
-                    while (taps.isNotEmpty()) {
-                        val rotate = taps.removeAt(0)
-                        pose = send(rotate, pose)
+                    while (taps > 0) {
+                        pose = send(pose)
                         if (still || m.pictures) continue
-                        if (rotate != MIRROR) {
-                            // A quarter clockwise on the screen is a quarter back once the print is turned over.
-                            turned += rotate * if (Math.floorMod((flipped / DS.TurnStyle.flip).roundToInt(), 2) == 1) -DS.TurnStyle.quarter else DS.TurnStyle.quarter
-                            move(angleZ, turned) {}
-                        } else {
-                            flipped += DS.TurnStyle.flip
-                            // Felt once as the print goes edge-on.
-                            move(angleY, flipped) { v ->
-                                val h = floor((v + DS.TurnStyle.quarter) / DS.TurnStyle.flip)
-                                if (h != half) {
-                                    half = h
-                                    haptics.tick()
-                                }
+                        flipped += DS.TurnStyle.flip
+                        // Felt once as the print goes edge-on.
+                        move(angleY, flipped) { v ->
+                            val h = floor((v + DS.TurnStyle.quarter) / DS.TurnStyle.flip)
+                            if (h != half) {
+                                half = h
+                                haptics.tick()
                             }
                         }
                     }
-                    snapshotFlow { taps.isNotEmpty() || moving == 0 }.first { it }
-                    if (taps.isNotEmpty()) continue
+                    snapshotFlow { taps > 0 || moving == 0 }.first { it }
+                    if (taps > 0) continue
                     val target = pose
                     val late = launch {
                         kotlinx.coroutines.delay(DS.TurnStyle.lateMs)
@@ -232,10 +213,10 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
                         if (m.pictures) {
                             m.repaint()
                             true
-                        } else snapshotFlow { taps.isNotEmpty() || m.displayed?.let { it.fitted && it.pose() == target } == true }.first { it }
+                        } else snapshotFlow { taps > 0 || m.displayed?.let { it.fitted && it.pose() == target } == true }.first { it }
                     }
                     late.cancel()
-                    if (taps.isNotEmpty()) continue
+                    if (taps > 0) continue
                     if (landed == null) appendLog(m.getApplication<android.app.Application>(), "turn: no frame in ${DS.TurnStyle.giveUpMs} ms, handed over without it")
                     break
                 }
@@ -244,7 +225,7 @@ internal class Turning(private val m: RollModel, private val haptics: Grammar) {
             }
         } finally {
             print = null
-            taps.clear()
+            taps = 0
             moving = 0
             m.veiled = false
             if (began) m.turnEnded()
@@ -334,19 +315,16 @@ internal fun RedrawOverlay(t: Turning) {
 @Composable
 internal fun TurnOverlay(t: Turning) {
     val p = t.print ?: return
-    TurningPrint(p.image, p.from, p.stage, { t.angleZ.value }, { t.angleY.value }) { t.shown.value }
+    TurningPrint(p.image, p.from, p.stage, { t.angleY.value }) { t.shown.value }
 }
 
 /**
- * The stage's ground with the print over it at `from`, turned `angleZ` and turned over `angleY`, scaled from its fit
- * toward the fit its turned shape takes in `stage`, shaded on its own bounds as it goes edge-on; `alpha` fades them.
+ * The stage's ground with the print over it at `from`, turned over `angleY` at its fit in `stage`, shaded on its own bounds as it goes edge-on; `alpha` fades them.
  */
 @Composable
-internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleZ: () -> Float, angleY: () -> Float, alpha: () -> Float = { 1f }) {
+internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleY: () -> Float, alpha: () -> Float = { 1f }) {
     val local = LocalDensity.current
-    val aspect = from.width / from.height
-    val even = fitted(aspect, stage).width / from.width
-    val odd = fitted(1f / aspect, stage).width / from.height
+    val fit = fitted(from.width / from.height, stage).width / from.width
     val (w, h) = with(local) { from.width.toDp() to from.height.toDp() }
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }.background(ground(Ground.GROUND))) {
         Image(
@@ -356,13 +334,10 @@ internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleZ
                 .offset { IntOffset(from.left.roundToInt(), from.top.roundToInt()) }
                 .size(w, h)
                 .graphicsLayer {
-                    val z = angleZ()
-                    rotationZ = z
                     rotationY = angleY()
                     cameraDistance = DS.TurnStyle.camera * density
-                    val s = scaleAt(z, even, odd)
-                    scaleX = s
-                    scaleY = s
+                    scaleX = fit
+                    scaleY = fit
                 }
                 .drawWithContent {
                     drawContent()
@@ -373,6 +348,3 @@ internal fun TurningPrint(snapshot: ImageBitmap, from: Rect, stage: Rect, angleZ
         )
     }
 }
-
-private const val RIGHT = 1
-private const val MIRROR = 0

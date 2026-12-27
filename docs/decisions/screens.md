@@ -100,8 +100,8 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
 - Screens change by a fade-through, the one coming growing from 0.96 as it fades in.
 - A double tap springs the view about the finger (`Core::toggled`).
 - An edit that draws the photo again in place (paste, resets, Undo, Redo) holds the photo as it stood until its frame is in
-  (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; Rotate turns the print a quarter and Mirror turns it
-  over (a crossfade only with animations off); the framing guides fade, lingering 300 ms after the finger.
+  (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; Mirror turns the print
+  over (a crossfade only with animations off), a quarter turn in the crop turns the photo and its frame; the framing guides fade, lingering 300 ms after the finger.
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches.
 - Grid tiles arriving in sight fade in; a pocket pressed gives a hair; Home's head ground follows the scroll.

@@ -99,6 +99,7 @@ import uniffi.oni_mobile_ffi.Exported
 import uniffi.oni_mobile_ffi.ExportFailure
 import uniffi.oni_mobile_ffi.FrameMark
 import uniffi.oni_mobile_ffi.Film
+import uniffi.oni_mobile_ffi.Framed
 import uniffi.oni_mobile_ffi.FilmFormat
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
@@ -860,9 +861,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     private var zoomQuiet = 0L
     /** Where the screen last laid the photo, its stage and its scale, as the engine told it. */
     var displayed by mutableStateOf<Displayed?>(null)
-    /** A finger turns the frame's angle: the stage lays its framing guides over the photo meanwhile. */
-    var straightening by mutableStateOf(false)
-    /** A turn's snapshot covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
+    /** A turn's snapshot or the crop's whole photo covers the photo: the stage takes no gesture, so nothing edits a photo that cannot be seen. */
     var veiled by mutableStateOf(false)
     /** The effect a Prepare opened from its idle reason comes back on, and the Prepare step it opened at. */
     var returnTo by mutableStateOf<String?>(null)
@@ -902,7 +901,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
             val (at, side) = i.toUInt() to ConversionsStyle.side
             when (id) {
                 Effect.Kind.key -> it.filmPicture(at, Film.valueOf(key.orEmpty()), side)
-                Effect.Geometry(mirror = true).key -> it.mirrorPicture(at, key.toBoolean(), side)
+                Effect.Mirror.key -> it.mirrorPicture(at, key.toBoolean(), side)
                 else -> it.choicePicture(at, id, key, if (edges(id)) ConversionsStyle.cornerSide else side)
             }
         }?.image()
@@ -912,6 +911,20 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         override fun open() = photo?.index?.toInt()
         override suspend fun <T> ask(on: CoroutineDispatcher?, f: (Core) -> T): T? = attempt(on ?: work, f).getOrNull()
         override fun edit(f: (Core) -> Unit) = edited(f = f)
+    })
+    /** The open photo's crop, while its tool is up. */
+    val cropping: Cropping = Cropping(viewModelScope, object : CropWork {
+        override fun open() = photo?.index?.toInt()
+        override suspend fun opened() = quiet { it.cropping() }
+        override suspend fun picture(index: Int, side: Int) = quiet { it.wholePicture(index.toUInt(), side.toUInt()) }?.image()
+        override fun lay(to: Framed): Job {
+            val lay = { core: Core ->
+                core.crop(to)
+                turned(core, to.quarters * TurnPose(0, core.photo().mirrored).clockwise)
+            }
+            // Turned, it may offer the roll the same way up, as any turn does.
+            return if (to.quarters == 0) edited(f = lay) else turn(lay)
+        }
     })
     /** Where the black's point was laid by itself on the open photo: let go there, it reads nothing new. */
     private var placedAt: Offset? = null
@@ -3781,11 +3794,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         internal set
     var toldSerial by mutableIntStateOf(0)
         internal set
-
-    fun rotate(quarters: Int) = turn { it.rotate(quarters); turned(it, quarters) }
-
-    /** `quarters` clockwise as the screen shows the photo, its mirror read by the engine: for one not told yet how it lies. */
-    fun turnRight(quarters: Int) = turn { core -> (quarters * TurnPose(0, core.photo().mirrored).clockwise).let { core.rotate(it); turned(core, it) } }
 
     /** A burst of turns begun: every turn until it ends is one undo step, none if it ends where it began. */
     fun turnBegan() = grab()

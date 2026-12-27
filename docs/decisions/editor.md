@@ -45,7 +45,7 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   its row saying what is read in it with Réinitialiser, back to the picture ONI found on the scan. It stays shown from one swatch and one photo to the next.
   A swipe always turns the photo, wherever it starts (owner's call, 2026-12-23: a side moved by mistake as the photo was turned): a finger
   rested a moment on a side or a corner (`WindowStyle.restMs`) takes it, the tick saying so, and a drag straight across the top or the foot takes it at once,
-  since no page turns that way. It is laid as the finger lifts, one undo step. It goes while the black's point, Before, a turn or a straightening has the photo.
+  since no page turns that way. It is laid as the finger lifts, one undo step. It goes while the black's point, Before, a turn or the crop has the photo.
 
 - **Poussières et rayures** (`Effect.Dust`; in a key as the black's point, the owner's ask, 2026-12-24), on any scan, never on a digital
   photo. Rethought whole at the owner's ask (« avec chargement, et une ux plus intuitive », 2026-12-25), on a mock-up tried twice: **nothing goes
@@ -75,6 +75,23 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
   - The flask is marked while a letter is laid, as nothing in the row says it. It stays up from photo to photo, on its letters.
   - One letter at a time; it travels in a copied look. A black and white film is offered F and H, its layers being one.
   - The engine marks the block (`Block.laboratory`): the app names neither the choice nor its amount.
+
+- **Recadrer** (`Effect.Crop`; the owner's ask, 2026-12-27), a key among the tools on every photo, a digital photo's beside its films' makers. The
+  photo stands whole under an upright frame, faint outside it (`ui/CropView.kt`, `roll/Cropping.kt`, the engine's `Core::cropping`).
+  - **The film round a digital photo is no part of its crop** (his call): while the tool is up the photo is shown bare, without its Bords; once
+    laid they come back round the new frame.
+  - **The frame fills the stage and the photo moves under it.** A finger carries the photo, two frame it, a side or a corner is drawn from wherever
+    the finger is, the photo standing still meanwhile; let go, the frame glides to fill the stage again. A handle held past the frame's room has the photo
+    recede, so a small frame grows to the whole photo in one drag. Well inside the frame a finger is always the photo's.
+  - **The formats stand over the angle**: Libre, Original, 1:1, 7:6, 5:4, 4:3, 3:2, 16:9, each with its shape. The one held, tapped again, stands the
+    other way up. No frame ever holds what the photo has not: it shrinks as the photo leans and grows back as it straightens.
+  - **Pivoter is folded into it**: the angle on the slider in the row's place, −45° to +45°, a fine grid over the thirds while a finger turns it, and the
+    quarter turn beside it, which turns the photo and its frame together.
+  - **The check lays all of it, one undo step** (« Recadrage »); opening another setting does too. The phone's back and the bar's leave the photo as it
+    was. The rest of the bar stands aside meanwhile, a frame still in hand being nothing to undo or export.
+  - Nothing goes to the engine under the hand: the picture is one, drawn whole once and sharper when magnified, so the frame follows the
+    finger at the screen's own pace. It comes over the engine's photo where that lies, and goes back onto the new frame's own first image.
+  - Without movement nothing glides or turns: each place is taken at once, the picture coming and going by a fade.
 
 ## One tier
 
@@ -121,8 +138,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base and the conversion are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
   now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20).
-- **What closes it** is the photo's geometry, its own group: Pivoter (the straightening slider, −45° to +45°, the frame fitted to the photo as it turns, framing guides over
-  the photo while a finger holds it, and a 90° key beside it; r29) and Miroir.
+- **What closes it** is the photo's geometry, its own group: Miroir. Its angle and its quarter turn are the crop's (above).
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
@@ -140,7 +156,7 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   photo while the photos are open. A photo turned digital by its Type goes to its films too (`ui/Tools.kt`, `leading`).
 - **A digital photo of a roll laid on the desktop** has them as a single one does (`RollModel.takesStock`), without the Type.
 - **The next film is always in sight**: a pick near an edge brings the row on by a share of its neighbour.
-- **The makers stand over it**, in the tools' bar a digital photo leaves empty: 77 films are long to scroll. The lens at their
+- **The makers stand over it**, in the tools' bar, where a digital photo has its crop alone: 77 films are long to scroll. The lens at their
   end opens the whole list and its search; on its side the lens alone leads the row.
 - A negative keeps its value row and the panel: its stock is what it was shot on, not a look to try.
 
@@ -167,7 +183,7 @@ Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): 
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets). From one slider to the next the blob stays put, only its value traced again from rest, never a fade, and where no blob lay it opens from its centre. Its keys (Auto) stand off it, between it and Done and in Done's own shape (owner's call, 2026-12-24, over a capsule on the face), ringed while they hold, on
-  the face's quieter ground; so do Pivoter's quarter turn and the measuring window's reset (`ui/Beside.kt`). The face gives them their room.
+  the face's quieter ground; so do the crop's quarter turn and the measuring window's reset (`ui/Beside.kt`). The face gives them their room.
 - **No typed entry**: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed.
 - **A slider on notches alone** (a digital photo's grain, halation, bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's
@@ -182,7 +198,7 @@ Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): 
 
 ## The photo under the hand
 
-- **The photo takes no edit but the measuring window's sides while it is shown and the dust's while its tool is up**: two fingers zoom and pan, a double tap goes to 100 % as the second tap comes down, never as it lifts (2026-12-22), a long press shows Before, a swipe down at fit leads back
+- **The photo takes no edit but the measuring window's sides while it is shown, the crop's and the dust's while their tool is up**: two fingers zoom and pan, a double tap goes to 100 % as the second tap comes down, never as it lifts (2026-12-22), a long press shows Before, a swipe down at fit leads back
   to the grid (owner, r28, r29): the photo lifted at once, going with the finger and shrinking, the bar leaving off the
   top and the tools off the foot (sideways on its side) as the grid comes, then flown from where it was let go into its
   tile, the grid's scroll keeping that tile in sight; photos change by a swipe of the photo at fit, the neighbour's tile sliding in beside it, the roll's ends a rubber band with a tick.

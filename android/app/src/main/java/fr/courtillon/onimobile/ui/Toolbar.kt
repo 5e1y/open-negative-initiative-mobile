@@ -47,6 +47,7 @@ import fr.courtillon.onimobile.ds.WindowGeometry
 import fr.courtillon.onimobile.ds.WindowPaths
 import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.baseIcon
+import fr.courtillon.onimobile.ds.cropIcon
 import fr.courtillon.onimobile.ds.dustIcon
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.frameIcon
@@ -65,6 +66,7 @@ import kotlin.math.roundToInt
 /** A tool's glyph and name. */
 private fun toolIcon(e: Effect): ImageVector = when (e) {
     Effect.Base -> baseIcon(DS.ButtonStyle.icon)
+    Effect.Crop -> cropIcon(DS.ButtonStyle.icon)
     Effect.Dust -> dustIcon(DS.ButtonStyle.icon)
     Effect.Lab -> labIcon(DS.ButtonStyle.icon)
     else -> frameIcon(DS.ButtonStyle.icon)
@@ -77,23 +79,37 @@ private fun toolName(e: Effect): String = nameOf(e)
 private fun atWork(m: RollModel, logic: ToolsLogic, e: Effect) =
     if (e == Effect.Frame) m.windowShown else logic.open == e || (e == Effect.Lab && logic.dose != null)
 
+/** What stands over the open control: the tools' keys, a digital photo's films' makers beside its crop, or the crop's formats. */
+private enum class Over { TOOLS, FILMS, CROP }
+
+private fun over(m: RollModel, logic: ToolsLogic): Over = if (logic.open == Effect.Crop) Over.CROP else if (triesFilms(m, logic.open)) Over.FILMS else Over.TOOLS
+
 /**
- * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window, the dust, the laboratory. Its
- * height stands whatever the photo offers; a digital photo, which offers none, has its films' makers there while it tries them.
+ * The tools laid on the photo rather than on a value, over the open control: the black's point, the measuring window, the
+ * crop, the dust, the laboratory. Its height stands whatever the photo offers; the makers of a digital photo's films stand
+ * there while it tries them, the crop's formats while it is cropped.
  */
 @Composable
 internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(ToolsStyle.toolbar), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier.semantics { isTraversalGroup = true },
-            horizontalArrangement = ToolsStyle.toolKeys,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ToolKeys(m, logic, ToolsStyle.toolGap)
-            TieKey(m, picturesConversions(logic.open))
-            LookKey(m, !triesFilms(m, logic.open) && !speaks(m, logic))
+        Handover(over(m, logic), align = Alignment.Center) { shown ->
+            when (shown) {
+                Over.CROP -> CropFormats(m)
+                Over.FILMS -> Row(Modifier.padding(end = ToolsStyle.toolsEnd), verticalAlignment = Alignment.CenterVertically) {
+                    FilmMakers(m, films, Modifier.weight(1f))
+                    ToolKeys(m, logic, ToolsStyle.toolGap)
+                }
+                Over.TOOLS -> Row(
+                    Modifier.semantics { isTraversalGroup = true },
+                    horizontalArrangement = ToolsStyle.toolKeys,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ToolKeys(m, logic, ToolsStyle.toolGap)
+                    TieKey(m, picturesConversions(logic.open))
+                    LookKey(m, !triesFilms(m, logic.open) && !speaks(m, logic))
+                }
+            }
         }
-        Handover(triesFilms(m, logic.open)) { if (it) FilmMakers(m, films) }
     }
 }
 
@@ -102,12 +118,14 @@ internal fun Toolbar(m: RollModel, logic: ToolsLogic, films: FilmsState, modifie
 internal fun SideToolbar(m: RollModel, logic: ToolsLogic, modifier: Modifier = Modifier) {
     // Off the effects' column by the control's own gutter, which comes with the first key.
     val some by animateChrome(if (logic.tools.isNotEmpty() || m.lookOffer != null) 1f else 0f)
-    Row(
-        modifier.padding(end = ToolsStyle.sideRowGutter * some.coerceIn(0f, 1f)).horizontalScroll(rememberScrollState()).semantics { isTraversalGroup = true },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ToolKeys(m, logic, DS.Space.none)
-        LookKey(m, !speaks(m, logic))
+    Handover(logic.open == Effect.Crop, modifier.padding(end = ToolsStyle.sideRowGutter * some.coerceIn(0f, 1f)), Alignment.CenterEnd) { crops ->
+        if (crops) CropFormats(m) else Row(
+            Modifier.horizontalScroll(rememberScrollState()).semantics { isTraversalGroup = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolKeys(m, logic, DS.Space.none)
+            LookKey(m, !speaks(m, logic))
+        }
     }
 }
 
@@ -161,7 +179,7 @@ internal fun WindowOver(m: RollModel, modifier: Modifier = Modifier, image: () -
     val at = m.photo?.window
     val open = m.photo?.index?.toInt()
     val away = m.askedPhoto.let { it != null && it != open } || m.waiting.let { it != null && it != open }
-    val stands = m.windowShown && at != null && !away && m.basePoint == null && !m.dusting.up && !m.comparing && !m.veiled && !m.straightening
+    val stands = m.windowShown && at != null && !away && m.basePoint == null && !m.dusting.up && !m.comparing && !m.veiled
     val shown by fade(stands)
     if (at == null || (shown == 0f && !stands)) return
     val grips = rememberWindowGrips()

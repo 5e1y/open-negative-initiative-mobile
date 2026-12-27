@@ -67,9 +67,9 @@ whole. `roll/RollModel.kt` and `ds/DS.kt` run to thousands of lines: find the fu
 
 ## Known gaps
 
-No crop yet: rotation, mirror and straightening only. A zoom reads LibRaw's half-size decode, never a whole demosaic
+A zoom reads LibRaw's half-size decode, never a whole demosaic
 (owner's call, 2026-12-19), so a deep zoom is soft.
 
 ## Roadmap
 
-Crop; tablets.
+Tablets.

@@ -53,6 +53,8 @@ object ToolsStyle {
     /** What is left of the tools on the photo as the square takes their room. */
     const val toolsFade = 2.5f
     val toolGap = DS.Space.s
+    /** A tool at the row's end, its disc over Done's own edge. */
+    val toolsEnd = DS.Space.xs
     val toolKeys: Arrangement.Horizontal = Arrangement.spacedBy(toolGap)
     /** A tool's mark off its target's corner, on its pill's shoulder. */
     val toolMark = DS.Space.s

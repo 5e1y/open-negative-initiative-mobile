@@ -724,6 +724,12 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_reading_behind(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_reads_behind(
 ): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_crop(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_cropping(
+): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_whole_picture(
+): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_await_healed(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_dust(
@@ -1019,6 +1025,12 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_reading_behind(`ptr`: Long,uni
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_reads_behind(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+external fun uniffi_oni_mobile_ffi_fn_method_core_crop(`ptr`: Long,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_cropping(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_whole_picture(`ptr`: Long,`index`: Int,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_await_healed(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_dust(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1449,6 +1461,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_reads_behind() != 20395) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_crop() != 457) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_cropping() != 32755) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_whole_picture() != 30185) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_await_healed() != 55145) {
@@ -2439,6 +2460,22 @@ public interface CoreInterface {
     fun `readsBehind`(): kotlin.Boolean
     
     /**
+     * The open photo framed as `to`, one step; the same framing records none.
+     */
+    fun `crop`(`to`: Framed): Photo
+    
+    /**
+     * The open photo as the crop tool opens on it.
+     */
+    fun `cropping`(): Cropping
+    
+    /**
+     * Photo `index` whole as it stands turned, before its angle and its crop and clear of its film's edge, `side` on its
+     * long side: what the crop tool moves under the hand. None once another photo is open.
+     */
+    fun `wholePicture`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture?
+    
+    /**
      * Waits until the corrections laid so far are on the frames asked, so what the finger drew over them may go.
      */
     fun `awaitHealed`()
@@ -3394,6 +3431,58 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_reads_behind(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo framed as `to`, one step; the same framing records none.
+     */
+    @Throws(OniException::class)override fun `crop`(`to`: Framed): Photo {
+            return FfiConverterTypePhoto.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_crop(
+        it,
+        FfiConverterTypeFramed.lower(`to`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The open photo as the crop tool opens on it.
+     */
+    @Throws(OniException::class)override fun `cropping`(): Cropping {
+            return FfiConverterTypeCropping.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_cropping(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Photo `index` whole as it stands turned, before its angle and its crop and clear of its film's edge, `side` on its
+     * long side: what the crop tool moves under the hand. None once another photo is open.
+     */
+    @Throws(OniException::class)override fun `wholePicture`(`index`: kotlin.UInt, `side`: kotlin.UInt): Picture? {
+            return FfiConverterOptionalTypePicture.lift(
+    callWithHandle {
+    uniffiRustCallWithError(OniException) { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_whole_picture(
+        it,
+        FfiConverterUInt.lower(`index`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )
@@ -5565,11 +5654,6 @@ data class Block (
     var `roll`: kotlin.Boolean = false 
     , 
     /**
-     * Its controls frame the photo (the Crop tab's angle): the phone lays them with its turn, not as effects.
-     */
-    var `frame`: kotlin.Boolean = false 
-    , 
-    /**
      * The laboratory: a choice of recipes, then the amount of the one laid; a tool on the photo, not effects.
      */
     var `laboratory`: kotlin.Boolean = false 
@@ -5595,7 +5679,6 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterSequenceTypeControl.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
-            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -5605,7 +5688,6 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.allocationSize(value.`caps`) +
             FfiConverterSequenceTypeControl.allocationSize(value.`controls`) +
             FfiConverterBoolean.allocationSize(value.`roll`) +
-            FfiConverterBoolean.allocationSize(value.`frame`) +
             FfiConverterBoolean.allocationSize(value.`laboratory`)
     )
 
@@ -5615,7 +5697,6 @@ public object FfiConverterTypeBlock: FfiConverterRustBuffer<Block> {
             FfiConverterString.write(value.`caps`, buf)
             FfiConverterSequenceTypeControl.write(value.`controls`, buf)
             FfiConverterBoolean.write(value.`roll`, buf)
-            FfiConverterBoolean.write(value.`frame`, buf)
             FfiConverterBoolean.write(value.`laboratory`, buf)
     }
 }
@@ -5785,6 +5866,114 @@ public object FfiConverterTypeCopiedSettings: FfiConverterRustBuffer<CopiedSetti
 
     override fun write(value: CopiedSettings, buf: ByteBuffer) {
             FfiConverterString.write(value.`sealed`, buf)
+    }
+}
+
+
+
+/**
+ * A format the frame can be held to: its key and its two sides, the long one first.
+ */
+data class CropFormat (
+    var `key`: kotlin.String
+    , 
+    var `long`: kotlin.UInt
+    , 
+    var `short`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCropFormat: FfiConverterRustBuffer<CropFormat> {
+    override fun read(buf: ByteBuffer): CropFormat {
+        return CropFormat(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CropFormat) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterUInt.allocationSize(value.`long`) +
+            FfiConverterUInt.allocationSize(value.`short`)
+    )
+
+    override fun write(value: CropFormat, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterUInt.write(value.`long`, buf)
+            FfiConverterUInt.write(value.`short`, buf)
+    }
+}
+
+
+
+/**
+ * What the crop tool opens on.
+ */
+data class Cropping (
+    /**
+     * The whole photo as it stands, turned and before any crop, in full-resolution pixels.
+     */
+    var `width`: kotlin.Double
+    , 
+    var `height`: kotlin.Double
+    , 
+    var `framed`: Framed
+    , 
+    var `formats`: List<CropFormat>
+    , 
+    /**
+     * The widest angle either way, in degrees.
+     */
+    var `widest`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCropping: FfiConverterRustBuffer<Cropping> {
+    override fun read(buf: ByteBuffer): Cropping {
+        return Cropping(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFramed.read(buf),
+            FfiConverterSequenceTypeCropFormat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Cropping) = (
+            FfiConverterDouble.allocationSize(value.`width`) +
+            FfiConverterDouble.allocationSize(value.`height`) +
+            FfiConverterTypeFramed.allocationSize(value.`framed`) +
+            FfiConverterSequenceTypeCropFormat.allocationSize(value.`formats`) +
+            FfiConverterFloat.allocationSize(value.`widest`)
+    )
+
+    override fun write(value: Cropping, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`width`, buf)
+            FfiConverterDouble.write(value.`height`, buf)
+            FfiConverterTypeFramed.write(value.`framed`, buf)
+            FfiConverterSequenceTypeCropFormat.write(value.`formats`, buf)
+            FfiConverterFloat.write(value.`widest`, buf)
     }
 }
 
@@ -6392,6 +6581,77 @@ public object FfiConverterTypeFrameMark: FfiConverterRustBuffer<FrameMark> {
             FfiConverterTypeMark.write(value.`export`, buf)
             FfiConverterOptionalBoolean.write(value.`jpeg`, buf)
             FfiConverterULong.write(value.`look`, buf)
+    }
+}
+
+
+
+/**
+ * How a photo is framed, as the screen shows it.
+ */
+data class Framed (
+    /**
+     * Quarter turns clockwise from where the photo stands.
+     */
+    var `quarters`: kotlin.Int
+    , 
+    /**
+     * Degrees counter-clockwise, laid after the turns.
+     */
+    var `angle`: kotlin.Float
+    , 
+    /**
+     * The part kept, in fractions of the whole photo as turned, before its angle.
+     */
+    var `frame`: Window
+    , 
+    /**
+     * The key of the format it is held to, none for a free one.
+     */
+    var `format`: kotlin.String?
+    , 
+    /**
+     * Whether that format stands upright.
+     */
+    var `upright`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFramed: FfiConverterRustBuffer<Framed> {
+    override fun read(buf: ByteBuffer): Framed {
+        return Framed(
+            FfiConverterInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterTypeWindow.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Framed) = (
+            FfiConverterInt.allocationSize(value.`quarters`) +
+            FfiConverterFloat.allocationSize(value.`angle`) +
+            FfiConverterTypeWindow.allocationSize(value.`frame`) +
+            FfiConverterOptionalString.allocationSize(value.`format`) +
+            FfiConverterBoolean.allocationSize(value.`upright`)
+    )
+
+    override fun write(value: Framed, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`quarters`, buf)
+            FfiConverterFloat.write(value.`angle`, buf)
+            FfiConverterTypeWindow.write(value.`frame`, buf)
+            FfiConverterOptionalString.write(value.`format`, buf)
+            FfiConverterBoolean.write(value.`upright`, buf)
     }
 }
 
@@ -10008,6 +10268,34 @@ public object FfiConverterSequenceTypeChange: FfiConverterRustBuffer<List<Change
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeChange.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCropFormat: FfiConverterRustBuffer<List<CropFormat>> {
+    override fun read(buf: ByteBuffer): List<CropFormat> {
+        val len = buf.getInt()
+        return List<CropFormat>(len) {
+            FfiConverterTypeCropFormat.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CropFormat>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCropFormat.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CropFormat>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCropFormat.write(it, buf)
         }
     }
 }

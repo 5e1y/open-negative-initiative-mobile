@@ -83,11 +83,31 @@ fun DrawScope.measuringWindow(
             if (!bare) stripes(picture)
         }
     }
+    if (!bare) {
+        val read = WindowGeometry.read(window)
+        drawRect(
+            s.ink, Offset(read.left.roundToInt() + line / 2, read.top.roundToInt() + line / 2),
+            Size(read.width.roundToInt() - line, read.height.roundToInt() - line), alpha = s.readInk * bracketAlpha, style = Stroke(line),
+        )
+    }
+    windowFrame(window, paths, look, bare, bracketAlpha)
+}
+
+/** The frame alone at `window`: its border and its handles, `bare` its border alone; `strength` fades all of it. */
+fun DrawScope.windowFrame(window: Rect, paths: WindowPaths, look: WindowLook = WindowLook.Rest, bare: Boolean = false, bracketAlpha: Float = 1f, strength: Float = 1f) {
+    val s = DS.WindowStyle
+    val held = look.held.coerceIn(0f, 1f)
+    val line = max(1f, s.line.toPx().roundToInt().toFloat())
+    val half = floor(line / 2)
+    val ol = window.left.roundToInt() - half
+    val ot = window.top.roundToInt() - half
+    val or = window.right.roundToInt() - half + line
+    val ob = window.bottom.roundToInt() - half + line
     // The dark line just outside the border, so it reads over bright film.
-    drawRect(s.outline, Offset(ol - line, ot - line), Size(or - ol + 2 * line, line))
-    drawRect(s.outline, Offset(ol - line, ob), Size(or - ol + 2 * line, line))
-    drawRect(s.outline, Offset(ol - line, ot), Size(line, ob - ot))
-    drawRect(s.outline, Offset(or, ot), Size(line, ob - ot))
+    drawRect(s.outline, Offset(ol - line, ot - line), Size(or - ol + 2 * line, line), alpha = strength)
+    drawRect(s.outline, Offset(ol - line, ob), Size(or - ol + 2 * line, line), alpha = strength)
+    drawRect(s.outline, Offset(ol - line, ot), Size(line, ob - ot), alpha = strength)
+    drawRect(s.outline, Offset(or, ot), Size(line, ob - ot), alpha = strength)
 
     val shades = paths.shades
     val whites = paths.whites
@@ -102,15 +122,9 @@ fun DrawScope.measuringWindow(
     whites.box(or - line, ot + line, or, ob - line, 0f)
     // The loupe's window is its border alone.
     if (bare) {
-        drawPath(whites, s.ink)
+        drawPath(whites, s.ink, alpha = strength)
         return
     }
-
-    val read = WindowGeometry.read(window)
-    drawRect(
-        s.ink, Offset(read.left.roundToInt() + line / 2, read.top.roundToInt() + line / 2),
-        Size(read.width.roundToInt() - line, read.height.roundToInt() - line), alpha = s.readInk * bracketAlpha, style = Stroke(line),
-    )
 
     val grip = look.grip
     val split = grip != null && grip != Grip.MOVE && look.dim > 0f
@@ -153,8 +167,8 @@ fun DrawScope.measuringWindow(
             else -> bar(edge, or - mid - th / 2, (ot + ob - len) / 2, or - mid + th / 2, (ot + ob + len) / 2)
         }
     }
-    translate(0f, s.shadeDrop.toPx()) { drawPath(shades, s.shade) }
-    val ink = mix(s.inkRest, 1f, held) * bracketAlpha
+    translate(0f, s.shadeDrop.toPx()) { drawPath(shades, s.shade, alpha = strength) }
+    val ink = mix(s.inkRest, 1f, held) * bracketAlpha * strength
     if (split) drawPath(others, s.ink, alpha = ink * mix(1f, s.dimmed, look.dim))
     drawPath(whites, s.ink, alpha = ink)
 }

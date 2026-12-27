@@ -156,7 +156,8 @@ internal fun nameOf(e: Effect): String = when (e) {
     Effect.Lab -> stringResource(R.string.lab_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Stock -> stringResource(R.string.stock)
-    is Effect.Geometry -> geometryName(e.mirror)
+    Effect.Crop -> stringResource(R.string.crop_tool)
+    Effect.Mirror -> stringResource(R.string.mirror)
 }
 
 /**
@@ -418,10 +419,10 @@ private fun said(m: RollModel, e: Effect, name: String, i: Int, n: Int): String 
         is Effect.KeysOf -> listOfNotNull(name, section, e.slider.keys.firstOrNull { it.pressed }?.label ?: byHand)
         is Effect.IdleBlock -> listOf(name, stringResource(R.string.effect_idle), e.idle.said)
         Effect.Kind -> listOf(name, m.photo?.laidFilm?.let { stringResource(kindName(it)) }.orEmpty())
-        Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab -> listOf(name)
+        Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab -> listOf(name)
         Effect.Conversion -> listOf(name, m.photo?.whites?.let { stringResource(conversionName(it)) }.orEmpty())
         Effect.Stock -> listOf(name, m.photo?.stockName ?: stringResource(R.string.choose_stock))
-        is Effect.Geometry -> listOf(name)
+        Effect.Mirror -> listOf(name)
     }
     return (parts + position).joinToString(", ")
 }
@@ -501,7 +502,7 @@ internal fun EffectFace(m: RollModel, e: Effect, name: String, size: ToolsSize, 
         is Effect.Live -> !e.control.atRest() && !idle
         is Effect.KeysOf -> e.slider.keys.any { it.departed }
         is Effect.IdleBlock -> false
-        Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, is Effect.Geometry -> false
+        Effect.Kind, Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, Effect.Mirror -> false
     }
     val dot = fade(changed)
     // Inks resolved in the draw phase, so a fade redraws its item without recomposing it.
@@ -546,7 +547,7 @@ internal fun EffectFace(m: RollModel, e: Effect, name: String, size: ToolsSize, 
             contentAlignment = Alignment.Center,
         ) {
             val control = when (e) {
-                Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, is Effect.Geometry -> null
+                Effect.Kind, Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, Effect.Mirror -> null
                 is Effect.Live -> e.control
                 is Effect.KeysOf -> Control.Keys(e.slider.id, e.slider.label, e.slider.keys, true, false)
                 is Effect.IdleBlock -> e.block.controls.first()
@@ -565,7 +566,7 @@ internal fun EffectFace(m: RollModel, e: Effect, name: String, size: ToolsSize, 
                         e is Effect.IdleBlock -> categoryIcon(m.blockGlyphs[e.category], glyph)
                         e is Effect.Kind -> kindOfPhotoIcon(glyph)
                         e is Effect.Conversion -> conversionIcon(glyph)
-                        e is Effect.Geometry -> geometryIcon(e.mirror, glyph)
+                        e == Effect.Mirror -> mirrorIcon(glyph)
                         else -> named?.let { effectIcon(it, french = french) } ?: kindIcon(kindOf(control), glyph)
                     }
                     Glyph(vector, Modifier.size(glyph), ink = glyphInk)

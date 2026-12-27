@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import fr.courtillon.onimobile.ds.Grip
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,6 +31,7 @@ import uniffi.oni_mobile_ffi.CopiedSettings
 import uniffi.oni_mobile_ffi.Displayed
 import uniffi.oni_mobile_ffi.Extent
 import uniffi.oni_mobile_ffi.FrameMark
+import uniffi.oni_mobile_ffi.Framed
 import uniffi.oni_mobile_ffi.NoHandle
 import uniffi.oni_mobile_ffi.OniException
 import uniffi.oni_mobile_ffi.Photo
@@ -102,8 +104,10 @@ internal class Rolled(private val first: Photo) : Core(NoHandle) {
         reading.await(10, TimeUnit.SECONDS)
         told("press $id")
     }
-    override fun rotate(quarters: Int): Photo {
-        told("rotate $quarters")
+    override fun cropping() = croppingOf()
+    override fun wholePicture(index: UInt, side: UInt) = Picture(3u, 2u, ByteArray(24)).also { told("whole $index") }
+    override fun crop(to: Framed): Photo {
+        told("crop ${to.quarters} ${to.frame.width}")
         return photo()
     }
     override fun pasteSettings(settings: CopiedSettings, indices: List<UInt>?): UInt {
@@ -257,18 +261,24 @@ class RightPhotoTest {
         assertEquals("paste on 4@4", core.asked.first { it.startsWith("paste") })
     }
 
-    /** Mirrored, a photo turns the other way in the engine to turn right on the screen. */
+    /** The crop's tool lays its frame on the photo it was opened on, once, as it is done with. */
     @Test
-    fun aQuarterTurnsTheMirroredPhotoComingAsTheScreenShowsIt() = roll {
-        core.mirrored = true
-        opening { m.turnRight(1) }
-        until { core.asked.any { it.startsWith("rotate") } }
-        assertEquals("rotate 1@4", core.asked.first { it.startsWith("rotate") })
-        core.mirrored = false
-        core.asked.clear()
-        m.turnRight(1)
-        until { core.asked.any { it.startsWith("rotate") } }
-        assertEquals("rotate -1@4", core.asked.first { it.startsWith("rotate") })
+    fun aCropIsLaidOnceOnItsOwnPhoto() = roll {
+        m.cropping.start()
+        until { m.cropping.picture != null }
+        assertTrue(core.asked.contains("whole 3@3"))
+        m.cropping.draw(m.cropping.cut, Grip.B, 0.0, -2000.0)
+        m.cropping.quarter()
+        assertTrue("nothing laid under the hand", core.asked.none { it.startsWith("crop") })
+        m.cropping.done()
+        until { core.asked.any { it.startsWith("crop") } }
+        assertEquals(listOf("crop 1 0.5@3"), core.asked.filter { it.startsWith("crop") })
+        // Twin: left as it was, it says nothing to the engine.
+        m.cropping.gone()
+        m.cropping.start()
+        until { m.cropping.picture != null }
+        m.cropping.done()
+        assertNull(m.cropping.left!!.laying)
     }
 
     @Test

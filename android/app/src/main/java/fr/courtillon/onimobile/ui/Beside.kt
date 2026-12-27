@@ -47,15 +47,16 @@ internal sealed interface Beside {
     data object Why : Beside
     data object Skip : Beside
     data object Lay : Beside
+    data object Finish : Beside
 }
 
 /**
  * What stands beside `e` once open, from the face to Done; a slider whose keys have a swatch of their own has none here.
- * On its side (`row`) no Done stands there, so the black's check comes with its keys.
+ * On its side (`row`) no Done stands there, so the black's check and the crop's come with their keys.
  */
 internal fun beside(m: RollModel, e: Effect?, effects: List<Effect>, row: Boolean = false): List<Beside> = when (e) {
     Effect.Base -> listOfNotNull(Beside.Why, Beside.Skip.takeIf { m.photo?.awaitingBase == true }, Beside.Lay.takeIf { row })
-    is Effect.Geometry -> if (e.mirror) emptyList() else listOf(Beside.Quarter)
+    Effect.Crop -> listOfNotNull(Beside.Quarter, Beside.Finish.takeIf { row })
     Effect.Frame -> listOf(Beside.Refit)
     else -> e?.onBlob()?.keys.orEmpty().takeIf { effects.none { it is Effect.KeysOf && it.slider.id == e?.key } }.orEmpty().map { Beside.Auto(it.id) }
 }
@@ -87,6 +88,12 @@ internal fun BesideKey(m: RollModel, b: Beside, effects: List<Effect>, asks: Zon
                 Label(stringResource(R.string.skip_short), Modifier.padding(horizontal = ToolsStyle.keySide).shrinks(), role = TextRole.CAPTION, tone = Tone.INK, centred = true)
             }
         }
+        Beside.Finish -> {
+            val said = stringResource(R.string.crop_done)
+            TierKey(DS.Colour.control, enabled, { m.cropping.done() }, modifier.semantics { contentDescription = said }) {
+                Icon(Icons.check, Modifier.size(ToolsStyle.doneGlyph), DS.Colour.ink)
+            }
+        }
         Beside.Lay -> {
             val said = stringResource(R.string.base_confirm_here)
             TierKey(DS.Colour.control, enabled, { m.dropPoint() }, modifier.semantics { contentDescription = said }) {
@@ -111,17 +118,18 @@ private fun AutoKey(m: RollModel, k: Key, enabled: Boolean, modifier: Modifier) 
     }
 }
 
-/** The key turning the photo a quarter clockwise, its glyph turning with it. */
+/** The key turning the photo and its crop a quarter clockwise, its glyph turning with it. */
 @Composable
 private fun TurnKey(m: RollModel, enabled: Boolean, modifier: Modifier) {
-    val turning = LocalTurning.current
+    val haptics = LocalHaptics.current
     val said = stringResource(R.string.rotate)
-    val live = m.unmeasured == null && m.live && m.photo != null
+    val live = m.cropping.opened != null
     var turns by remember { mutableIntStateOf(0) }
     val spin by animateChrome(turns * DS.TurnStyle.quarter)
     TierKey(DS.Colour.surface, enabled && live, {
         turns++
-        turning?.rotate()
+        haptics.tick()
+        m.cropping.quarter()
     }, modifier.semantics { contentDescription = said }) {
         Icon(trinilAt(TrinilPaths.ROTATE_90, ToolsStyle.doneGlyph), Modifier.graphicsLayer { rotationZ = spin }.size(ToolsStyle.doneGlyph), if (live) DS.Colour.ink else DS.Colour.inkOff)
     }

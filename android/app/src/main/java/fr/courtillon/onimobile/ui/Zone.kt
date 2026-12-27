@@ -136,9 +136,10 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Base -> RowBase(m, open == Effect.Base, centred = !row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m, centred = !row)
                             // The variants chosen on the photo's pictures (VariantRow, ConversionRow), a digital photo's films (FilmRow) and its dust (DustRow) stand in a row of their own, in this place.
-                            Effect.Kind, Effect.Conversion, Effect.Lab, Effect.Dust -> Unit
+                            Effect.Kind, Effect.Conversion, Effect.Lab, Effect.Dust, Effect.Mirror -> Unit
+                            // The angle lies on the face, as a slider does.
+                            Effect.Crop -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
-                            is Effect.Geometry -> Spacer(Modifier.weight(1f))
                         }
                         // The face lays its own, its width gliding.
                         if (row && key != FACE) BesideRow(m, e, effects, asks)
@@ -159,13 +160,12 @@ private class FaceKept {
     var blob: String? = null
 }
 
-/** Whether `e` turns on the wheel: a slider's keys (Auto). */
-private val Effect.wheeled: Boolean get() = this is Effect.KeysOf
+/** Whether `e` has a face of its own beside the blob's: a slider's keys (Auto) on the wheel, the crop's angle. */
+private val Effect.wheeled: Boolean get() = this is Effect.KeysOf || this == Effect.Crop
 
-/** The slider `e` opens on the blob, live or the frame's angle; none for an idle control. */
+/** The slider `e` opens on the blob; none for an idle control. */
 internal fun Effect.onBlob(): Control.Slider? = when (this) {
     is Effect.Live -> (control as? Control.Slider)?.takeIf { it.why() == null }
-    is Effect.Geometry -> angle.takeIf { !mirror }
     else -> null
 }
 
@@ -187,8 +187,9 @@ private fun RowScope.FaceRow(m: RollModel, e: Effect, effects: List<Effect>, sta
                 val here = state.arriving == f?.key
                 when {
                     f == null -> Unit
-                    slider != null -> SliderBand(m, slider, state, here, whole) { if (f is Effect.Geometry) m.straightening = it }
+                    slider != null -> SliderBand(m, slider, state, here, whole)
                     f is Effect.KeysOf -> KeysBand(m, f.slider.label, f.slider.keys, size, whole, arriving = here)
+                    f == Effect.Crop -> CropBand(m, here, whole)
                 }
             }
             if (!row) Handover(rowName(e), Modifier.fillMaxSize(), Alignment.TopCenter) { FaceName(it, size) }
@@ -223,7 +224,8 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Lab -> stringResource(R.string.lab_tile)
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Stock -> stringResource(R.string.stock)
-    is Effect.Geometry -> geometryName(e.mirror)
+    Effect.Crop -> stringResource(R.string.crop_angle)
+    Effect.Mirror -> stringResource(R.string.mirror)
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */
@@ -349,12 +351,12 @@ private fun RowScope.RowFrame(m: RollModel, centred: Boolean) {
 
 /** The slider band: the blob, − value +, its fill traced from rest when it is `arriving`. */
 @Composable
-private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier, held: (Boolean) -> Unit = {}) {
+private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriving: Boolean, modifier: Modifier = Modifier) {
     val said = listOfNotNull(c.readout.lean, c.readout.text()).joinToString(" ")
     val resetWord = stringResource(R.string.effect_reset)
     val reduced = reducedMotion()
     val stepper = rememberStepper(m, c)
-    if (c.notches.size > 1) return StepsBand(m, c, state, said, modifier, held)
+    if (c.notches.size > 1) return StepsBand(m, c, state, said, modifier)
     // The photo this zone was laid for: its change of frame glides the knob to the next one's value.
     val at = glided(c.position, remember(m.blocks) { m.photo?.index?.toInt() }, c.id)
     Blob(
@@ -364,14 +366,12 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
         object : SliderHand {
             override fun grab() {
                 state.sliding = true
-                held(true)
                 m.pick(c.id)
                 m.grab(Slide.One(c.id, at))
             }
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
                 state.sliding = false
-                held(false)
                 m.release()
             }
             override fun reset() {
@@ -399,7 +399,7 @@ private fun SliderBand(m: RollModel, c: Control.Slider, state: ToolsState, arriv
 
 /** A slider on notches alone (a digital photo's film effects): its steps as dots, − and + a step each. */
 @Composable
-private fun StepsBand(m: RollModel, c: Control.Slider, state: ToolsState, said: String, modifier: Modifier, held: (Boolean) -> Unit) {
+private fun StepsBand(m: RollModel, c: Control.Slider, state: ToolsState, said: String, modifier: Modifier) {
     val steps = remember(c.notches) { c.notches.sorted() }
     val stepper = remember(m, c.id) { NotchStepper(m, c) }.also { it.c = c }
     Steps(
@@ -410,14 +410,12 @@ private fun StepsBand(m: RollModel, c: Control.Slider, state: ToolsState, said: 
         object : SliderHand {
             override fun grab() {
                 state.sliding = true
-                held(true)
                 m.pick(c.id)
                 m.grab()
             }
             override fun slide(position: Float) = m.slide(c.id, position)
             override fun release() {
                 state.sliding = false
-                held(false)
                 m.release()
             }
             override fun reset() {

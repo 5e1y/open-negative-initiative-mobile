@@ -30,10 +30,10 @@ class EffectsTest {
 
     @Test
     fun theToolsOnThePhotoStandInNoRow() {
-        val e = effects(laid, geometry = true, conversion = true, stock = true, kind = true)
+        val e = effects(laid, mirror = true, conversion = true, stock = true, kind = true)
         assertTrue(e.none { it.tool })
-        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab).all { it.tool })
-        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab).none { it.rollWide || it.category != null })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab).all { it.tool })
+        assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab).none { it.rollWide || it.category != null })
         // Twin: what leads the row is of no category either, and is in it.
         assertEquals(null, e.first().category)
         assertTrue(e.first().rollWide)
@@ -71,13 +71,14 @@ class EffectsTest {
     }
 
     @Test
-    fun theRollsOwnSettingsLeaveTheRowAndTheGeometryCloses() {
+    fun theRollsOwnSettingsLeaveTheRowAndTheMirrorCloses() {
         val roll = laid.first().copy(roll = true)
-        val e = effects(listOf(roll) + laid.drop(1), geometry = true)
+        val e = effects(listOf(roll) + laid.drop(1), mirror = true)
         assertTrue(e.none { it.block == roll })
-        assertEquals(listOf(Effect.Geometry(false), Effect.Geometry(true)), e.takeLast(2))
-        // Twin: no photo block, no geometry either.
-        assertTrue(effects(listOf(roll), geometry = true).isEmpty())
+        assertEquals(Effect.Mirror, e.last())
+        assertEquals(1, e.count { it.block == null })
+        // Twin: no photo block, no mirror either.
+        assertTrue(effects(listOf(roll), mirror = true).isEmpty())
     }
 
     @Test

@@ -116,5 +116,8 @@ val CATEGORY_GLYPHS = listOf(
     "FILTRATION", "HIGHLIGHT_DETAIL", "SCAN_PROFILE",
 )
 
-/** Pivoter's glyph, or Miroir's where `mirror`. */
-fun geometryIcon(mirror: Boolean, size: Dp): ImageVector = trinilAt(if (mirror) TrinilPaths.MIRROR else TrinilPaths.ROTATE_90, size)
+/** The crop's tool: two corners laid across. */
+fun cropIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.CROP, size)
+
+/** The photo turned over. */
+fun mirrorIcon(size: Dp): ImageVector = trinilAt(TrinilPaths.MIRROR, size)
