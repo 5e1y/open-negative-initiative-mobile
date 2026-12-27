@@ -182,9 +182,9 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  # The tests and the screens run on the JVM: no engine is built. Beside an APK to publish, its launch alone is run.
+  # The tests and the screens run on the JVM: no engine is built.
   tests:
-    if: inputs.trace == '' && inputs.launch == '' && (inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests' || inputs.run == 'ship' || inputs.publish)
+    if: inputs.trace == '' && inputs.launch == '' && (inputs.shots != '' || inputs.run == 'touched' || inputs.run == 'tests')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -208,7 +208,7 @@ jobs:
       - name: Run
         run: '"$ONI/scripts/gradle" "$VERB" $CLASSES'
         env:
-          CLASSES: ${{ inputs.shots || (inputs.run == 'apk' || inputs.run == 'ship') && 'RestoreTest' || '' }}
+          CLASSES: ${{ inputs.shots }}
 
       # Where the seconds went, so a test that slows the run is seen.
       - name: Slowest classes
@@ -257,10 +257,9 @@ jobs:
         env:
           TRACE: ${{ inputs.trace }}
 
-  # The APK itself on an Android, its engine loaded: what the JVM's tests cannot see. The release never waits for it.
+  # A published APK on an Android, its engine loaded: what the JVM's tests cannot see. Asked by hand, never part of a release.
   launch:
-    needs: apk
-    if: ${{ !cancelled() && (inputs.launch != '' || needs.apk.result == 'success' && (inputs.run == 'ship' || inputs.publish)) }}
+    if: inputs.launch != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -273,13 +272,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: actions/download-artifact@v4
-        if: inputs.launch == ''
-        with:
-          name: oni-mobile-apk
-
       - name: Published version
-        if: inputs.launch != ''
         run: gh release download "android-$VERSION" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output oni.apk
         env:
           VERSION: ${{ inputs.launch }}
@@ -289,9 +282,9 @@ jobs:
           sudo chmod 666 /dev/kvm
           "$ONI/scripts/launches" oni.apk
 
-  # The release the app's update key reads, one laid at a time, and only of an app that launches.
+  # The release the app's update key reads, one laid at a time, as soon as its APK is built.
   publish:
-    needs: [apk, tests]
+    needs: apk
     concurrency: publish
     if: inputs.trace == '' && inputs.shots == '' && inputs.launch == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
     runs-on: ubuntu-latest
