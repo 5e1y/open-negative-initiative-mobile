@@ -19,7 +19,7 @@ case "$verb" in
     # Only what the change reaches: `tests-touched.py` names it, or says there is nothing to run.
     touched)
         # A generated file edited by hand would stop the APK at its last step: told here, with the tests.
-        python3 "$here/scripts/oni-icons.py" --check
+        python3 "$here/scripts/oni-icons.py" --check || exit 1
         run=(:app:testDebugUnitTest)
         while read -r name; do classes+=(--tests "$name"); done < <(python3 "$here/scripts/tests-touched.py" "$@")
         [ ${#classes[@]} -gt 0 ] || { echo "touched: no test reads what changed"; exit 0; }
