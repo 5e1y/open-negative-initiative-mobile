@@ -160,6 +160,7 @@ internal fun EditorScreen(
     val turning = remember(m, haptics) { Turning(m, haptics) }
     turning.scope = rememberCoroutineScope()
     turning.still = reducedMotion()
+    val crop = rememberCropEye(m)
     val glass = remember { Glass() }
     Retile(m, glass)
     // The photo paged by a swipe at fit, its neighbour beside it (owner: no strip).
@@ -215,6 +216,8 @@ internal fun EditorScreen(
             } else PicturesUnder(m, staged, Modifier.shifted(pager))
             // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
             Box(Modifier.fillMaxSize().shifted(pager)) { Handoff(m, staged, held) }
+            // The crop's own picture of the photo, over all that shows it; its wait alone stands above.
+            CropOver(m, staged, crop) { if (m.pictures) staged.stage.topLeft else Offset.Zero }
             // Over all of the photo's layers, its pictures' rects the stage's own, the surface's the window's.
             StageWait(m, staged, Modifier.shifted(pager)) { if (m.pictures) staged.stage.topLeft else Offset.Zero }
         }
@@ -277,7 +280,7 @@ internal fun EditorScreen(
             val logic = rememberToolsLogic(m, tools, side = true)
             // The square stands beside the photo, in the effects' own column grown to it; the line under the photo gives it its height.
             val squared = logic.up && logic.open?.field != null
-            BackHandler(shown && squared && !sheeted) { logic.back() }
+            BackHandler(shown && (squared || logic.open == Effect.Crop) && !sheeted) { logic.back() }
             val square = FieldStyle.beside(tall)
             val tier = rememberTier(logic.open.takeIf { squared }, false)
             val travels by remember(tier, squared) { derivedStateOf { tier.wide != if (squared) 1f else 0f } }
@@ -287,7 +290,7 @@ internal fun EditorScreen(
                 Box(start.then(faded).laid("rail").semantics { isTraversalGroup = true; traversalIndex = 0f }) { CompositionLocalProvider(LocalTurning provides turning, LocalAccentHeld provides (LocalAccentHeld.current || m.dusting.asks)) { EditorRail(m, sunk, menuTapped, exportTapped, moreAt = moreAt) } }
                 Column(Modifier.weight(1f).fillMaxHeight().then(if (shown) Modifier.noticeLane() else Modifier).semantics { isTraversalGroup = true; traversalIndex = 1f }) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools)
+                        Stage(m, turning, pager, Modifier.fillMaxSize().zIndex(1f).then(behind).laid("stage").onGloballyPositioned { stageAt = it.boundsInWindow() }, staged, tools, crop)
                     }
                     CompositionLocalProvider(LocalTurning provides turning) { SideRow(m, logic, tools, ToolsStyle.sideRowOf(compact, fontScale), asks, down.then(faded).laid("row").sinks { tier.wide }.then(if (shown) Modifier.noticeFloor() else Modifier)) }
                 }
@@ -316,7 +319,7 @@ internal fun EditorScreen(
             Column(Modifier.fillMaxSize().safeVertical()) {
                 bar()
                 // Above the tools, so the base's loupe near the photo's foot is seen whole.
-                Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged, tools)
+                Stage(m, turning, pager, Modifier.fillMaxWidth().weight(1f).zIndex(1f).then(behind).laid("stage"), staged, tools, crop)
                 // One tier at the foot, clear of the gesture bar: the effects, or the one open in their place; notices stand above.
                 // Its foot a token off the safe area's (owner: no dead band under the row).
                 Column((if (shown) Modifier.noticeFloor() else Modifier).padding(bottom = e.toolsFoot)) { parameters(size, square) }
@@ -372,10 +375,10 @@ private fun Sheets(
 
 /**
  * The photo's stage, the photo fitted 8 inside: a pinch frames it, a double tap goes to 100 %, a hold shows it before
- * its edits, a press picks the film base while asked. Nothing lies over it but its tags.
+ * its edits, a press picks the film base while asked; the crop's tool takes the whole of it. Nothing lies over it but its tags.
  */
 @Composable
-private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifier, staged: Staged, tools: ToolsState) {
+private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifier, staged: Staged, tools: ToolsState, crop: CropEye) {
     val model by rememberUpdatedState(m)
     val loupe = rememberLoupe(m)
     // The engine's points are the surface's: the stage's own, moved by its corner; the pictures' box is the stage's.
@@ -427,11 +430,10 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
     }
     Box(modifier) {
         Box(
-            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it); gf?.laidStage(it) }.then(hand),
+            Modifier.fillMaxSize().padding(DS.EditorStyle.stageInset).onGloballyPositioned { staged.stage(it); gf?.laidStage(it) }.then(if (m.cropping.up) Modifier.cropHand(m, crop) { staged.origin }.cropSaid(m, crop) else hand),
             contentAlignment = Alignment.Center,
         ) {
             Viewer(m, turning, compare, loupe, staged, pager, tools.dust)
-            Guides(m.straightening) { m.displayed?.photo?.rect()?.translate(-origin()) }
             if (m.pictures) PagerOverlay(m, pager, Modifier.zIndex(1f))
             Tags(m, origin = origin)
             // A split's tags take the Before tag's place.
@@ -441,38 +443,6 @@ private fun Stage(m: RollModel, turning: Turning, pager: Pager, modifier: Modifi
             AsideSaid(m, Modifier.align(Alignment.TopCenter).zIndex(1f))
         }
     }
-}
-
-/**
- * The framing guides over the photo at `at` (the stage's pixels) while its angle turns: its thirds over a finer grid,
- * faded in, kept a moment once the finger lifts to check the line, then faded out.
- */
-@Composable
-private fun Guides(turning: Boolean, at: () -> Rect?) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(turning) {
-        if (!turning) delay(DS.EditorStyle.guideLingerMs)
-        shown = turning
-    }
-    val alpha = fade(shown)
-    if (!shown && alpha.value <= 0f) return
-    Box(
-        Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }.drawBehind {
-            val r = at() ?: return@drawBehind
-            val e = DS.EditorStyle
-            val line = DS.Stroke.hairline.toPx()
-            fun grid(count: Int, ink: Color) {
-                for (k in 1 until count) {
-                    val x = r.left + r.width * k / count
-                    val y = r.top + r.height * k / count
-                    drawLine(ink, Offset(x, r.top), Offset(x, r.bottom), line)
-                    drawLine(ink, Offset(r.left, y), Offset(r.right, y), line)
-                }
-            }
-            grid(e.guideFineCount, e.guideFine)
-            grid(3, e.guide)
-        },
-    )
 }
 
 /** Whether the stage holds a picture of the photo: the engine's picture, or a frame on its surface. */
@@ -494,7 +464,7 @@ private fun Viewer(m: RollModel, turning: Turning, compare: Compare, loupe: Loup
     val compareWord = stringResource(R.string.stage_compare)
     val pickWord = stringResource(R.string.stage_pick)
     val centre = { staged.stage.center }
-    val spoken = Modifier.semantics {
+    val spoken = if (m.cropping.up) Modifier else Modifier.semantics {
         contentDescription = named
         customActions = listOfNotNull(
             CustomAccessibilityAction(zoomWord) { if (!model.veiled) loupe.toggle(centre()); true },

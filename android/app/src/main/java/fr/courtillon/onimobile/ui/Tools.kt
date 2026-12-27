@@ -78,6 +78,7 @@ import fr.courtillon.onimobile.roll.openOf
 import fr.courtillon.onimobile.roll.pictured
 import fr.courtillon.onimobile.roll.ordered
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import uniffi.oni_mobile_ffi.Block
 import uniffi.oni_mobile_ffi.Film
 
@@ -106,10 +107,12 @@ internal class ToolsState(val carousel: LazyListState, val lastIn: SnapshotState
     var sliding by mutableStateOf(false)
     /** Whether the accuracy offer stands on `photo`: its Conversion is open, and a hand opened it there. */
     fun offersOn(photo: Int?): Boolean = photo != null && onRoll == Effect.Conversion && convertingOn == photo
-    /** The open effect put away, the row back in its place: the black's point and the measuring window go with their tool. */
+    /** The open effect put away, the row back in its place: the black's point, the measuring window and the crop go with their tool. */
     fun lower(m: RollModel) {
         if (onRoll == Effect.Base) m.cancelPoint()
         if (onRoll == Effect.Frame) m.windowShown = false
+        // Stepped out of, the crop leaves the photo as it was; its check laid it already.
+        if (onRoll == Effect.Crop) m.cropping.cancel()
         if (onRoll?.tool == true) onRoll = null
         dosing = false
         raised = false
@@ -238,21 +241,21 @@ private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLog
     val measured = m.unmeasured == null
     val blocks = if (measured) ordered(m.blocks) else emptyList()
     // The tools on the photo (owner): the black's point where its film has a base, the measuring window where
-    // it is measured in one, a scan's dust.
+    // it is measured in one, a scan's dust; every photo's crop.
     val base = m.photo?.hasBase == true && m.unmeasured == null
     val awaiting = base && m.photo?.awaitingBase == true
     val framed = m.photo?.window != null && m.unmeasured == null
     val dusty = m.photo != null && !m.digital && m.unmeasured == null
     // The laboratory, where the engine lays it: a negative standing on its bare film.
     val lab = m.laboratory?.takeIf { m.unmeasured == null }
-    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed }, Effect.Dust.takeIf { dusty }, Effect.Lab.takeIf { lab != null })
+    val offered = listOfNotNull(Effect.Base.takeIf { base }, Effect.Frame.takeIf { framed }, Effect.Crop.takeIf { m.photo != null && measured }, Effect.Dust.takeIf { dusty }, Effect.Lab.takeIf { lab != null })
     // A negative's conversion, a roll's photos sharing it as they do the base.
     val conversion = m.photo?.whites != null && m.unmeasured == null
     // A photo's film where no roll holds it, after the base (owner).
     val stock = m.takesStock && measured
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner).
-    val list = effects(blocks, geometry = m.photo != null && measured, conversion = conversion, stock = stock, kind = m.loose && stock)
+    val list = effects(blocks, mirror = m.photo != null && measured, conversion = conversion, stock = stock, kind = m.loose && stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
@@ -335,6 +338,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLog
         val another = state.photo.let { it != null && it != here }
         if (another && !awaiting) state.dropped(Effect.Base)
         if (another) state.convertingOn = null
+        if (another && state.onRoll == Effect.Crop) state.lower(m)
         // The laboratory stays up from photo to photo, on its recipes.
         if (another) state.dosing = false
         state.photo = here
@@ -345,6 +349,15 @@ private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLog
     LaunchedEffect(lab == null) { if (lab == null) state.dropped(Effect.Lab) }
     // A recipe taken off has the recipes back.
     LaunchedEffect(lab?.amount == null) { if (lab?.amount == null) state.dosing = false }
+    // The crop is of one photo: up while its tool is open, laid where another setting is opened over it.
+    val cropping = open == Effect.Crop
+    LaunchedEffect(m, cropping) {
+        val c = m.cropping
+        if (!cropping) return@LaunchedEffect c.done()
+        c.start()
+        snapshotFlow { c.up }.first { !it }
+        state.dropped(Effect.Crop)
+    }
     // The dust's tool stays up from photo to photo, each one searched as it opens.
     val dusting = open == Effect.Dust
     DisposableEffect(m, dusting, m.photo?.index) {

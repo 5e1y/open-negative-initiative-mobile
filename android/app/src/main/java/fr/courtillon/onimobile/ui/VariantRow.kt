@@ -32,7 +32,7 @@ private fun variantsOf(m: RollModel, e: Effect): Variants? = when {
     e == Effect.Kind -> Variants(e.key, KINDS.map { Variant(it.name, stringResource(kindName(it))) }, m.kindLit?.name)
     e == Effect.Lab -> m.laboratory?.recipes?.let(::variants)
     e is Effect.Live -> variants(e.control as Control.Choice)
-    else -> Variants(e.key, listOf(Variant("false", stringResource(R.string.mirror_none)), Variant("true", geometryName(mirror = true))), (m.photo?.mirrored == true).toString())
+    else -> Variants(e.key, listOf(Variant("false", stringResource(R.string.mirror_none)), Variant("true", stringResource(R.string.mirror))), (m.photo?.mirrored == true).toString())
 }
 
 /**
@@ -72,7 +72,7 @@ private fun VariantRow(m: RollModel, e: Effect, shown: Boolean, tall: Dp, modifi
                 when {
                     doses -> dosed()
                     e == Effect.Kind -> m.chooseLooseFilm(Film.valueOf(o.key.orEmpty()))
-                    e is Effect.Geometry -> if (m.live && m.unmeasured == null) turning?.mirror() else return@ConversionSwatch
+                    e == Effect.Mirror -> if (m.live && m.unmeasured == null) turning?.mirror() else return@ConversionSwatch
                     else -> m.pick(l.id, o.key)
                 }
                 haptics.tick()

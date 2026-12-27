@@ -56,6 +56,8 @@ import fr.courtillon.onimobile.ds.Icons
 import fr.courtillon.onimobile.ds.Spinner
 import androidx.compose.ui.graphics.graphicsLayer
 import fr.courtillon.onimobile.ds.LocalFlight
+import fr.courtillon.onimobile.ds.fade
+import fr.courtillon.onimobile.ds.still
 import fr.courtillon.onimobile.ds.veil
 import fr.courtillon.onimobile.roll.ExportPhase
 import fr.courtillon.onimobile.roll.RollModel
@@ -99,7 +101,7 @@ internal fun EditorBar(m: RollModel, exporting: Boolean, menu: () -> Unit, expor
         }
         // Export keeps its word: the capsule tightens first where the column is narrow, and its glyph alone stands only
         // where the capsule would still lie over Back, on a small phone with its type at its largest.
-        SubcomposeLayout(Modifier.weight(1f)) { c ->
+        SubcomposeLayout(Modifier.weight(1f).cropAside(m)) { c ->
             val free = Constraints()
             val gap = (e.barGap - (DS.Touch.target - e.disc) / 2).roundToPx()
             var export = subcompose(BarSlot.WORD) { key(false) }.first().measure(free)
@@ -144,7 +146,7 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
             Spacer(Modifier.weight(1f).heightIn(min = e.railGap))
             Column(
                 // Tight, the capsule's own ends go too: its glyphs' targets already keep them off its edge.
-                Modifier.widthIn(min = e.disc).veil(e.disc / 2).padding(vertical = if (tight) DS.Space.none else e.capsulePad),
+                Modifier.cropAside(m).widthIn(min = e.disc).veil(e.disc / 2).padding(vertical = if (tight) DS.Space.none else e.capsulePad),
                 verticalArrangement = e.capsuleKeys(tight),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -153,9 +155,17 @@ internal fun EditorRail(m: RollModel, exporting: Boolean, menu: () -> Unit, expo
                 GlyphKey(Icons.more, stringResource(R.string.more_options), Modifier.onGloballyPositioned { moreAt.rect = it.boundsInWindow() }, enabled = m.live) { menu() }
             }
             Spacer(Modifier.weight(1f).heightIn(min = e.railGap))
-            ExportDisc(m, exporting, enabled = live, export)
+            Box(Modifier.cropAside(m)) { ExportDisc(m, exporting, enabled = live, export) }
         }
     }
+}
+
+/** Out of the way while the photo is cropped: its history and its export say nothing of a frame still in hand. */
+@Composable
+private fun Modifier.cropAside(m: RollModel): Modifier {
+    val aside = m.cropping.up
+    val shown = fade(!aside)
+    return graphicsLayer { alpha = shown.value }.still(aside).then(if (aside) Modifier.clearAndSetSemantics {} else Modifier)
 }
 
 /** Export as a 48 disc on the rail, its glyph on the one accent, worded under it; a run counted there in its place. */
@@ -193,8 +203,9 @@ private fun BackDisc(m: RollModel) {
     val flight = LocalFlight.current
     val gf = LocalGridFlight.current
     // Back leads to the grid the photo lies on, the photo shrinking into its tile, as the system's Back does (owner, r28).
-    val back = { if (gf != null && m.live) gf.back(m, flight) else m.leaveEditor() }
-    val said = backSaid(m)
+    // While the photo is cropped it leads back to that photo, as it was.
+    val back = { if (m.cropping.up) m.cropping.cancel() else if (gf != null && m.live) gf.back(m, flight) else m.leaveEditor() }
+    val said = if (m.cropping.up) stringResource(R.string.crop_cancel) else backSaid(m)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(

@@ -748,8 +748,9 @@ object DS {
         /** Going down, the drag pages only nearer the horizontal, so a thumb's arc down is Back to the grid. */
         const val pageLeanDown = 1f
         const val pageFitSlack = 0.01
-        /** The framing guides over the photo while its angle turns: its thirds, and a finer grid under them. */
+        /** The guides in the crop's frame: its thirds under a finger, and a finer grid while its angle turns. */
         val guide = Colour.ink.copy(alpha = 0.55f)
+        const val guideCount = 3
         val guideFine = Colour.ink.copy(alpha = 0.18f)
         const val guideFineCount = 9
         /** The guides stay this long once the finger lifts, to check the line, then fade out. */
@@ -769,7 +770,7 @@ object DS {
     }
 
     /**
-     * Rotate and Mirror moving the photo: a snapshot turned and flipped over the stage's ground, handed back to the
+     * Mirror moving the photo: a snapshot flipped over the stage's ground, handed back to the
      * engine's frame once it lays the new geometry, on `Motion`'s SETTLE and REVEAL.
      */
     object TurnStyle {

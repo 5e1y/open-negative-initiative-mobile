@@ -85,14 +85,6 @@ class ToolsShotsTest {
         shot("tools_slider_auto_off")
     }
 
-    /** The angle, its quarter turn beside it. */
-    @Test
-    fun straighten() {
-        m.blocks += Block("Crop", "Angle", "ANGLE", (m.blocks.flatMap { it.controls }.first { it is Control.Slider && it.id == "contrast" } as Control.Slider).let { listOf(it.copy(id = "angle", keys = emptyList(), readout = it.readout.copy(unit = "°"))) }, frame = true)
-        m.pick(Effect.Geometry(false).key)
-        shot("tools_straighten")
-    }
-
     /** An amount resting at its track's low end (Saturation laid at 60 %): the flat fill from the left, no ruler. */
     @Test
     fun sliderAmount() {

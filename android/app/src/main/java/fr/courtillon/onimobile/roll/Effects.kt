@@ -93,6 +93,13 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
+    /** The photo's crop, its angle and its turns, laid under a frame on the photo whole: a tool as the black's point. */
+    data object Crop : Effect {
+        override val key get() = "crop"
+        override val category: String? get() = null
+        override val block: Block? get() = null
+    }
+
     /** The photo's dust and scratches, taken away under the finger: a tool as the black's point. */
     data object Dust : Effect {
         override val key get() = "dust"
@@ -121,9 +128,9 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
-    /** The photo's geometry, in its own trailing group: Pivoter with the frame's `angle` the engine lays, or Miroir. */
-    data class Geometry(val mirror: Boolean, val angle: Control.Slider? = null) : Effect {
-        override val key get() = if (mirror) "geometry:mirror" else "geometry:rotate"
+    /** The photo turned over or not, in its own trailing group. */
+    data object Mirror : Effect {
+        override val key get() = "geometry:mirror"
         override val category get() = "geometry"
         override val block: Block? get() = null
     }
@@ -132,14 +139,14 @@ sealed interface Effect {
 /**
  * The carousel's tiles, `blocks` in their order: a single photo's type first where `kind`, the conversion where
  * `conversion`, a single photo's film where `stock`, then each photo block's controls (the roll's own are left out), a slider's keys after it where `sibling` says; a block
- * idle for one reason is one tile; Pivoter and Miroir last where `geometry`.
+ * idle for one reason is one tile; Miroir last where `mirror`.
  */
-fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, mirror: Boolean = false, conversion: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (kind) add(Effect.Kind)
     if (conversion) add(Effect.Conversion)
     if (stock) add(Effect.Stock)
     for (b in blocks) {
-        if (b.controls.isEmpty() || b.roll || b.frame || b.laboratory) continue
+        if (b.controls.isEmpty() || b.roll || b.laboratory) continue
         val whys = b.controls.map { it.idleWhy() }
         val first = whys.first()
         if (first != null && whys.all { it == first }) {
@@ -151,11 +158,7 @@ fun effects(blocks: List<Block>, geometry: Boolean = false, conversion: Boolean 
             if (c is Control.Slider && c.keys.isNotEmpty() && sibling(c)) add(Effect.KeysOf(b, c))
         }
     }
-    if (geometry && isNotEmpty()) {
-        val angle = blocks.filter { it.frame }.flatMap { it.controls }.firstNotNullOfOrNull { it as? Control.Slider }
-        add(Effect.Geometry(mirror = false, angle = angle))
-        add(Effect.Geometry(mirror = true))
-    }
+    if (mirror && isNotEmpty()) add(Effect.Mirror)
 }
 
 /** The two values the effect lays as one square, which opens taller than the row; none for any other. */
@@ -165,15 +168,14 @@ val Effect.field: Control.Field? get() = (this as? Effect.Live)?.control as? Con
 val Effect.rollWide: Boolean get() = this is Effect.Kind || this is Effect.Conversion || this is Effect.Stock
 
 /** Whether the effect is a tool laid on the photo, never a tile of the row. */
-val Effect.tool: Boolean get() = this is Effect.Base || this is Effect.Frame || this is Effect.Dust || this is Effect.Lab
+val Effect.tool: Boolean get() = this is Effect.Base || this is Effect.Frame || this is Effect.Crop || this is Effect.Dust || this is Effect.Lab
 
 /** Whether effect `e` holds control `id`: its own, its keys', or one of its idle block's. */
 fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
-    is Effect.Geometry -> angle?.id == id
-    Effect.Kind, Effect.Base, Effect.Frame, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock -> false
+    Effect.Kind, Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, Effect.Mirror -> false
 }
 
 /**

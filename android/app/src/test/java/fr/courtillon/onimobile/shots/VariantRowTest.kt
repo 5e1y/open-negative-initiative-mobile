@@ -84,14 +84,14 @@ abstract class VariantRowShots(private val name: String, device: DeviceConfig) {
     fun shape() = shot("shape", photo().apply { pick(SHAPE) })
 
     @Test
-    fun mirror() = shot("mirror", photo().apply { pick(Effect.Geometry(mirror = true).key) })
+    fun mirror() = shot("mirror", photo().apply { pick(Effect.Mirror.key) })
 }
 
 /** The open photo laid on every variant its settings offer, no engine drawing them. */
 internal fun RollModel.variantPictures() {
     fun lay(id: String, keys: List<String?>) = tried.lay(id, keys.withIndex().associate { (i, k) -> k to scene(384, 256, 5, muted = i % 2 == 1) })
     lay(Effect.Kind.key, KINDS.map { it.name })
-    lay(Effect.Geometry(mirror = true).key, listOf("false", "true"))
+    lay(Effect.Mirror.key, listOf("false", "true"))
     for (c in blocks.flatMap { it.controls }) if (c is Control.Choice) lay(c.id, c.options.map { it.key })
 }
 
@@ -104,13 +104,13 @@ class VariantRowTest : VariantRowShots("phone", phone("fr")) {
     @Test
     fun idle() = shot("idle", photo(idle = true).apply { pick(SHAPE) })
 
-    /** Any choice that is live is chosen on pictures; an idle one, a slider and Pivoter are not. */
+    /** Any choice that is live is chosen on pictures; an idle one, a slider and the crop are not. */
     @Test
     fun whatIsChosenOnPictures() {
         fun live(b: List<Block>, id: String) = b.firstNotNullOf { x -> x.controls.firstOrNull { (it as? Control.Choice)?.id == id || (it as? Control.Slider)?.id == id }?.let { Effect.Live(x, it) } }
         val on = variantBlocks()
-        assertTrue(listOf(Effect.Kind, Effect.Lab, Effect.Geometry(mirror = true), live(on, PAPER), live(on, SHAPE)).all { it.pictured })
-        assertFalse(listOf(Effect.Conversion, Effect.Stock, Effect.Geometry(mirror = false), live(on, "vignette"), live(variantBlocks(idle = true), SHAPE)).any { it.pictured })
+        assertTrue(listOf(Effect.Kind, Effect.Lab, Effect.Mirror, live(on, PAPER), live(on, SHAPE)).all { it.pictured })
+        assertFalse(listOf(Effect.Conversion, Effect.Stock, Effect.Crop, live(on, "vignette"), live(variantBlocks(idle = true), SHAPE)).any { it.pictured })
     }
 
     /** A maker's name goes from its papers', which would fill the two lines; the house's stays. */

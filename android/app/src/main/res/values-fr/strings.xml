@@ -503,7 +503,6 @@
     <string name="effect_less">Moins</string>
     <string name="effect_more">Plus</string>
     <string name="more_options">Plus d’options</string>
-    <string name="menu_rotate">Pivoter</string>
     <string name="orient_roll">Orientation pour tout le rouleau</string>
     <string name="reset_photo">Réinitialiser cette photo</string>
     <string name="reset_photo_none">Aucune retouche propre à cette photo</string>
@@ -551,6 +550,14 @@
     <string name="base_cancel">Annuler</string>
     <string name="base_tile">Poser le noir</string>
     <string name="tool_asked">À poser</string>
+    <string name="crop_tool">Recadrer</string>
+    <string name="crop_free">Libre</string>
+    <string name="crop_original">Original</string>
+    <string name="crop_angle">Angle</string>
+    <string name="crop_reset">Photo entière et droite</string>
+    <string name="crop_done">Terminé, recadrer la photo</string>
+    <string name="crop_cancel">Annuler le recadrage</string>
+    <string name="crop_desc">Cadre du recadrage, %1$d\u202F%% de la largeur, %2$d\u202F%% de la hauteur</string>
     <string name="frame_tile">Cadre de mesure</string>
     <string name="frame_note">Les réglages Auto sont lus dans ce cadre. Glissez un bord pour l’ajuster.</string>
     <string name="frame_note_alone">Les lumières de la photo sont lues dans ce cadre. Glissez un bord pour l’ajuster.</string>

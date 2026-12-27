@@ -22,7 +22,7 @@ USED = [
     # what links a photo's conversion to its roll
     "Link", "LinkAdd", "LinkUnlinked",
     # geometry
-    "Rotate90", "Mirror",
+    "Crop", "Rotate90", "Mirror",
 ]
 
 ROOT = Path(__file__).resolve().parent.parent

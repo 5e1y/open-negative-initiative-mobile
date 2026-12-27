@@ -23,7 +23,7 @@ private const val HOUSE = "ONI"
 /** Whether the effect offers variants, chosen on the open photo's own pictures; an idle choice says why instead. */
 val Effect.pictured: Boolean get() = when (this) {
     Effect.Kind, Effect.Lab -> true
-    is Effect.Geometry -> mirror
+    Effect.Mirror -> true
     is Effect.Live -> control is Control.Choice && control.idleWhy() == null
     else -> false
 }

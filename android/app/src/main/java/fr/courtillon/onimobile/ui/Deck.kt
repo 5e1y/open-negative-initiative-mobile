@@ -348,15 +348,16 @@ private fun DrawScope.tierKey(ground: Color, veil: Float, ring: Float) {
 
 /**
  * What is open put away, the row back: at the foot's right whatever it is; a screen reader passes to the next effect from it.
- * The black's point is laid where it stands, which puts its tool away; its own key or the phone's back leaves the black as it was.
+ * The black's point is laid where it stands, which puts its tool away; its own key or the phone's back leaves the black as it was. The crop is laid by it alone, as one step.
  */
 @Composable
 private fun DoneKey(m: RollModel, logic: ToolsLogic, modifier: Modifier) {
     val lays = logic.open == Effect.Base && m.basePoint != null
-    val said = stringResource(if (lays) R.string.base_confirm_here else R.string.effect_done)
+    val crops = logic.open == Effect.Crop
+    val said = stringResource(if (lays) R.string.base_confirm_here else if (crops) R.string.crop_done else R.string.effect_done)
     val next = stringResource(R.string.effect_next)
     val previous = stringResource(R.string.effect_previous)
-    TierKey(DS.Colour.control, logic.open != null, { if (lays) m.dropPoint() else logic.back() }, modifier.semantics {
+    TierKey(DS.Colour.control, logic.open != null, { if (lays) m.dropPoint() else if (crops) m.cropping.done() else logic.back() }, modifier.semantics {
         contentDescription = said
         if (logic.at != null) customActions = listOf(
             CustomAccessibilityAction(next) { logic.stepped(1); true },
