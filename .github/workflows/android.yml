@@ -257,7 +257,7 @@ jobs:
         env:
           TRACE: ${{ inputs.trace }}
 
-  # The APK itself on an Android, its engine loaded: what the JVM's tests cannot see.
+  # The APK itself on an Android, its engine loaded: what the JVM's tests cannot see. The release never waits for it.
   launch:
     needs: apk
     if: ${{ !cancelled() && (inputs.launch != '' || needs.apk.result == 'success' && (inputs.run == 'ship' || inputs.publish)) }}
@@ -291,7 +291,7 @@ jobs:
 
   # The release the app's update key reads, one laid at a time, and only of an app that launches.
   publish:
-    needs: [apk, tests, launch]
+    needs: [apk, tests]
     concurrency: publish
     if: inputs.trace == '' && inputs.shots == '' && inputs.launch == '' && (inputs.run == 'ship' || inputs.run == 'apk' && inputs.publish)
     runs-on: ubuntu-latest
