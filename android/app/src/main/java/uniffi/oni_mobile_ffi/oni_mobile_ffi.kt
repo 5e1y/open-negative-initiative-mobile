@@ -904,6 +904,8 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_displayed(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_gesture(
 ): Int
+external fun uniffi_oni_mobile_ffi_checksum_method_core_in_view(
+): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_inset(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_mat(
@@ -1207,6 +1209,8 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_displayed(`ptr`: Long,uniffi_o
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_gesture(`ptr`: Long,`zoom`: Double,`x`: Double,`y`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+external fun uniffi_oni_mobile_ffi_fn_method_core_in_view(`ptr`: Long,`on`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_inset(`ptr`: Long,`bands`: RustBuffer.ByValue,`settled`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 external fun uniffi_oni_mobile_ffi_fn_method_core_mat(`ptr`: Long,`mat`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1728,13 +1732,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_compare_without() != 36096) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 19968) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_detach() != 18196) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_displayed() != 29678) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_gesture() != 30116) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_in_view() != 12824) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_inset() != 35946) {
@@ -2949,7 +2956,8 @@ public interface CoreInterface {
     fun `compareWithout`(`id`: kotlin.String?): kotlin.Boolean
     
     /**
-     * The window let go, before its surface is destroyed.
+     * The window let go, before its surface is destroyed; no frame is laid from then on, and the textures the last ones
+     * left idle go, off the interface thread as a render may hold the engine.
      */
     fun `detach`()
     
@@ -2963,6 +2971,11 @@ public interface CoreInterface {
      * feels it: giving way past Fit and its stop and a pan past an edge, held on Fit and 100 %, each met told once.
      */
     fun `gesture`(`zoom`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double): Felt
+    
+    /**
+     * Whether the app is on the screen: away from it no photo is read ahead, as each takes the memory just given back.
+     */
+    fun `inView`(`on`: kotlin.Boolean)
     
     /**
      * The interface covers the surface's edges by `bands`, in its pixels: the photo is fitted whole in the stage left, on
@@ -4929,7 +4942,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * The window let go, before its surface is destroyed.
+     * The window let go, before its surface is destroyed; no frame is laid from then on, and the textures the last ones
+     * left idle go, off the interface thread as a render may hold the engine.
      */override fun `detach`()
         = 
     callWithHandle {
@@ -4973,6 +4987,21 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Whether the app is on the screen: away from it no photo is read ahead, as each takes the memory just given back.
+     */override fun `inView`(`on`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_in_view(
+        it,
+        FfiConverterBoolean.lower(`on`),_status)
+}
+    }
+    
     
 
     

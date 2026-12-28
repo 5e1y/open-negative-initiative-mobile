@@ -540,6 +540,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     /** The app come on the screen or left it. */
     fun inView(on: Boolean) {
         foreground = on
+        engine?.inView(on)
     }
 
     var busy by mutableStateOf(false)
@@ -1041,6 +1042,7 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 listen(it)
                 // Bands told before it existed (a launch back into the last roll lays the editor first) are its own too.
                 banded?.let { bands -> it.inset(bands, true) }
+                it.inView(foreground)
             }
         }
     }

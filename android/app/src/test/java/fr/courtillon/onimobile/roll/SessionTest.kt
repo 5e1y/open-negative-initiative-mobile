@@ -24,6 +24,15 @@ class SessionTest {
     }
 
     @Test
+    fun theMemoryLimitIsKnownByItsWordsWhereTheSystemGivesItNoReason() {
+        assertEquals(MEMORY_LIMITER, endedBy(OTHER, "MemoryLimiter:AnonSwap"))
+        // Twin: another end the system words is left as it is.
+        assertEquals(OTHER, endedBy(OTHER, "isolated not needed"))
+        assertEquals(OTHER, endedBy(OTHER, null))
+        assertEquals(CRASH, endedBy(CRASH, "MemoryLimiter:AnonSwap"))
+    }
+
+    @Test
     fun aPrepareCutShortIsToldWhereverTheAppWas() = alone {
         val preparing = record(Doing.PREPARING, "/r")
         assertEquals(Ended.Prepare("/r", window = false), classify(LOW_MEMORY, CACHED, preparing, dirty = false))

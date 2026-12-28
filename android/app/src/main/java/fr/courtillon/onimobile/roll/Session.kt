@@ -32,12 +32,17 @@ private const val USER_REQUESTED = 10
 private const val USER_STOPPED = 11
 private const val PACKAGE_STATE_CHANGE = 15
 private const val PACKAGE_UPDATED = 16
+private const val OTHER = 13
 private const val MEMORY_LIMITER = 17
 private const val VISIBLE = 200
 
 private val asked = setOf(USER_REQUESTED, USER_STOPPED, PACKAGE_STATE_CHANGE, PACKAGE_UPDATED)
 private val memory = setOf(LOW_MEMORY, MEMORY_LIMITER, EXCESSIVE_RESOURCE_USAGE)
 private val crashed = setOf(CRASH, CRASH_NATIVE, ANR, SIGNALED, INITIALIZATION_FAILURE)
+
+/** Why a run ended, by the system's `reason`: Android 17's first releases name their memory limit in the `description` alone. */
+fun endedBy(reason: Int, description: String?): Int =
+    if (reason == OTHER && description.orEmpty().startsWith("MemoryLimiter")) MEMORY_LIMITER else reason
 
 /** The record of a run: what it was doing, on which roll. */
 fun record(doing: Doing, path: String?): String = "${doing.name};${path ?: ""}"
@@ -92,9 +97,10 @@ fun readEnded(app: Application, prefs: SharedPreferences): Ended? {
     prefs.edit().putLong("ended", last.timestamp).apply()
     val record = prefs.getString("session", null)
     val dirty = prefs.getBoolean("dirty", false)
-    val told = classify(last.reason, last.importance, record, dirty)
+    val reason = endedBy(last.reason, last.description)
+    val told = classify(reason, last.importance, record, dirty)
     // The roll's path stays on the phone: the log, which is shared, names only what the app was doing.
     val doing = record?.substringBefore(';') ?: "unknown"
-    appendLog(app, "last run ended: ${word(last.reason)}, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB, importance ${last.importance}, $doing, unwritten $dirty")
+    appendLog(app, "last run ended: ${word(reason)}, ${last.description ?: ""}, status ${last.status}, ${last.rss / 1024} MB, importance ${last.importance}, $doing, unwritten $dirty")
     return told
 }
