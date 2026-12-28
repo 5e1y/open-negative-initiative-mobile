@@ -4313,11 +4313,23 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
         // The pockets and covers of Home, a screen away, give their room to the photo held whole.
         letPocketsGo()
         letCoversGo()
-        viewModelScope.launch(readying) { engine?.readyExport() }
+        weigh()
+        // Weighed first: its render beside the photo's whole decode is the most an export would take.
+        val weighed = weighing
+        making = viewModelScope.launch(readying) {
+            weighed?.join()
+            engine?.readyExport()
+        }
     }
 
+    /** The open photo being made ready, once it is weighed. */
+    private var making: Job? = null
+
     /** The export's screen left: what [readyExport] made ready is given back, unless an export is writing it. */
-    fun leaveExport() = viewModelScope.launch(readying) { engine?.leaveExport() }
+    fun leaveExport() {
+        making?.cancel()
+        viewModelScope.launch(readying) { engine?.leaveExport() }
+    }
 
     /** One at a time, in the order asked: a screen left at once would else be made ready after it was left. */
     private val readying = Dispatchers.IO.limitedParallelism(1)
