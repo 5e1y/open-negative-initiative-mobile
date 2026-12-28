@@ -1,6 +1,7 @@
 package fr.courtillon.onimobile.shots
 
 import fr.courtillon.onimobile.roll.Ended
+import fr.courtillon.onimobile.ui.endText
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.roll.SNAPSHOT
 import fr.courtillon.onimobile.roll.Snapshot
@@ -106,6 +107,10 @@ class RestoreTest {
         assertEquals(Ended.Crash, m.ended)
         assertTrue(snapshotFile(m).isFile)
         assertNull(m.returning())
+        // The log it hands on says how it ended, on which version and phone; twin: memory taken back says so instead.
+        val said = { t: Ended -> endText(paparazzi.context.resources, t, "0.1", "Android 17") }
+        assertTrue(said(Ended.Crash).endsWith("\nONI mobile 0.1\nAndroid 17"))
+        assertTrue(said(Ended.Memory(true)) != said(Ended.Crash))
         // Twin: memory taken back by the phone goes back to the photo.
         m.ended = Ended.Memory(true)
         m.goBack(path)

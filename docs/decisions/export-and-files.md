@@ -7,7 +7,9 @@ Read before touching an export, sharing, or what is written beside the photos.
 - **An export has the phone's memory to itself**: its screen, opening, gives back the pockets and covers, and the engine
   what the editor kept; left without exporting, it gives its photo back at once (`leaveExport`). An app past its share is ended by
   Android, so the log shared carries the last launch's own beside it.
-  Each export writes there what memory it began and ended with. Android 17's first releases give that end no reason of its own,
+  The photo is weighed first, then made ready: at once, the two are the most an export takes. An end by memory offers that log
+  under Details, as a crash does: it had no key, and the owner could not send it (2026-12-28).
+  Each export writes there the memory of each of its steps. Android 17's first releases give that end no reason of its own,
   only the word `MemoryLimiter` (`endedBy`).
 - **The engine is told when the app leaves the screen** (`Core.inView`): it reads no photo ahead until the app is back.
 - **The photos of an export go into the roll's pocket, one as each is written** (owner's call, 2026-12-22; `ui/Gathering.kt`),

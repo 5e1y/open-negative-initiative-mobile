@@ -82,12 +82,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import fr.courtillon.onimobile.ds.Surface
+import fr.courtillon.onimobile.roll.Ended
 import fr.courtillon.onimobile.roll.PICK
 import fr.courtillon.onimobile.roll.PICK_PHOTOS
 import fr.courtillon.onimobile.roll.Phase
 import fr.courtillon.onimobile.roll.RollModel
 import fr.courtillon.onimobile.ui.ToldNotices
+import fr.courtillon.onimobile.ui.endText
 import fr.courtillon.onimobile.ui.shareLog
+import fr.courtillon.onimobile.ui.versionOf
 import fr.courtillon.onimobile.ui.sharp
 import fr.courtillon.onimobile.roll.asked
 import fr.courtillon.onimobile.roll.lost
@@ -576,7 +579,7 @@ class MainActivity : ComponentActivity() {
                                     val unfolds = remember { booleanArrayOf(same) }
                                     RollScene(roll, acts, { unfolds[0].also { unfolds[0] = false } }) {
                                         HomeScreen(
-                                            roll, pick, resume, home, browse = { roll.choose(whole = true, at = it) }, allow = allow, details = ::crashLog, held = relink.doubt != null, acts = acts, single = single,
+                                            roll, pick, resume, home, browse = { roll.choose(whole = true, at = it) }, allow = allow, details = ::endLog, held = relink.doubt != null, acts = acts, single = single,
                                         )
                                         // Out of the way of an open, a picking, a long run and a print in the air.
                                         if (!roll.working && home.picked.isEmpty() &&
@@ -594,7 +597,7 @@ class MainActivity : ComponentActivity() {
                     }
                     SplitScreen(roll)
                     // How the last run ended, told by the screen the launch landed on.
-                    ToldNotices(roll, ::crashLog)
+                    ToldNotices(roll, ::endLog)
                     RelinkDoubt(roll, relink)
                     FolderSheet(roll.folders, roll::openChosen)
                 }
@@ -605,8 +608,8 @@ class MainActivity : ComponentActivity() {
         } } } } } }
     }
 
-    /** The log handed on after a crash, its body saying what happened. */
-    private fun crashLog() = shareLog(this, getString(R.string.share_the_log), getString(R.string.told_crash))
+    /** The log handed on after the last run's end, its body saying what happened, on which phone. */
+    private fun endLog(told: Ended) = shareLog(this, getString(R.string.share_the_log), endText(resources, told, versionOf(this)))
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

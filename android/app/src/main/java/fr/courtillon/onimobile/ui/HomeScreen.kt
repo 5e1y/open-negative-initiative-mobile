@@ -182,7 +182,7 @@ fun HomeScreen(
     waits: Waits = remember { Waits() },
     browse: (String) -> Unit = {},
     allow: (String?) -> Unit = {},
-    details: () -> Unit = {},
+    details: (Ended) -> Unit = {},
     held: Boolean = false,
     acts: RollActs = RollActs(),
     menu: String? = null,

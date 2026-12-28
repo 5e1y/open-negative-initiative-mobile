@@ -23,7 +23,7 @@ abstract class ToldShots(locale: String, landscape: Boolean, private val suffix:
     @After
     fun after() = done()
 
-    /** Memory taken back while the photo was edited: a passing notice under the bar, no key. */
+    /** Memory taken back while the photo was edited: a passing notice under the bar, its key the log's. */
     @Test
     fun editorToldMemory() {
         val m = model(paparazzi.context, french)
