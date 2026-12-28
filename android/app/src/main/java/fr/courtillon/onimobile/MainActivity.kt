@@ -364,7 +364,9 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) watchMainThread()
         super.onCreate(savedInstanceState)
         // The notification reads the run the screen reads, so the two never disagree.
-        WorkingService.source = WorkingService.Source(roll.run, roll.readyBy) { roll.roll?.name.orEmpty() }
+        // It holds the model alone: held through this activity, one the system ended would stay in memory whole.
+        val model = roll
+        WorkingService.source = WorkingService.Source(model.run, model.readyBy) { model.roll?.name.orEmpty() }
         asked(intent)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         // The bars lie over the app's own black: no scrim of the system's between them.
