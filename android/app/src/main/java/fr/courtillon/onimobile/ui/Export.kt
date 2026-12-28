@@ -137,9 +137,8 @@ internal fun ExportRoom(m: RollModel, shown: Boolean, live: Boolean, side: Boole
         DisposableEffect(session, shown) { onDispose { if (shown) m.leaveExport() } }
         LaunchedEffect(session, shown) {
             if (!shown) return@LaunchedEffect
-            // The open photo's whole decode starts at once, while the choices are read, and both are weighed.
+            // The open photo's whole decode starts while the choices are read, once both are weighed.
             m.readyExport()
-            m.weigh()
         }
         BackHandler(shown && live, closed)
         val now = told(m, session)
