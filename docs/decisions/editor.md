@@ -134,6 +134,9 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   letter the phone's language reads. A dot is never a bare point, which vanishes small, but a ring closed on itself.
 - **The vignette is three effects side by side** (owner's ask, 2026-12-24): its strength, its reach toward the centre and its shape,
   Ovale or Cercle; the last two idle, saying why, until a vignette is laid.
+- **Sauce couleurs and Teintes resserrées close the Colour section** (owner's « met tout à 100 », 2026-12-28), after Saturation, both at
+  100 % on a new scanned colour negative; a photo converted before opens at 0 and keeps its colours, a digital photo rests at 0. Colour
+  compression leaves the row unless the paper or the photo holds one.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Conversion, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base and the conversion are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for

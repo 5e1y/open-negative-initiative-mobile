@@ -17,6 +17,8 @@ private val EFFECT_PATHS = mapOf(
     "GREEN" to OniPaths.LIGHT_G,
     "BLUE" to OniPaths.LIGHT_B,
     "SATURATION" to OniPaths.SATURATION,
+    "COLOUR_SAUCE" to OniPaths.COLOUR_SAUCE,
+    "HUE_BANDS" to OniPaths.HUE_BANDS,
     "EXPOSURE" to OniPaths.EXPOSURE,
     "CONTRAST" to TrinilPaths.CONTRAST,
     "HIGHLIGHTS" to OniPaths.HIGHLIGHTS,

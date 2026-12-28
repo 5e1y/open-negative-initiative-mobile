@@ -8544,6 +8544,8 @@ enum class Glyph {
     GREEN,
     BLUE,
     SATURATION,
+    COLOUR_SAUCE,
+    HUE_BANDS,
     EXPOSURE,
     CONTRAST,
     HIGHLIGHTS,
