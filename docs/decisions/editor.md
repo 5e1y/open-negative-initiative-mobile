@@ -136,8 +136,7 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   Ovale or Cercle; the last two idle, saying why, until a vignette is laid.
 - **Sauce couleurs and Teintes resserrées close the Colour section** (owner's « met tout à 100 », 2026-12-28), after Saturation, both at
   100 % on a scanned colour negative, one converted before included, and on every digital photo whatever its paper and its film (owner's
-  ask, 2026-12-30). Teintes resserrées holds a beige family for the skins, between red and yellow, on both (owner's ask, 2026-12-30). On a
-  scan Sauce couleurs rests at 0 on the papers
+  ask, 2026-12-30). On a scan Sauce couleurs rests at 0 on the papers
   whose own dyes already do its work, a data sheet's and the Frontier's, and a paper picked lays its own rest (owner's go on the trial
   page, 2026-12-28). Colour compression leaves the row unless the paper or the photo holds one.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Conversion, a single photo's Largeur de fenêtre and Pellicule
