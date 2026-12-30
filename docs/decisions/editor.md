@@ -139,6 +139,9 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   ask, 2026-12-30). On a scan Sauce couleurs rests at 0 on the papers
   whose own dyes already do its work, a data sheet's and the Frontier's, and a paper picked lays its own rest (owner's go on the trial
   page, 2026-12-28). Colour compression leaves the row unless the paper or the photo holds one.
+- **Hyper-Tone stands in Lumière, before Sauce secrète** (owner's ask and dose, 2026-12-30, on a trial page of nine real scans): one
+  slider, 0 to 100 %, lifting the dark places and holding the light ones by the light around them. It rests
+  at 0 on every photo (owner's call, 2026-12-30), 50 % being the owner's dose. Its glyph is the two ends drawn toward the middle.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Conversion, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base and the conversion are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for

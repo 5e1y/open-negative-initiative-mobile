@@ -8552,6 +8552,7 @@ enum class Glyph {
     SHADOWS,
     WHITE_POINT,
     BLACK_POINT,
+    HYPER_TONE,
     SHOULDER,
     PAPER,
     COMPRESSION,

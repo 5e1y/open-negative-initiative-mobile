@@ -26,6 +26,7 @@ private val EFFECT_PATHS = mapOf(
     // Trinil's curve, held at either end.
     "WHITE_POINT" to OniPaths.WHITE_POINT,
     "BLACK_POINT" to OniPaths.BLACK_POINT,
+    "HYPER_TONE" to OniPaths.HYPER_TONE,
     "SHOULDER" to OniPaths.SECRET_SAUCE,
     "PAPER" to OniPaths.PAPER,
     "COMPRESSION" to TrinilPaths.ARROW_MINIMIZE,
