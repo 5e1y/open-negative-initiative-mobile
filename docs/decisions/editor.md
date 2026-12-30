@@ -161,6 +161,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
   photo while the photos are open. A photo turned digital by its Type goes to its films too (`ui/Tools.kt`, `leading`).
 - **A digital photo of a roll laid on the desktop** has them as a single one does (`RollModel.takesStock`), without the Type.
 - **The next film is always in sight**: a pick near an edge brings the row on by a share of its neighbour.
+- **It opens on the six films used last** (owner's call, 2026-12-30), Récentes first of the names over it, the makers' runs unchanged after them and
+  each film still under its own. Every photo and every opening starts there, a new photo's neutral film further on. What is in sight never
+  moves under a pick: the six are read again as the hand goes back to them. The chosen film is ringed at both its places.
 - **The makers stand over it**, in the tools' bar, where a digital photo has its crop alone: 77 films are long to scroll. The lens at their
   end opens the whole list and its search; on its side the lens alone leads the row.
 - A negative keeps its value row and the panel: its stock is what it was shot on, not a look to try.
