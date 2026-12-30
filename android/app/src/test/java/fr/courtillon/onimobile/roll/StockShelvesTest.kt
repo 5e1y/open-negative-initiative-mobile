@@ -64,5 +64,8 @@ class StockShelvesTest {
         took("hp5", Film.MONOCHROME)
         assertEquals(listOf("hp5"), RecentStocks.of(prefs, Film.MONOCHROME))
         assertEquals("d", RecentStocks.of(prefs, Film.COLOUR).first())
+        // A digital photo's films keep six.
+        listOf("a", "b", "c", "d", "e", "f", "g").forEach { took(it, Film.DIGITAL) }
+        assertEquals(listOf("g", "f", "e", "d", "c", "b"), RecentStocks.of(prefs, Film.DIGITAL))
     }
 }

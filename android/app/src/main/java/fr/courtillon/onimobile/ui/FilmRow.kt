@@ -23,7 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -66,6 +68,7 @@ import fr.courtillon.onimobile.ds.settleTo
 import fr.courtillon.onimobile.ds.textStyle
 import fr.courtillon.onimobile.roll.Effect
 import fr.courtillon.onimobile.roll.RollModel
+import fr.courtillon.onimobile.roll.shelves
 import fr.courtillon.onimobile.roll.shortName
 import kotlinx.coroutines.launch
 import uniffi.oni_mobile_ffi.Brand
@@ -75,38 +78,84 @@ import uniffi.oni_mobile_ffi.Stock
 /** Whether the open effect shows its stocks in a row of their own to try on the photo: a digital photo's film alone. */
 internal fun triesFilms(m: RollModel, open: Effect?): Boolean = open == Effect.Stock && m.digital
 
-/** A stock of the row: its name without its maker's, its place under its maker, and whether it opens that maker's run. */
-internal class Tried(val stock: Stock, val name: String, val maker: Int, val leads: Boolean)
+/** A stock of the row: its name without its maker's, the maker whose run it stands in (none, the last used), and whether it opens that run. */
+internal class Tried(val stock: Stock, val name: String, val maker: String?, val leads: Boolean) {
+    /** One film stands twice, among the last used and under its maker. */
+    val key: String get() = if (maker == null) "$LATELY${stock.key}" else stock.key
+}
 
-/** Every maker's stocks in one run, in the list's own order. */
-internal fun tried(brands: List<Brand>): List<Tried> =
-    brands.flatMapIndexed { b, brand -> brand.stocks.mapIndexed { i, s -> Tried(s, shortName(brand.name, s.name), b, leads = b > 0 && i == 0) } }
+private const val LATELY = "last:"
 
-/** Where the row of films stands, kept from one photo to the next, and the maker a tap asked for or a pick stands under, lit until a finger scrolls. */
+/** The films used last (`lately`, the newest first), then every maker's stocks in one run, in the list's own order. */
+internal fun tried(brands: List<Brand>, lately: List<String> = emptyList()): List<Tried> {
+    val makers = brands.flatMap { b -> b.stocks.map { it.key to b.name } }.toMap()
+    return shelves(brands, lately, "").flatMapIndexed { r, run ->
+        run.stocks.mapIndexed { i, s -> Tried(s, shortName(makers.getValue(s.key), s.name), run.brand, leads = r > 0 && i == 0) }
+    }
+}
+
+/** Where the row of films stands, kept from one photo to the next. */
 @Stable
 internal class FilmsState {
     val list = LazyListState()
-    var asked by mutableStateOf<Int?>(null)
+    /** The film a tap on its maker, or a pick, keeps that run's name lit by until a finger scrolls. */
+    var asked by mutableStateOf<Tried?>(null)
+    /** The films used last as the row shows them: a pick moves nothing in sight. */
+    var lately by mutableStateOf<List<String>>(emptyList())
+        private set
+    /** Whether the hand last picked under a maker: the ring then stays there, not on the same film among the last used. */
+    var underMaker by mutableStateOf(false)
+    private var on: Any? = null
+    private var laid = 0
+
+    /** Counts the times the row was laid, each photo and each opening: it then starts on the films used last. */
+    fun laid(m: RollModel, shown: Boolean): Int {
+        val now = if (shown) m.photo?.index to m.looseBrands else null
+        if (now != null && now != on) {
+            lately = m.recentStocks(Film.DIGITAL)
+            underMaker = false
+            asked = null
+            laid++
+        }
+        on = now
+        return laid
+    }
+
+    /** The last used read again while neither they nor what follows them is in sight; whether they changed. */
+    fun catchUp(m: RollModel, films: List<Tried>): Boolean {
+        if (list.firstVisibleItemIndex <= films.count { it.maker == null }) return false
+        val now = m.recentStocks(Film.DIGITAL)
+        return (now != lately).also { lately = now }
+    }
 }
 
-/** The makers over the row of films, the one it stands at lit, a tap leading to its first; the whole list and its search at the end. */
+/** The last used then the makers over the row of films, the one it stands at lit, a tap leading to its first; the whole list and its search at the end. */
 @Composable
 internal fun FilmMakers(m: RollModel, state: FilmsState, modifier: Modifier = Modifier) {
     val brands = m.looseBrands
-    val films = remember(brands) { tried(brands) }
+    val films = remember(brands, state.lately) { tried(brands, state.lately) }
+    val now by rememberUpdatedState(films)
+    val last = stringResource(R.string.stock_recent)
+    val makers = remember(films) { films.map { it.maker }.distinct() }
     val scope = rememberCoroutineScope()
     val at by remember(films) {
         derivedStateOf {
             val list = state.list
-            // Before the row's first layout, the maker of the photo's film.
-            state.asked ?: if (list.layoutInfo.totalItemsCount == 0) films.firstOrNull { it.stock.key == m.stockLit }?.maker ?: 0
-            else films.getOrNull(if (list.canScrollBackward && !list.canScrollForward) films.lastIndex else list.firstVisibleItemIndex)?.maker ?: 0
+            // Before the row's first layout, where it will start: the last used, else the maker of the photo's film.
+            val stands = state.asked ?: if (list.layoutInfo.totalItemsCount == 0) films.firstOrNull { it.maker == null || it.stock.key == m.stockLit }
+            else films.getOrNull(if (list.canScrollBackward && !list.canScrollForward) films.lastIndex else list.firstVisibleItemIndex)
+            makers.indexOf(stands?.maker).coerceAtLeast(0)
         }
     }
     Row(modifier.fillMaxWidth().semantics { isTraversalGroup = true }, verticalAlignment = Alignment.CenterVertically) {
-        Shortcuts(brands.map { it.name }, at, Modifier.weight(1f)) { b ->
-            state.asked = b
-            scope.launch { state.list.settleTo(films.indexOfFirst { it.maker == b }) }
+        Shortcuts(remember(makers, last) { makers.map { it ?: last } }, at, Modifier.weight(1f)) { b ->
+            val maker = makers[b]
+            state.asked = films.first { it.maker == maker }
+            scope.launch {
+                // The row is laid with them before it is measured for the way there.
+                if (state.catchUp(m, films)) withFrameNanos {}
+                state.list.settleTo(now.indexOfFirst { it.maker == maker })
+            }
         }
         FilmSearch(m)
     }
@@ -118,7 +167,8 @@ internal fun FilmSearch(m: RollModel) = GlyphKey(Icons.search, stringResource(R.
 
 /**
  * A digital photo's films to try (owner's call, 2026-12-22), a second row of swatches `tall` over the effects': a tap lays
- * the film on the photo at once, the row staying under the finger for the next one.
+ * the film on the photo at once, the row staying under the finger for the next one. It opens on the six used last (owner's
+ * call, 2026-12-30), each still standing under its maker.
  */
 @Composable
 internal fun FilmRow(m: RollModel, state: FilmsState, shown: Boolean, tall: Dp, modifier: Modifier = Modifier) {
@@ -126,17 +176,32 @@ internal fun FilmRow(m: RollModel, state: FilmsState, shown: Boolean, tall: Dp, 
         m.filmsShown(true)
         onDispose { m.filmsShown(false) }
     }
-    val films = remember(m.looseBrands) { tried(m.looseBrands) }
-    val chosen = films.indexOfFirst { it.stock.key == m.stockLit }.takeIf { it >= 0 }
+    val laid = state.laid(m, shown)
+    val films = remember(m.looseBrands, state.lately) { tried(m.looseBrands, state.lately) }
+    val lit = m.stockLit
+    val chosen = films.indices.filter { films[it].stock.key == lit }.let { if (state.underMaker) it.lastOrNull() else it.firstOrNull() }
+    val ring = chosen?.let { films[it] }
     val haptics = LocalHaptics.current
     val dragged by state.list.interactionSource.collectIsDraggedAsState()
-    LaunchedEffect(dragged) { if (dragged) state.asked = null }
-    LaunchedEffect(films, chosen) { state.asked = chosen?.let { films[it].maker } }
+    LaunchedEffect(dragged) {
+        if (!dragged) return@LaunchedEffect
+        state.asked = null
+        state.catchUp(m, films)
+    }
+    val recent = films.firstOrNull()?.maker == null && films.isNotEmpty()
+    // Laid on the last used, the row lights their name, wherever the photo's film stands; then the film's own run.
+    var fresh by remember(laid) { mutableStateOf(recent) }
+    LaunchedEffect(laid, ring?.key) {
+        if (!fresh) state.asked = ring
+        fresh = false
+    }
     var landed by remember { mutableStateOf<String?>(null) }
-    SwatchRow(state.list, films, { it.stock.key }, chosen, shown, tall, tall, modifier) { i, f, place, ringed ->
-        FilmSwatch(f, i, films.size, i == chosen, landed == f.stock.key, tall, place, ringed) {
-            if (shown && i != chosen) {
-                landed = f.stock.key
+    SwatchRow(state.list, films, { it.key }, chosen, shown, tall, tall, modifier, laid = laid, from = if (recent) 0 else null) { i, f, place, ringed ->
+        // The chosen film is ringed at both its places; the ring travels to the one picked.
+        FilmSwatch(f, i, films.size, f.stock.key == lit, landed == f.key, tall, place, { ringed() || i != chosen && f.stock.key == lit }) {
+            if (shown && f.stock.key != lit) {
+                landed = f.key
+                state.underMaker = f.maker != null
                 haptics.tick()
                 m.chooseLooseStock(f.stock.key)
             }

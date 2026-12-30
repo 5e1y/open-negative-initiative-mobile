@@ -94,15 +94,15 @@ internal fun Paparazzi.fingered(m: RollModel, ms: Long, until: () -> Boolean = {
     turned { begun.all { it.isCompleted } }
 }
 
-/** Where what is said to begin with `name` lies on the screen, the first one shown; none if nothing is. */
-internal fun Finger.named(name: String): Rect? = (root as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+/** Where what is said to begin with `name`, or to be it `whole`, lies on the screen, the first one shown; none if nothing is. */
+internal fun Finger.named(name: String, whole: Boolean = false): Rect? = (root as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     .firstOrNull { n ->
         val said = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
-        !n.boundsInWindow.isEmpty && said.any { it.startsWith(name) }
+        !n.boundsInWindow.isEmpty && said.any { if (whole) it == name else it.startsWith(name) }
     }?.boundsInWindow
 
-internal suspend fun Finger.press(name: String) {
-    tap(checkNotNull(named(name)) { "$name is not on the screen" }.center)
+internal suspend fun Finger.press(name: String, whole: Boolean = false) {
+    tap(checkNotNull(named(name, whole)) { "$name is not on the screen" }.center)
     pause(FRAMES)
 }
 

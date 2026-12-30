@@ -1,5 +1,6 @@
 package fr.courtillon.onimobile.shots
 
+import android.app.Application
 import androidx.compose.ui.platform.ComposeView
 import app.cash.paparazzi.DeviceConfig
 import fr.courtillon.onimobile.roll.Effect
@@ -83,7 +84,7 @@ internal val digitalFilms = listOf(
     ),
     "Kodak" to listOf(
         "kodak-double-x" to "Kodak Double-X",
-        "kodak-ektar100" to "Kodak Ektar 100",
+        "kodak-ektar100" to "Foma Fomapan 100",
         "kodak-gold200" to "Kodak Gold 200",
         "kodak-portra160" to "Kodak Portra 160",
         "kodak-portra160nc" to "Kodak Portra 160NC",
@@ -117,6 +118,14 @@ internal fun RollModel.digital(stock: String): RollModel = single().apply {
     photo = photo?.copy(hasBase = false, laidFilm = Film.DIGITAL, stock = stock, stockName = digitalFilms.flatMap { it.stocks }.first { it.key == stock }.name)
 }
 
+/** The films last tried on a digital photo, the newest first. */
+internal val tried6 = listOf("kodak-gold200", "kodak-portra400", "fujifilm-superia-xtra400", "ilford-hp5", "kodak-vision3-500t", "fujifilm-pro400h")
+
+/** The digital films used last, as the phone kept them. */
+internal fun RollModel.used(keys: List<String>) = apply {
+    getApplication<Application>().getSharedPreferences("oni", 0).edit().putString("stock:recent:DIGITAL", keys.joinToString("\n")).commit()
+}
+
 /** How long the row takes to come to rest, in ms, and the frames drawn meanwhile. */
 private const val SETTLED = 900L
 private const val FPS = 20
@@ -129,14 +138,18 @@ abstract class FilmRowShots(private val name: String, device: DeviceConfig) {
     @After
     fun after() = done()
 
-    protected fun shot(name: String, stock: String, open: Effect? = Effect.Stock) {
-        val m = model(paparazzi.context).digital(stock)
+    protected fun shot(name: String, stock: String, open: Effect? = Effect.Stock, used: List<String> = emptyList()) {
+        val m = model(paparazzi.context).digital(stock).used(used)
         // Drawn until the makers' row has brought its lit word whole.
         paparazzi.gif(ComposeView(paparazzi.context).apply { setContent { Screen { EditorScreen(m, tool = open) } } }, name, 0, SETTLED, FPS)
     }
 
     @Test
     fun chosen() = shot("films_$name", "kodak-portra400")
+
+    /** The films used last lead it, the photo's own among them. */
+    @Test
+    fun lately() = shot("films_lately_$name", "kodak-portra400", used = tried6)
 }
 
 class FilmRowTest : FilmRowShots("row", phone("fr")) {
@@ -166,6 +179,53 @@ class FilmRowTest : FilmRowShots("row", phone("fr")) {
         assertEquals("Portra 400", films.first { it.stock.key == "kodak-portra400" }.name)
         // Twin: the first maker's run opens on no divider.
         assertFalse(films.first().leads)
+    }
+
+    /** A new photo, on the neutral film: the last used are still what is seen first. */
+    @Test
+    fun latelyOnANewPhoto() = shot("films_lately_new", "generic-neutral", used = tried6)
+
+    @Test
+    fun theLastUsedLeadTheRowEachStillUnderItsMaker() {
+        val films = tried(digitalFilms, tried6)
+        assertEquals(tried6, films.take(6).map { it.stock.key })
+        assertEquals(digitalFilms.flatMap { it.stocks }, films.drop(6).map { it.stock })
+        assertEquals("Gold 200", films.first().name)
+        // The first maker's run now opens on a divider, and one film's two places are told apart.
+        assertTrue(films[6].leads && films[6].maker == "Générique")
+        assertEquals(films.size, films.map { it.key }.distinct().size)
+    }
+
+    /** Films tried under a maker move nothing in sight; the row gone back to shows them first, and another photo starts on them. */
+    @Test
+    fun aFilmTriedLeadsOnceTheHandGoesBack() {
+        val m = model(paparazzi.context).digital("generic-neutral").used(tried6.drop(3))
+        val opened = mutableListOf<Float>()
+        val tried = mutableListOf<Float>()
+        val back = mutableListOf<Float>()
+        val next = mutableListOf<Float>()
+        paparazzi.fingered(m, 6000, touches = {
+            pause(20)
+            opened += checkNotNull(named("Ilford HP5")).left
+            press("Foma", whole = true)
+            pause(40)
+            tried += checkNotNull(named("Foma Fomapan 100")).left
+            press("Foma Fomapan 100")
+            tried += checkNotNull(named("Foma Fomapan 100")).left
+            press("Récentes")
+            pause(40)
+            back += checkNotNull(named("Foma Fomapan 100")).left
+            back += checkNotNull(named("Ilford HP5")).left
+            press("Foma", whole = true)
+            m.photo = m.photo?.copy(index = 5u, stock = "ilford-hp5")
+            pause(40)
+            next += checkNotNull(named("Foma Fomapan 100")).left
+        }) { EditorScreen(m, tool = Effect.Stock) }
+        assertEquals("foma-fomapan100", m.recentStocks(Film.DIGITAL).first())
+        assertEquals("still under the finger", tried[0], tried[1], 1f)
+        assertEquals("first of the row", opened[0], back[0], 1f)
+        assertTrue("the others after it", back[1] > back[0])
+        assertEquals("another photo starts on them", opened[0], next[0], 1f)
     }
 
     /** A digital photo opened, nothing touched: its films are there, whatever setting the last photo was left on. */
