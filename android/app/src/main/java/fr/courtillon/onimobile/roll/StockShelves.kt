@@ -46,8 +46,8 @@ private val RUNS = Regex("\\d+|\\D+")
 
 /** The stocks each film type was last laid on, the newest first, kept across rolls. */
 object RecentStocks {
-    /** A row of the list on a phone. */
-    const val MOST = 4
+    /** A row of the list on a phone; six for a digital photo's films, which are tried one after another (owner's call). */
+    fun most(film: Film): Int = if (film == Film.DIGITAL) 6 else 4
 
     private fun key(film: Film) = "stock:recent:${film.name}"
 
@@ -57,7 +57,7 @@ object RecentStocks {
 
     /** `stock` laid on a roll or a photo of `film`: first from now on, written with whatever else `e` holds. */
     fun took(prefs: SharedPreferences, e: SharedPreferences.Editor, film: Film, stock: String) {
-        val now = (listOf(stock) + of(prefs, film).filter { it != stock }).take(MOST)
+        val now = (listOf(stock) + of(prefs, film).filter { it != stock }).take(most(film))
         e.putString(key(film), now.joinToString("\n"))
     }
 }

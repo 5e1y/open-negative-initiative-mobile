@@ -4,6 +4,7 @@ import androidx.compose.runtime.setValue
 import fr.courtillon.onimobile.ds.reducedMotion
 import fr.courtillon.onimobile.ds.settleOn
 import fr.courtillon.onimobile.ds.motionShare
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -316,17 +317,21 @@ internal fun DrawScope.swatchRing(at: Offset, swatch: Size, alpha: Float) {
 internal class RingTravel {
     var from by mutableStateOf<Int?>(null)
     var to by mutableStateOf<Int?>(null)
+    var id: Any? = null
     val share = motionShare(1f)
     val travelling get() = from != null
 }
 
-/** One ring for the list: it travels where both ends are at hand, else the swatches fade theirs as before. */
+/** One ring for the list: it travels where both ends are at hand, else the swatches fade theirs as before; the open one's `id` tells a choice from a shift. */
 @Composable
-internal fun rememberRingTravel(open: Int?, list: LazyListState): RingTravel {
+internal fun rememberRingTravel(open: Int?, list: LazyListState, id: Any? = open): RingTravel {
     val travel = remember { RingTravel() }
     val reduced = reducedMotion()
     val last = remember { mutableStateOf(open) }
-    LaunchedEffect(open) {
+    // Where the open one stands now, for the next choice to leave from.
+    SideEffect { if (travel.id == id) last.value = open }
+    LaunchedEffect(id) {
+        travel.id = id
         val was = last.value
         last.value = open
         val seen = list.layoutInfo.visibleItemsInfo.map { it.index }

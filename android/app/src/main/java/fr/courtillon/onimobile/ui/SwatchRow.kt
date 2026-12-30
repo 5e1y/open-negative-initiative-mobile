@@ -27,14 +27,17 @@ import fr.courtillon.onimobile.ds.ToolsStyle
 import fr.courtillon.onimobile.ds.animateChrome
 import fr.courtillon.onimobile.ds.fade
 import fr.courtillon.onimobile.ds.reducedMotion
+import fr.courtillon.onimobile.ds.settleTo
 
 /**
  * Looks to try on the photo, in the open control's place: `items` in swatches `wide` by `tall`, one ring passing to the
  * `chosen`, which is brought whole with its neighbour in sight. `shown`, they are dealt from the row's end, each from further than the last.
+ * Laid anew as `laid` changes, it stands on the chosen, or with a `from` on that one, gliding back to it once on the screen.
  */
 @Composable
 internal fun <T> SwatchRow(
     list: LazyListState, items: List<T>, key: (T) -> Any, chosen: Int?, shown: Boolean, wide: Dp, tall: Dp, modifier: Modifier = Modifier, ends: Dp = ToolsStyle.swatchEnds,
+    laid: Any = items, from: Int? = null,
     swatch: @Composable (i: Int, item: T, place: Modifier, ringed: () -> Boolean) -> Unit,
 ) {
     val light = fade(shown)
@@ -44,15 +47,22 @@ internal fun <T> SwatchRow(
     if (!shown && !there) return
     val density = LocalDensity.current
     val reduced = reducedMotion()
-    val ring = rememberRingTravel(chosen, list)
+    // By its key: an item come before the chosen moves its place, not the choice.
+    val id = chosen?.let { items.getOrNull(it) }?.let(key)
+    val ring = rememberRingTravel(chosen, list, id)
     val peek = with(density) { ToolsStyle.filmPeek.roundToPx() }
     val travel = with(density) { ToolsStyle.filmTravel.toPx() }
     // Laid on the photo's own from its first frame, the one before it in sight; then a pick, an undo or another photo brings it whole, its neighbour in sight.
-    val laid = remember(items) { chosen.also { if (it != null) list.requestScrollToItem(it, -with(density) { wide.roundToPx() }) } }
-    var was by remember(items) { mutableStateOf(laid) }
-    LaunchedEffect(items, chosen) {
-        if (chosen == null || chosen == was) return@LaunchedEffect
-        was = chosen
+    val first = remember { laid }
+    var was by remember(laid) {
+        if (from == null) chosen?.let { list.requestScrollToItem(it, -with(density) { wide.roundToPx() }) }
+        else if (laid == first) list.requestScrollToItem(from)
+        mutableStateOf(id)
+    }
+    LaunchedEffect(laid) { if (from != null && laid != first) list.settleTo(from) }
+    LaunchedEffect(laid, id) {
+        if (id == null || id == was) return@LaunchedEffect
+        was = id
         list.reveal(chosen, glide = !reduced, beside = peek)
     }
     EdgeFelt(list)
