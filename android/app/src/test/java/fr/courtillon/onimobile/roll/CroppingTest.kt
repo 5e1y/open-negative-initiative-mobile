@@ -22,7 +22,7 @@ internal val cropFormats = listOf(CropFormat("original", 3u, 2u), CropFormat("1:
 
 /** What the engine opens the tool on: a 6000 by 4000 photo, whole and straight unless told. */
 internal fun croppingOf(frame: Window = Window(0.0, 0.0, 1.0, 1.0), angle: Float = 0f, w: Double = 6000.0, h: Double = 4000.0) =
-    Opened(w, h, Framed(0, angle, frame, null, h > w), cropFormats, 45f)
+    Opened(w, h, Framed(false, 0, angle, frame, null, h > w), cropFormats, 45f)
 
 /** A picture no one looks at: a real one needs Android's own colour spaces. */
 private object Blank : ImageBitmap {
@@ -132,8 +132,8 @@ class CroppingTest {
 
     @Test
     fun onlyWhatNoFingerMovesIsGlidedTo() = tool(Engine()) { c ->
-        val glided = mutableListOf<Int>()
-        c.glided = { glided += it }
+        val glided = mutableListOf<Pair<Boolean, Int>>()
+        c.glided = { over, turns -> glided += Pair(over, turns) }
         c.draw(c.cut, Grip.R, -1000.0, 0.0)
         c.slide(100.0, 0.0)
         c.pinch(1.2, Pair(0.0, 0.0), Pair(0.0, 0.0))
@@ -142,7 +142,36 @@ class CroppingTest {
         repeat(3) { c.quarter() }
         c.choose(cropFormats[1])
         c.reset()
-        assertEquals("three quarters go back by the fourth", listOf(1, 1, 1, 0, 1), glided)
+        assertEquals("three quarters go back by the fourth", listOf(1, 1, 1, 0, 1).map { Pair(false, it) }, glided)
+        glided.clear()
+        c.quarter()
+        c.mirror()
+        c.reset()
+        assertEquals("turned over again first, then back", listOf(Pair(false, 1), Pair(true, 0), Pair(true, -1)), glided)
+    }
+
+    /** Turned over, the photo keeps what stands under its frame, its turns and its angle read the other way round. */
+    @Test
+    fun aMirrorTurnsTheFrameOverWithThePhoto() = Engine(croppingOf(Window(0.1, 0.2, 0.5, 0.5), 3f)).let { e ->
+        tool(e) { c ->
+            c.quarter()
+            val was = c.cut
+            c.mirror()
+            assertTrue(c.changed)
+            assertEquals(was.copy(x = -was.x), c.cut)
+            c.done()
+            val to = e.laid.single()
+            assertTrue(to.mirrored)
+            assertEquals("the quarter clockwise is now the other way", 3, to.quarters)
+            assertEquals(-3f, to.angle, 1e-4f)
+            // Twin: turned over twice, nothing is laid.
+            c.start()
+            testScheduler.advanceUntilIdle()
+            repeat(2) { c.mirror() }
+            assertFalse(c.mirrored)
+            c.done()
+            assertEquals(1, e.laid.size)
+        }
     }
 
     @Test

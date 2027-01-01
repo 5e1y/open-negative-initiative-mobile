@@ -136,7 +136,7 @@ internal fun Zone(m: RollModel, effects: List<Effect>, open: Effect?, state: Too
                             Effect.Base -> RowBase(m, open == Effect.Base, centred = !row) { laid -> if (laid) state.based(m.loose) else state.dropped(Effect.Base) }
                             Effect.Frame -> RowFrame(m, centred = !row)
                             // The variants chosen on the photo's pictures (VariantRow, ConversionRow), a digital photo's films (FilmRow) and its dust (DustRow) stand in a row of their own, in this place.
-                            Effect.Kind, Effect.Conversion, Effect.Lab, Effect.Dust, Effect.Mirror -> Unit
+                            Effect.Kind, Effect.Conversion, Effect.Lab, Effect.Dust -> Unit
                             // The angle lies on the face, as a slider does.
                             Effect.Crop -> Unit
                             Effect.Stock -> if (!triesFilms(m, e)) RowStock(m)
@@ -225,7 +225,6 @@ private fun rowName(e: Effect): String = when (e) {
     Effect.Conversion -> stringResource(R.string.conversion_tile)
     Effect.Stock -> stringResource(R.string.stock)
     Effect.Crop -> stringResource(R.string.crop_angle)
-    Effect.Mirror -> stringResource(R.string.mirror)
 }
 
 /** A single photo's film: its canister and name in a value row that opens the stocks of its type. */

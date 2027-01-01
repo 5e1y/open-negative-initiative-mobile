@@ -870,8 +870,6 @@ external fun uniffi_oni_mobile_ffi_checksum_method_core_file_picture(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes(
 ): Int
-external fun uniffi_oni_mobile_ffi_checksum_method_core_mirror_picture(
-): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile(
 ): Int
 external fun uniffi_oni_mobile_ffi_checksum_method_core_photo_preview(
@@ -1174,8 +1172,6 @@ external fun uniffi_oni_mobile_ffi_fn_method_core_extent(`ptr`: Long,uniffi_out_
 external fun uniffi_oni_mobile_ffi_fn_method_core_file_picture(`ptr`: Long,`path`: RustBuffer.ByValue,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-external fun uniffi_oni_mobile_ffi_fn_method_core_mirror_picture(`ptr`: Long,`index`: Int,`mirrored`: Byte,`side`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 external fun uniffi_oni_mobile_ffi_fn_method_core_pasted_tile(`ptr`: Long,`index`: Int,`settings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1549,7 +1545,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_panel() != 29013) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_press() != 62229) {
+    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_press() != 8094) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_redo() != 4158) {
@@ -1688,9 +1684,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_frame_sizes() != 22631) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_oni_mobile_ffi_checksum_method_core_mirror_picture() != 4991) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_oni_mobile_ffi_checksum_method_core_pasted_tile() != 62250) {
@@ -2613,7 +2606,8 @@ public interface CoreInterface {
     fun `panel`(): List<Block>
     
     /**
-     * Automatic key `id` pressed: it reads the open photo and lays what it read, one step.
+     * Key `id` pressed, one step: an automatic one reads the open photo and lays what it read, a choice's takes its other
+     * option.
      */
     fun `press`(`id`: kotlin.String)
     
@@ -2873,12 +2867,6 @@ public interface CoreInterface {
      * its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
      */
     fun `frameSizes`(): List<Extent?>
-    
-    /**
-     * Photo `index` as `mirror` would leave it where it stands otherwise than `mirrored`, else as it stands, `side` on its
-     * long side, nothing laid; none once another photo is open.
-     */
-    fun `mirrorPicture`(`index`: kotlin.UInt, `mirrored`: kotlin.Boolean, `side`: kotlin.UInt): Picture?
     
     /**
      * Photo `index`'s tile as `paste_settings` would leave it, its sidecar untouched: what the grid shows under a hand
@@ -3905,7 +3893,8 @@ open class Core: Disposable, AutoCloseable, CoreInterface
 
     
     /**
-     * Automatic key `id` pressed: it reads the open photo and lays what it read, one step.
+     * Key `id` pressed, one step: an automatic one reads the open photo and lays what it read, a choice's takes its other
+     * option.
      */
     @Throws(OniException::class)override fun `press`(`id`: kotlin.String)
         = 
@@ -4695,24 +4684,6 @@ open class Core: Disposable, AutoCloseable, CoreInterface
     UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_frame_sizes(
         it,
         _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Photo `index` as `mirror` would leave it where it stands otherwise than `mirrored`, else as it stands, `side` on its
-     * long side, nothing laid; none once another photo is open.
-     */
-    @Throws(OniException::class)override fun `mirrorPicture`(`index`: kotlin.UInt, `mirrored`: kotlin.Boolean, `side`: kotlin.UInt): Picture? {
-            return FfiConverterOptionalTypePicture.lift(
-    callWithHandle {
-    uniffiRustCallWithError(OniException) { _status ->
-    UniffiLib.uniffi_oni_mobile_ffi_fn_method_core_mirror_picture(
-        it,
-        FfiConverterUInt.lower(`index`),FfiConverterBoolean.lower(`mirrored`),FfiConverterUInt.lower(`side`),_status)
 }
     }
     )
@@ -6649,7 +6620,12 @@ public object FfiConverterTypeFrameMark: FfiConverterRustBuffer<FrameMark> {
  */
 data class Framed (
     /**
-     * Quarter turns clockwise from where the photo stands.
+     * Turned over left to right from where the photo stands, before its turns.
+     */
+    var `mirrored`: kotlin.Boolean
+    , 
+    /**
+     * Quarter turns clockwise, laid after it.
      */
     var `quarters`: kotlin.Int
     , 
@@ -6688,6 +6664,7 @@ data class Framed (
 public object FfiConverterTypeFramed: FfiConverterRustBuffer<Framed> {
     override fun read(buf: ByteBuffer): Framed {
         return Framed(
+            FfiConverterBoolean.read(buf),
             FfiConverterInt.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterTypeWindow.read(buf),
@@ -6697,6 +6674,7 @@ public object FfiConverterTypeFramed: FfiConverterRustBuffer<Framed> {
     }
 
     override fun allocationSize(value: Framed) = (
+            FfiConverterBoolean.allocationSize(value.`mirrored`) +
             FfiConverterInt.allocationSize(value.`quarters`) +
             FfiConverterFloat.allocationSize(value.`angle`) +
             FfiConverterTypeWindow.allocationSize(value.`frame`) +
@@ -6705,6 +6683,7 @@ public object FfiConverterTypeFramed: FfiConverterRustBuffer<Framed> {
     )
 
     override fun write(value: Framed, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`mirrored`, buf)
             FfiConverterInt.write(value.`quarters`, buf)
             FfiConverterFloat.write(value.`angle`, buf)
             FfiConverterTypeWindow.write(value.`frame`, buf)

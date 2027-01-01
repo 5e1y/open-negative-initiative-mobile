@@ -157,7 +157,7 @@ internal fun EditorScreen(
     val swatch = remember { SwatchHeld(blockAsked) }
     val haptics = LocalHaptics.current
     // Pivoter and Miroir from the row: the print turns or turns over into its new pose; a crossfade with animations off.
-    val turning = remember(m, haptics) { Turning(m, haptics) }
+    val turning = remember(m) { Turning(m) }
     turning.scope = rememberCoroutineScope()
     turning.still = reducedMotion()
     val crop = rememberCropEye(m)
@@ -211,7 +211,6 @@ internal fun EditorScreen(
                 // The paged photo and its neighbour over the develop-in, till the neighbour's open has laid its own.
                 PagerOverlay(m, pager, Modifier.zIndex(1f), staged.stage)
                 StagePlace(m, staged, key)
-                TurnOverlay(turning)
                 RedrawOverlay(turning)
             } else PicturesUnder(m, staged, Modifier.shifted(pager))
             // Its ground and still stand for the photo on the surface: they move with it, under the overlay.
@@ -620,7 +619,6 @@ private fun Pictures(m: RollModel, turning: Turning, compare: Compare, loupe: Lo
         WindowOver(m) { model.photoRect() }
         DustOver(m, pager, loupe, dust) { model.photoRect() }
         BaseLoupe(m, pager) { model.photoRect() }
-        TurnOverlay(turning)
     }
 }
 
