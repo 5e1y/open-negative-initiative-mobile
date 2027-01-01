@@ -770,15 +770,13 @@ object DS {
     }
 
     /**
-     * Mirror moving the photo: a snapshot flipped over the stage's ground, handed back to the
-     * engine's frame once it lays the new geometry, on `Motion`'s SETTLE and REVEAL.
+     * The photo turned in its crop's tool, or held as it stood over an edit's new frame, on `Motion`'s SETTLE: a quarter, a
+     * flip, and the hand-over to the engine's frame.
      */
     object TurnStyle {
-        /** The print edge-on darkens this much, and its eye's distance in multiples of the density. */
+        /** The print edge-on darkens this much. */
         const val shade = 0.18f
-        const val camera = 12f
-        /** A frame later than this past the settle is logged; past `giveUpMs` the overlay fades without it. */
-        const val lateMs = 600L
+        /** Past this the snapshot fades without the engine's frame. */
         const val giveUpMs = 3000L
         const val handoverMs = 160
         /** A quarter turn and a flip, in degrees. */

@@ -21,8 +21,6 @@ fun shade(degrees: Float): Float = DS.TurnStyle.shade * abs(sin(Math.toRadians(d
 
 /** How the engine lays the photo: its quarter turns, 0 to 3, as it counts them, and its mirror. */
 data class TurnPose(val quarters: Int, val mirrored: Boolean) {
-    fun flipped(): TurnPose = TurnPose(quarters, !mirrored)
-
     /**
      * The engine's quarter that turns the photo clockwise on the screen: its turns run counter-clockwise as laid (the
      * desktop's Rotate sends three) and its mirror is laid after them, so once mirrored a turn reads the other way.

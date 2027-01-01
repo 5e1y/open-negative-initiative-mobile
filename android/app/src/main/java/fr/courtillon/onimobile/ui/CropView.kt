@@ -77,15 +77,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /** Where a frame is held on the screen: its middle, and the screen's pixels to one of the photo's. */
 internal data class CropPose(val at: Offset, val scale: Double)
 
-/** What is drawn at one instant: the frame `cut` of the photo leaning by `angle`, held at `pose`, all of it turned by `spin` degrees. */
-internal data class CropSight(val cut: Cut, val angle: Double, val spin: Double, val pose: CropPose) {
+/** What is drawn at one instant: the frame `cut` of the photo leaning by `angle`, held at `pose`, all of it turned by `spin` degrees, the photo `over` degrees turned over like a print. */
+internal data class CropSight(val cut: Cut, val angle: Double, val spin: Double, val pose: CropPose, val over: Double = 0.0) {
+    /** How wide the photo shows as it turns over: whole face on, nothing edge-on, the other way round past it. */
+    val face: Float get() = cos(Math.toRadians(over)).toFloat()
+
     val frame: Rect get() {
         val half = Size((cut.w * pose.scale / 2).toFloat(), (cut.h * pose.scale / 2).toFloat())
         return Rect(pose.at.x - half.width, pose.at.y - half.height, pose.at.x + half.width, pose.at.y + half.height)
@@ -98,13 +103,16 @@ internal data class CropSight(val cut: Cut, val angle: Double, val spin: Double,
     fun turned(turns: Int): CropSight {
         var c = cut
         repeat(Math.floorMod(turns, 4)) { c = CropGeometry.turned(c) }
-        return copy(cut = c, spin = spin - turns * DS.TurnStyle.quarter)
+        return copy(cut = c, spin = spin - turns * DS.TurnStyle.quarter * sign(face))
     }
+
+    /** The very same picture, told of the photo once mirrored. */
+    fun mirrored(): CropSight = copy(cut = cut.mirrored(), angle = -angle, over = over + DS.TurnStyle.flip)
 
     fun toward(to: CropSight, t: Double): CropSight {
         val mix = { a: Double, b: Double -> a + (b - a) * t }
         val at = Offset(mix(pose.at.x.toDouble(), to.pose.at.x.toDouble()).toFloat(), mix(pose.at.y.toDouble(), to.pose.at.y.toDouble()).toFloat())
-        return CropSight(cut.toward(to.cut, t), mix(angle, to.angle), mix(spin, to.spin), CropPose(at, mix(pose.scale, to.pose.scale)))
+        return CropSight(cut.toward(to.cut, t), mix(angle, to.angle), mix(spin, to.spin), CropPose(at, mix(pose.scale, to.pose.scale)), mix(over, to.over))
     }
 }
 
@@ -143,9 +151,9 @@ internal class CropEye(private val c: Cropping, private val scope: CoroutineScop
     val wants: Int get() = c.opened?.let { (max(it.width, it.height) * fits(c.cut.w, c.cut.h)).roundToInt() } ?: 0
 
     /** What is seen now, kept as what the next place is glided to from; told before that place changes. */
-    fun glide(turns: Int = 0) {
+    fun glide(over: Boolean = false, turns: Int = 0) {
         if (c.picture == null) return
-        val from = Crossing(sight.turned(turns))
+        val from = Crossing((if (over) sight.mirrored() else sight).turned(turns))
         gliding?.cancel()
         glide = from
         gliding = scope.launch {
@@ -269,7 +277,7 @@ internal fun rememberCropEye(m: RollModel): CropEye {
     val eye = remember(m, scope, haptics, reduced, grips) { CropEye(m.cropping, scope, reduced, haptics, grips) }
     DisposableEffect(eye) {
         m.cropping.glided = eye::glide
-        onDispose { m.cropping.glided = {} }
+        onDispose { m.cropping.glided = { _, _ -> } }
     }
     return eye
 }
@@ -323,7 +331,8 @@ internal fun CropOver(m: RollModel, staged: Staged, eye: CropEye, by: () -> Offs
         val frame = s.frame
         val up = stand.value.coerceIn(0f, 1f)
         drawRect(DS.Colour.ground)
-        val lay = { alpha: Float -> photo(c, picture, s, alpha) }
+        val dark = shade(s.over.toFloat())
+        val lay = { alpha: Float -> photo(c, picture, s, alpha, dark) }
         // What is left out never runs under the formats, whose words lie on the bare ground.
         if (up > 0f) clipRect(bottom = stage.bottom) { rotate(s.spin.toFloat(), s.pose.at) { lay(CropStyle.outside * up) } }
         rotate(s.spin.toFloat(), s.pose.at) {
@@ -390,15 +399,21 @@ private fun guides(on: Boolean): State<Float> {
     return fade(shown)
 }
 
-/** The photo `picture`, as it stood when the tool came, laid under the frame as `s` has it. */
-private fun DrawScope.photo(c: Cropping, picture: ImageBitmap, s: CropSight, alpha: Float) {
+/** The photo `picture`, as it stood when the tool came, laid under the frame as `s` has it, darkened by `dark`. */
+private fun DrawScope.photo(c: Cropping, picture: ImageBitmap, s: CropSight, alpha: Float, dark: Float) {
     val o = c.opened ?: return
     val k = s.pose.scale
     withTransform({
+        scale(s.face, 1f, s.pose.at)
         translate((s.pose.at.x - s.cut.x * k).toFloat(), (s.pose.at.y - s.cut.y * k).toFloat())
         rotate((-s.angle).toFloat() + c.quarters * DS.TurnStyle.quarter, Offset.Zero)
         scale((o.width * k / picture.width).toFloat(), (o.height * k / picture.height).toFloat(), Offset.Zero)
-    }) { drawImage(picture, Offset(-picture.width / 2f, -picture.height / 2f), alpha) }
+        if (c.mirrored) scale(-1f, 1f, Offset.Zero)
+    }) {
+        val corner = Offset(-picture.width / 2f, -picture.height / 2f)
+        drawImage(picture, corner, alpha)
+        if (dark > 0f) drawRect(DS.Colour.ground, corner, Size(picture.width.toFloat(), picture.height.toFloat()), dark * alpha)
+    }
 }
 
 /** The frame's thirds, over a finer grid by `fine`. */

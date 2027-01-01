@@ -63,6 +63,9 @@ class CropTest : CropShots("phone", phone("fr")) {
     @Test
     fun turned() = shot("turned", photo().apply { cropping.quarter() })
 
+    @Test
+    fun mirrored() = shot("mirrored", photo().apply { cropping.mirror() })
+
     /** Under a finger, `m` as the tool left it. */
     private fun hand(m: RollModel, touches: suspend Finger.() -> Unit) = paparazzi.fingered(m, 3000, touches = {
         pause(30)
@@ -103,6 +106,17 @@ class CropTest : CropShots("phone", phone("fr")) {
         hand(m) { frame().let { drag(Offset(it.right - 50f, it.center.y), listOf(Offset(48f, 0f)), steps = 6, rest = 30) } }
         val grown = m.cropping.cut.w / was
         assertTrue("$grown times, where the finger's own way is a twentieth", grown > 1.5)
+    }
+
+    /** Turned over by its key, the photo's frame goes to the other side with it, and back at a second tap. */
+    @Test
+    fun theMirrorsKeyTurnsThePhotoOver() {
+        val m = photo().apply { cropping.draw(cropping.cut, Grip.R, -1800.0, 0.0) }
+        val was = m.cropping.cut
+        hand(m) { press("Miroir") }
+        assertTrue(m.cropping.mirrored)
+        assertEquals(-was.x, m.cropping.cut.x, 0.01)
+        assertEquals(was.w, m.cropping.cut.w, 0.01)
     }
 
     @Test

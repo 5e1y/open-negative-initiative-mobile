@@ -12,6 +12,9 @@ import kotlin.math.sqrt
 
 /** The part of a photo kept: its centre from the photo's own, x right and y down, and its two sides, in the photo's full-resolution pixels. */
 data class Cut(val x: Double, val y: Double, val w: Double, val h: Double) {
+    /** The same cut of the photo turned over, left to right. */
+    fun mirrored() = copy(x = 0.0 - x)
+
     /** The way from this cut to `to`, at `t` of it. */
     fun toward(to: Cut, t: Double) = Cut(x + (to.x - x) * t, y + (to.y - y) * t, w + (to.w - w) * t, h + (to.h - h) * t)
 }

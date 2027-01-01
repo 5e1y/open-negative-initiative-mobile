@@ -255,7 +255,7 @@ private fun toolsLogic(m: RollModel, state: ToolsState, side: Boolean): ToolsLog
     val stock = m.takesStock && measured
     // A slider's keys stand on its line, right of it (owner, r29): never a tile of their own.
     // A single photo's type leads, the one question its picture may have answered wrong (owner).
-    val list = effects(blocks, mirror = m.photo != null && measured, conversion = conversion, stock = stock, kind = m.loose && stock)
+    val list = effects(blocks, conversion = conversion, stock = stock, kind = m.loose && stock)
     // Asked for the first time on this roll, the black's point is laid from the first frame.
     val asked = awaiting && m.folder?.let { it !in m.baseShown } == true
     val lead = list.count { it.rollWide }
