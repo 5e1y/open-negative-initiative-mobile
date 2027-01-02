@@ -141,9 +141,9 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
 - **Nothing left out acts unseen**: a photo that carries one of them off its rest has it back in the row, until it is put at rest (the
   engine's `panel/aside.rs`).
 - **The vignette is one effect, its shape a key beside its slider**, Cercle, ringed while it is on (`Key`, as Auto is).
-- **Sauce couleurs and Teintes resserrées close the Colour section**, after Saturation, both at 0 on every photo, every paper and every
-  film, one converted before included, and a paper picked moves neither (owner's call, 2027-01-01, in place of 100 %, 2026-12-28 and 30).
-  Colour compression leaves the row unless the paper or the photo holds one.
+- **Sauce couleurs and Teintes resserrées close the Colour section**, after Saturation, both at 100 % on every paper but ONI Default and
+  ONI Flat, at 0 there, one converted before included (owner's call, 2027-01-02, after 0 everywhere the day before): an unmoved one
+  follows the paper picked, a moved one stays. Colour compression leaves the row unless the paper or the photo holds one.
 - **Hyper-Tone stands in Lumière, beside Contraste** (owner's call, 2027-01-01; his ask and dose, 2026-12-30, on a trial page of nine real scans): one
   slider, 0 to 100 %, lifting the dark places and holding the light ones by the light around them. It rests
   at 0 on every photo (owner's call, 2026-12-30), 50 % being the owner's dose. Its glyph is the two ends drawn toward the middle.
