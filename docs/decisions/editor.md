@@ -134,9 +134,8 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   letter the phone's language reads. A dot is never a bare point, which vanishes small, but a ring closed on itself.
 - **The vignette is three effects side by side** (owner's ask, 2026-12-24): its strength, its reach toward the centre and its shape,
   Ovale or Cercle; the last two idle, saying why, until a vignette is laid.
-- **Sauce couleurs and Teintes resserrées close the Colour section**, after Saturation, both at 0 on every photo, every paper and every
-  film, one converted before included, and a paper picked moves neither (owner's call, 2027-01-01, in place of 100 %, 2026-12-28 and 30).
-  Colour compression leaves the row unless the paper or the photo holds one.
+- **Sauce couleurs and Teintes resserrées close the Colour section**, after Saturation, both at 100 % on every paper but ONI Default and
+  ONI Flat, at 0 there, one converted before included (owner's call, 2027-01-02, after 0 everywhere the day before): an unmoved one follows the paper picked, a moved one stays. Colour compression leaves the row unless the paper or the photo holds one.
 - **Hyper-Tone stands in Lumière, before Sauce secrète** (owner's ask and dose, 2026-12-30, on a trial page of nine real scans): one
   slider, 0 to 100 %, lifting the dark places and holding the light ones by the light around them. It rests
   at 0 on every photo (owner's call, 2026-12-30), 50 % being the owner's dose. Its glyph is the two ends drawn toward the middle.
