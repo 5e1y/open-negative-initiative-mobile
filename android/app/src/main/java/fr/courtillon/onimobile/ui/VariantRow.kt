@@ -31,14 +31,12 @@ private fun variantsOf(m: RollModel, e: Effect): Variants? = when {
     !e.pictured -> null
     e == Effect.Kind -> Variants(e.key, KINDS.map { Variant(it.name, stringResource(kindName(it))) }, m.kindLit?.name)
     e == Effect.Lab -> m.laboratory?.recipes?.let(::variants)
-    e is Effect.Live -> variants(e.control as Control.Choice)
-    else -> Variants(e.key, listOf(Variant("false", stringResource(R.string.mirror_none)), Variant("true", stringResource(R.string.mirror))), (m.photo?.mirrored == true).toString())
+    else -> variants((e as Effect.Live).control as Control.Choice)
 }
 
 /**
  * The rows of variants (owner's call, 2026-12-25), one for each effect of `logic` chosen on the photo's own pictures: its type,
- * its paper, the vignette's shape, the laboratory's recipes, its mirror. The open one's stands in the control's place, `tall`
- * high; `dosed` opens a recipe's amount.
+ * its paper, the laboratory's recipes. The open one's stands in the control's place, `tall` high; `dosed` opens a recipe's amount.
  */
 @Composable
 internal fun VariantRows(m: RollModel, logic: ToolsLogic, tall: Dp, modifier: Modifier = Modifier, dosed: () -> Unit) {
@@ -54,7 +52,6 @@ private fun VariantRow(m: RollModel, e: Effect, shown: Boolean, tall: Dp, modifi
     val kept = remember { arrayOfNulls<Variants>(1) }
     val l = variantsOf(m, e)?.also { kept[0] = it } ?: kept[0] ?: return
     val haptics = LocalHaptics.current
-    val turning = LocalTurning.current
     LaunchedEffect(shown, m.photo?.index, m.repictured, l.options) { if (shown) m.tried.read(l) }
     val names = l.options.map { it.name }
     val dose = stringResource(R.string.lab_dose)
@@ -72,7 +69,6 @@ private fun VariantRow(m: RollModel, e: Effect, shown: Boolean, tall: Dp, modifi
                 when {
                     doses -> dosed()
                     e == Effect.Kind -> m.chooseLooseFilm(Film.valueOf(o.key.orEmpty()))
-                    e == Effect.Mirror -> if (m.live && m.unmeasured == null) turning?.mirror() else return@ConversionSwatch
                     else -> m.pick(l.id, o.key)
                 }
                 haptics.tick()

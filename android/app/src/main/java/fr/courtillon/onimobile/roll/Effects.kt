@@ -93,7 +93,7 @@ sealed interface Effect {
         override val block: Block? get() = null
     }
 
-    /** The photo's crop, its angle and its turns, laid under a frame on the photo whole: a tool as the black's point. */
+    /** The photo's crop, its angle, its turns and its mirror, laid under a frame on the photo whole: a tool as the black's point. */
     data object Crop : Effect {
         override val key get() = "crop"
         override val category: String? get() = null
@@ -127,21 +127,14 @@ sealed interface Effect {
         override val category: String? get() = null
         override val block: Block? get() = null
     }
-
-    /** The photo turned over or not, in its own trailing group. */
-    data object Mirror : Effect {
-        override val key get() = "geometry:mirror"
-        override val category get() = "geometry"
-        override val block: Block? get() = null
-    }
 }
 
 /**
  * The carousel's tiles, `blocks` in their order: a single photo's type first where `kind`, the conversion where
  * `conversion`, a single photo's film where `stock`, then each photo block's controls (the roll's own are left out), a slider's keys after it where `sibling` says; a block
- * idle for one reason is one tile; Miroir last where `mirror`.
+ * idle for one reason is one tile.
  */
-fun effects(blocks: List<Block>, mirror: Boolean = false, conversion: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
+fun effects(blocks: List<Block>, conversion: Boolean = false, stock: Boolean = false, kind: Boolean = false, sibling: (Control.Slider) -> Boolean = { false }): List<Effect> = buildList {
     if (kind) add(Effect.Kind)
     if (conversion) add(Effect.Conversion)
     if (stock) add(Effect.Stock)
@@ -158,7 +151,6 @@ fun effects(blocks: List<Block>, mirror: Boolean = false, conversion: Boolean = 
             if (c is Control.Slider && c.keys.isNotEmpty() && sibling(c)) add(Effect.KeysOf(b, c))
         }
     }
-    if (mirror && isNotEmpty()) add(Effect.Mirror)
 }
 
 /** The two values the effect lays as one square, which opens taller than the row; none for any other. */
@@ -175,7 +167,7 @@ fun Effect.holds(id: String): Boolean = when (this) {
     is Effect.Live -> control.id() == id
     is Effect.KeysOf -> slider.id == id
     is Effect.IdleBlock -> block.controls.any { it.id() == id }
-    Effect.Kind, Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock, Effect.Mirror -> false
+    Effect.Kind, Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab, Effect.Conversion, Effect.Stock -> false
 }
 
 /**

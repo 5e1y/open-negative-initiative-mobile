@@ -30,7 +30,7 @@ class EffectsTest {
 
     @Test
     fun theToolsOnThePhotoStandInNoRow() {
-        val e = effects(laid, mirror = true, conversion = true, stock = true, kind = true)
+        val e = effects(laid, conversion = true, stock = true, kind = true)
         assertTrue(e.none { it.tool })
         assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab).all { it.tool })
         assertTrue(listOf(Effect.Base, Effect.Frame, Effect.Crop, Effect.Dust, Effect.Lab).none { it.rollWide || it.category != null })
@@ -71,14 +71,13 @@ class EffectsTest {
     }
 
     @Test
-    fun theRollsOwnSettingsLeaveTheRowAndTheMirrorCloses() {
+    fun theRollsOwnSettingsLeaveTheRow() {
         val roll = laid.first().copy(roll = true)
-        val e = effects(listOf(roll) + laid.drop(1), mirror = true)
+        val e = effects(listOf(roll) + laid.drop(1))
         assertTrue(e.none { it.block == roll })
-        assertEquals(Effect.Mirror, e.last())
-        assertEquals(1, e.count { it.block == null })
-        // Twin: no photo block, no mirror either.
-        assertTrue(effects(listOf(roll), mirror = true).isEmpty())
+        assertTrue(effects(listOf(roll)).isEmpty())
+        // Twin: the same block a photo's own stands there.
+        assertTrue(effects(laid).any { it.block == laid.first() })
     }
 
     @Test

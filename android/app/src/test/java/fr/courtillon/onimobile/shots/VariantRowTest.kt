@@ -23,9 +23,10 @@ import uniffi.oni_mobile_ffi.Control
 import uniffi.oni_mobile_ffi.Entry
 import uniffi.oni_mobile_ffi.Film
 import uniffi.oni_mobile_ffi.Idle
+import uniffi.oni_mobile_ffi.Key
 
 private const val PAPER = "tone.paper"
-private const val SHAPE = "effects.vignette-shape"
+private const val VIGNETTE = "vignette"
 
 /** The engine's papers, the house's first, each under its maker. */
 private val papers = listOf(
@@ -46,17 +47,17 @@ private val papers = listOf(
     Entry("kodak-royal-digital", "Kodak Royal Digital", "Kodak"),
 )
 
-/** The choices the engine lays as pictures: the paper, and the vignette's shape, `idle` until a vignette is laid. */
+/** The choice the engine lays as pictures, the paper, `idle` where a photo prints on none, and the vignette, its shape a key beside it. */
 internal fun variantBlocks(paper: String? = "fujifilm-crystal-archive-digital-dpii", idle: Boolean = false): List<Block> {
-    val shape = choice(SHAPE, "Forme du vignetage", listOf(Entry("oval", "Ovale", ""), Entry("circle", "Cercle", "")), "oval")
-    val why = Idle("Disponible avec un vignetage", null)
+    val print = choice(PAPER, "Papier", papers, paper)
+    val circle = Key("effects.vignette-shape", "Cercle", pressed = true, departed = true)
     return listOf(
-        Block("Couleur", "Rendu", "RENDU", listOf(choice(PAPER, "Papier", papers, paper))),
-        Block("Couleur", "Effets", "EFFETS", listOf(slider("vignette", "Vignetage", 0.4f, uniffi.oni_mobile_ffi.Readout(null, "−1,6", "EV", true, "−1,6", false)), if (idle) shape.copy(idle = true, idleReason = why) else shape)),
+        Block("Couleur", "Rendu", "RENDU", listOf(if (idle) print.copy(idle = true, idleReason = Idle("Pas sur une diapositive", null)) else print)),
+        Block("Couleur", "Effets", "EFFETS", listOf(slider(VIGNETTE, "Vignetage", 0.4f, uniffi.oni_mobile_ffi.Readout(null, "−1,6", "EV", true, "−1,6", false), listOf(circle)))),
     )
 }
 
-/** Every setting chosen on the photo's own pictures, open: a single photo's type, its paper, the vignette's shape, its mirror. */
+/** Every setting chosen on the photo's own pictures, open: a single photo's type, its paper. */
 abstract class VariantRowShots(private val name: String, device: DeviceConfig) {
     @get:Rule
     val paparazzi = paparazzi("fr", device)
@@ -80,18 +81,15 @@ abstract class VariantRowShots(private val name: String, device: DeviceConfig) {
     @Test
     fun paper() = shot("paper", photo().apply { pick(PAPER) })
 
+    /** The vignette's shape is a key beside its slider, never a row of its own. */
     @Test
-    fun shape() = shot("shape", photo().apply { pick(SHAPE) })
-
-    @Test
-    fun mirror() = shot("mirror", photo().apply { pick(Effect.Mirror.key) })
+    fun vignette() = shot("vignette", photo().apply { pick(VIGNETTE) })
 }
 
 /** The open photo laid on every variant its settings offer, no engine drawing them. */
 internal fun RollModel.variantPictures() {
     fun lay(id: String, keys: List<String?>) = tried.lay(id, keys.withIndex().associate { (i, k) -> k to scene(384, 256, 5, muted = i % 2 == 1) })
     lay(Effect.Kind.key, KINDS.map { it.name })
-    lay(Effect.Mirror.key, listOf("false", "true"))
     for (c in blocks.flatMap { it.controls }) if (c is Control.Choice) lay(c.id, c.options.map { it.key })
 }
 
@@ -100,17 +98,17 @@ class VariantRowTest : VariantRowShots("phone", phone("fr")) {
     @Test
     fun waiting() = shot("waiting", photo(drawn = false), Effect.Kind)
 
-    /** Twin: the shape stands idle with no vignette laid, its reason in the row's place. */
+    /** Twin: an idle paper says its reason in the row's place. */
     @Test
-    fun idle() = shot("idle", photo(idle = true).apply { pick(SHAPE) })
+    fun idle() = shot("idle", photo(idle = true).apply { pick(PAPER) })
 
     /** Any choice that is live is chosen on pictures; an idle one, a slider and the crop are not. */
     @Test
     fun whatIsChosenOnPictures() {
         fun live(b: List<Block>, id: String) = b.firstNotNullOf { x -> x.controls.firstOrNull { (it as? Control.Choice)?.id == id || (it as? Control.Slider)?.id == id }?.let { Effect.Live(x, it) } }
         val on = variantBlocks()
-        assertTrue(listOf(Effect.Kind, Effect.Lab, Effect.Mirror, live(on, PAPER), live(on, SHAPE)).all { it.pictured })
-        assertFalse(listOf(Effect.Conversion, Effect.Stock, Effect.Crop, live(on, "vignette"), live(variantBlocks(idle = true), SHAPE)).any { it.pictured })
+        assertTrue(listOf(Effect.Kind, Effect.Lab, live(on, PAPER)).all { it.pictured })
+        assertFalse(listOf(Effect.Conversion, Effect.Stock, Effect.Crop, live(on, VIGNETTE), live(variantBlocks(idle = true), PAPER)).any { it.pictured })
     }
 
     /** A maker's name goes from its papers', which would fill the two lines; the house's stays. */

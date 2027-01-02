@@ -87,6 +87,8 @@ Read before touching the open photo: its bar, its tools and their gestures, its 
     other way up. No frame ever holds what the photo has not: it shrinks as the photo leans and grows back as it straightens.
   - **Pivoter is folded into it**: the angle on the slider in the row's place, −45° to +45°, a fine grid over the thirds while a finger turns it, and the
     quarter turn beside it, which turns the photo and its frame together.
+  - **Miroir is folded into it too** (his call, 2027-01-01), a key beside the quarter turn, ringed while the photo stands mirrored: the photo turns
+    over under its frame like a print on the table, its angle and its frame with it, laid in the tool's one step.
   - **The check lays all of it, one undo step** (« Recadrage »); opening another setting does too. The phone's back and the bar's leave the photo as it
     was. The rest of the bar stands aside meanwhile, a frame still in hand being nothing to undo or export.
   - Nothing goes to the engine under the hand: the picture is one, drawn whole once and sharper when magnified, so the frame follows the
@@ -132,18 +134,24 @@ Owner's calls, 2026-12-23: Temperature and Tint in one square, in place of three
   curve, a pipette aims at the same ring, a lift moves that ring; Exposure is the camera's plus and minus, so the sun is the
   highlights' and the moon the shadows'. A colour carries its letter: inks in a drop (C, M, J), lights in a disc (R, V, B), the
   letter the phone's language reads. A dot is never a bare point, which vanishes small, but a ring closed on itself.
-- **The vignette is three effects side by side** (owner's ask, 2026-12-24): its strength, its reach toward the centre and its shape,
-  Ovale or Cercle; the last two idle, saying why, until a vignette is laid.
+- **The row is the owner's short list** (his call, 2027-01-01, on a trial page, 26 settings against 12): Couleur, Saturation, Sauce couleurs;
+  Exposition, Contraste, Hyper-Tone, Hautes lumières with Auto beside it, Ombres; Papier, Sauce secrète, Noir relevé; Vignetage. Point blanc and
+  Point noir stand on a black and white photo alone, Hautes lumières and Ombres taking their place on a colour one. Blanc abaissé, the
+  vignette's reach, Chrome and each channel's gain and stretch are left to the desktop, perhaps for advanced settings later (owner).
+- **Nothing left out acts unseen**: a photo that carries one of them off its rest has it back in the row, until it is put at rest (the
+  engine's `panel/aside.rs`).
+- **The vignette is one effect, its shape a key beside its slider**, Cercle, ringed while it is on (`Key`, as Auto is).
 - **Sauce couleurs and Teintes resserrées close the Colour section**, after Saturation, both at 100 % on every paper but ONI Default and
-  ONI Flat, at 0 there, one converted before included (owner's call, 2027-01-02, after 0 everywhere the day before): an unmoved one follows the paper picked, a moved one stays. Colour compression leaves the row unless the paper or the photo holds one.
-- **Hyper-Tone stands in Lumière, before Sauce secrète** (owner's ask and dose, 2026-12-30, on a trial page of nine real scans): one
+  ONI Flat, at 0 there, one converted before included (owner's call, 2027-01-02, after 0 everywhere the day before): an unmoved one
+  follows the paper picked, a moved one stays. Colour compression leaves the row unless the paper or the photo holds one.
+- **Hyper-Tone stands in Lumière, beside Contraste** (owner's call, 2027-01-01; his ask and dose, 2026-12-30, on a trial page of nine real scans): one
   slider, 0 to 100 %, lifting the dark places and holding the light ones by the light around them. It rests
   at 0 on every photo (owner's call, 2026-12-30), 50 % being the owner's dose. Its glyph is the two ends drawn toward the middle.
 - **What leads it is set apart by a short hairline**, in this order: a single photo's Type de photo, the Conversion, a single photo's Largeur de fenêtre and Pellicule
   (owner's calls, 2026-12-18 and 20: `colour-and-single-photos.md`). The film base and the conversion are roll-wide, as on the
   desktop; the roll's other settings (the engine's `Block::roll`: the Roll tab, a roll's stock) are out of it for
-  now, but for each channel's gain (Filtration, the photo's own: owner, 2026-12-20).
-- **What closes it** is the photo's geometry, its own group: Miroir. Its angle and its quarter turn are the crop's (above).
+  now.
+- **The photo's geometry is no part of it**: its angle, its quarter turn and its mirror are the crop's (above).
 - **The Flat-Field block is on the phone** (owner's call, 2026-12-18): its amount, temperature and tint are laid in
   the tools, idle with their reason and "Prepare again" until the roll's Prepare lays a mask.
 - The row's whole state (scroll, the open item) is fresh per roll opened (`rollKey`); work of the roll left never lands on the next (owner, 2026-12-18).
@@ -172,9 +180,9 @@ Owner's call, 2026-12-22: trying a film's look opened the panel each time.
 
 Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): the tabs, the paper's wheel and Miroir's switch looked ill kept.
 
-- **Type de photo, Papier, the vignette's Forme, Miroir and the laboratory's recipes are each a row of swatches** (`ui/VariantRow.kt`), the
-  Conversion's own: the open photo as each choice would leave it. A tap lays it, the row stays, Done folds it. Miroir's two are Normal and Miroir.
-- **The engine draws every picture** (`Core::film_picture`, `mirror_picture`, `choice_picture`), the chosen one first, then outward from it. A type read
+- **Type de photo, Papier and the laboratory's recipes are each a row of swatches** (`ui/VariantRow.kt`), the
+  Conversion's own: the open photo as each choice would leave it. A tap lays it, the row stays, Done folds it.
+- **The engine draws every picture** (`Core::film_picture`, `choice_picture`), the chosen one first, then outward from it. A type read
   another way decodes the file again, the slowest: its swatch shows the wait's mark meanwhile, and lays the same at a tap.
 - **The photo fills its swatch, its name on it over a light veil** (owner's call, the same day, the picture over its name on a grey ground being
   refused), the Conversion's row with them: `ConversionSwatch` is the one face of all. The veil rises from the foot to just over the name, no
@@ -191,7 +199,7 @@ Owner's call, 2026-12-25 (« Go aperçus ! », of five tracks tried on a page): 
 
 - **A slider is one long squircle blob**, − value + inside it (an amount filled flat from its rest, a middle one a dial ruler the finger carries, its value's tick under a fixed index; flat, the relief later, owner r27), no ↺ (owner, r24: a double tap on the track
   or the block's menu resets). From one slider to the next the blob stays put, only its value traced again from rest, never a fade, and where no blob lay it opens from its centre. Its keys (Auto) stand off it, between it and Done and in Done's own shape (owner's call, 2026-12-24, over a capsule on the face), ringed while they hold, on
-  the face's quieter ground; so do the crop's quarter turn and the measuring window's reset (`ui/Beside.kt`). The face gives them their room.
+  the face's quieter ground; so do the crop's mirror, its quarter turn and the measuring window's reset (`ui/Beside.kt`). The face gives them their room.
 - **No typed entry**: − and + step one place of the shown readout (searched out from the slider's place, never a far end drawn), held they repeat
   as one undo step (owner's call, 2026-12-18 list); a slider held still turns at a quarter of its speed.
 - **A slider on notches alone** (a digital photo's grain, halation, bloom and exposure) is the stepped slider (`ds/Steps.kt`; owner, 2026-12-20): its notches as evenly spaced dots on the blob's

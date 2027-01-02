@@ -29,7 +29,7 @@ class Left(val laying: Job?)
 
 /**
  * The open photo's crop while its tool is `up`: the photo whole under a frame that stands upright, both moved here with no
- * word to the engine, which lays the frame, the angle and the turns in one step as the tool is done with.
+ * word to the engine, which lays the frame, the angle, the turns and the mirror in one step as the tool is done with.
  */
 @Stable
 class Cropping internal constructor(private val scope: CoroutineScope, private val work: CropWork) {
@@ -40,6 +40,9 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
         private set
     /** The photo whole as it stood when the tool came, `side` on its long side; a sharper one takes its place. */
     var picture by mutableStateOf<ImageBitmap?>(null)
+        private set
+    /** Whether the hand has turned the photo over, left to right, before its `quarters`. */
+    var mirrored by mutableStateOf(false)
         private set
     var quarters by mutableStateOf(0)
         private set
@@ -57,8 +60,11 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
 
     /** A finger turns the angle: the frame draws its fine grid to judge a line by. */
     var straightening by mutableStateOf(false)
-    /** Told before a frame moves by other than a finger, with the quarters clockwise it turns by, so it is glided to. */
-    var glided: (turns: Int) -> Unit = {}
+    /**
+     * Told before a frame moves by other than a finger, with whether it turns over, then the quarters clockwise it turns by,
+     * so it is glided to.
+     */
+    var glided: (over: Boolean, turns: Int) -> Unit = { _, _ -> }
 
     private var on: Int? = null
     private var asked = 0
@@ -76,8 +82,8 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
     /** Width over height of the format chosen, none for a free frame. */
     val ratio: Double? get() = format?.let { (it.long.toDouble() / it.short.toDouble()).let { r -> if (upright) 1 / r else r } }
 
-    /** Whether the photo is cut, turned or straightened at all. */
-    val changed: Boolean get() = opened != null && (quarters != 0 || angle != 0.0 || !CropGeometry.same(cut, leaning.whole))
+    /** Whether the photo is cut, turned, mirrored or straightened at all. */
+    val changed: Boolean get() = opened != null && (mirrored || quarters != 0 || angle != 0.0 || !CropGeometry.same(cut, leaning.whole))
 
     /** The tool taken up on the open photo; up there already, as after a turn of the phone, it stays as the hand has it. */
     fun start() {
@@ -105,6 +111,7 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
 
     /** The frame as the engine opened the tool on it. */
     private fun stood(o: Opened) {
+        mirrored = false
         quarters = 0
         angle = o.framed.angle.toDouble()
         format = o.formats.firstOrNull { it.key == o.framed.format }
@@ -142,7 +149,7 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
     fun done() {
         if (!up) return
         val o = opened
-        val to = o?.let { Framed(quarters, angle.toFloat(), CropGeometry.window(cut, leaning), format?.key, upright) }
+        val to = o?.let { Framed(mirrored, quarters, angle.toFloat(), CropGeometry.window(cut, leaning), format?.key, upright) }
         up = false
         straightening = false
         left = Left(if (to == null || still(o, to)) null else work.lay(to))
@@ -152,7 +159,7 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
     fun cancel() {
         if (!up) return
         opened?.let {
-            glided(home())
+            glided(mirrored, home())
             stood(it)
         }
         up = false
@@ -169,11 +176,11 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
         left = null
     }
 
-    /** The shortest way back to how the photo stood as the tool came, in quarters clockwise. */
-    private fun home(): Int = if (quarters == 3) 1 else -quarters
+    /** The shortest way back to how the photo stood as the tool came, in quarters clockwise, a mirror undone first. */
+    private fun home(): Int = (if (mirrored) -quarters else quarters).mod(4).let { if (it == 3) 1 else -it }
 
     private fun still(o: Opened, to: Framed): Boolean =
-        to.quarters == 0 && to.angle == o.framed.angle && to.format == o.framed.format && to.upright == o.framed.upright &&
+        !to.mirrored && to.quarters == 0 && to.angle == o.framed.angle && to.format == o.framed.format && to.upright == o.framed.upright &&
             CropGeometry.same(cut, CropGeometry.cut(o.framed.frame, leaning))
 
     private fun forget() {
@@ -215,17 +222,28 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
     /** The photo and its frame turned a quarter clockwise. */
     fun quarter() {
         if (opened == null) return
-        glided(1)
+        glided(false, 1)
         quarters = (quarters + 1) % 4
         cut = CropGeometry.turned(cut)
         upright = !upright
         forget()
     }
 
+    /** The photo turned over, left to right, its frame and its angle with it. */
+    fun mirror() {
+        if (opened == null) return
+        glided(true, 0)
+        mirrored = !mirrored
+        quarters = (-quarters).mod(4)
+        angle = 0.0 - angle
+        cut = cut.mirrored()
+        forget()
+    }
+
     /** `to` taken, none for a free frame: cut standing as the frame does, or the other way up where it is the one held already. */
     fun choose(to: CropFormat?) {
         if (opened == null) return
-        glided(0)
+        glided(false, 0)
         if (to != null && to == format) upright = !upright
         else {
             if (to != null && format == null) upright = cut.h > cut.w
@@ -239,14 +257,15 @@ class Cropping internal constructor(private val scope: CoroutineScope, private v
 
     /** The photo straight again. */
     fun straight() {
-        glided(0)
+        glided(false, 0)
         lean(0.0)
     }
 
     /** The photo whole again, straight and as it stood when the tool came. */
     fun reset() {
         if (opened == null) return
-        glided(home())
+        glided(mirrored, home())
+        mirrored = false
         quarters = 0
         angle = 0.0
         format = null

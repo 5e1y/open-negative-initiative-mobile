@@ -896,13 +896,12 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var windowHeld = false
     /** The laboratory laid on the open photo. */
     val laboratory: Laboratory? get() = laboratory(blocks)
-    /** The open photo drawn on each variant of the setting open: its type, its paper, a recipe, its mirror. */
+    /** The open photo drawn on each variant of the setting open: its type, its paper, a recipe. */
     val tried: Tried = Tried({ photo?.index?.toInt() }) { i, id, key ->
         quiet {
             val (at, side) = i.toUInt() to ConversionsStyle.side
             when (id) {
                 Effect.Kind.key -> it.filmPicture(at, Film.valueOf(key.orEmpty()), side)
-                Effect.Mirror.key -> it.mirrorPicture(at, key.toBoolean(), side)
                 else -> it.choicePicture(at, id, key, if (edges(id)) ConversionsStyle.cornerSide else side)
             }
         }?.image()
@@ -923,8 +922,8 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
                 core.crop(to)
                 turned(core, to.quarters * TurnPose(0, core.photo().mirrored).clockwise)
             }
-            // Turned, it may offer the roll the same way up, as any turn does.
-            return if (to.quarters == 0) edited(f = lay) else turn(lay)
+            // Turned or mirrored, it may offer the roll the same way up, as any turn does.
+            return if (to.quarters == 0 && !to.mirrored) edited(f = lay) else turn(lay)
         }
     })
     /** Where the black's point was laid by itself on the open photo: let go there, it reads nothing new. */
@@ -3797,11 +3796,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     var toldSerial by mutableIntStateOf(0)
         internal set
 
-    /** A burst of turns begun: every turn until it ends is one undo step, none if it ends where it began. */
-    fun turnBegan() = grab()
-
-    fun turnEnded() = edited(whole = true) { it.endGesture() }
-
     /** The view set whole, `scale` against the full resolution, none fitted; light until `settle`. */
     fun view(scale: Double?, cx: Double, cy: Double) {
         engine?.setView(scale, cx, cy, true)
@@ -3819,8 +3813,6 @@ class RollModel @JvmOverloads constructor(app: Application, private val saved: S
     suspend fun repaint() {
         call { it.render(SHARP.toUInt(), false) }?.let { picture = it.image() }
     }
-
-    fun mirror() = turn { it.mirror(); turned(it, 0) }
 
     /** The roll's orientation offered, taken or taken back, as the notice under the bar says it. */
     var offer by mutableStateOf<Offer?>(null)

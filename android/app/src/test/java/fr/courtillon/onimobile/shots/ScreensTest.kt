@@ -28,8 +28,6 @@ import uniffi.oni_mobile_ffi.Window
 import fr.courtillon.onimobile.ui.EditorScreen
 import fr.courtillon.onimobile.ui.FilmStep
 import fr.courtillon.onimobile.ui.EndingDetails
-import fr.courtillon.onimobile.ui.TurningPrint
-import fr.courtillon.onimobile.ui.fitted
 import fr.courtillon.onimobile.ui.pictured
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
@@ -600,12 +598,6 @@ class ScreensTest {
         paparazzi.snapshot("home_exported") { Screen { Home(m) } }
     }
 
-    /** Mirror under way: the print past a third of its flip, narrowed by the camera and darker as it goes edge-on. */
-    @Test
-    fun turningPrintFlip() {
-        paparazzi.snapshot("turning_print_flip") { Screen { Specimen(angleY = 60f) } }
-    }
-
     @Test
     fun exportDoneSingle() {
         exportDoneSingle(m)
@@ -658,17 +650,6 @@ private fun troubleOpenRoll(paparazzi: Paparazzi, m: RollModel, name: String) {
     m.step = Step.HOME
     m.raise(Trouble(Trouble.Kind.OPEN_ROLL, "Cannot list the folder: Permission denied (os error 13)", fault = true, recover = {}))
     paparazzi.snapshot(name) { Screen { Over(m) { Home(m) } } }
-}
-
-/** A 3:2 print fitted in the whole screen as the stage, caught at a pose of its turn. */
-@androidx.compose.runtime.Composable
-private fun Specimen(angleY: Float) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val stage = with(androidx.compose.ui.platform.LocalDensity.current) {
-            androidx.compose.ui.geometry.Rect(0f, 0f, maxWidth.toPx(), maxHeight.toPx())
-        }
-        TurningPrint(placeholder(900, 600), fitted(1.5f, stage), stage, { angleY })
-    }
 }
 
 /**

@@ -30,7 +30,6 @@ class TurningTest {
 
     @Test
     fun posesCountAsTheEngine() {
-        assertEquals(TurnPose(1, true), TurnPose(1, false).flipped())
         assertEquals(-1, TurnPose(0, false).clockwise)
         assertEquals(1, TurnPose(0, true).clockwise)
     }

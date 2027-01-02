@@ -12,7 +12,8 @@ Read before touching what all screens share: the scope, the ground, a sheet, the
   nearly whole, paged by a swipe at fit, no strip (owner's list, 2026-12-18).
 - **Negatives alone**, colour and black and white, a single photo also a digital one; sRGB alone.
 - **Left to the desktop**: curves, the hue wheel, the saturation curve, More Colour
-  Settings, Details, projects and contact sheets.
+  Settings, Details, projects and contact sheets; and, while a photo has them at rest, Blanc abaissé, the vignette's reach, Chrome, each
+  channel's gain and stretch, and a colour photo's two points (owner's call, 2027-01-01, `editor.md`).
 
 ## A wait
 
@@ -100,8 +101,8 @@ The owner's list r30 (2026-12-19), with what later rounds changed:
 - Screens change by a fade-through, the one coming growing from 0.96 as it fades in.
 - A double tap springs the view about the finger (`Core::toggled`).
 - An edit that draws the photo again in place (paste, resets, Undo, Redo) holds the photo as it stood until its frame is in
-  (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; Mirror turns the print
-  over (a crossfade only with animations off), a quarter turn in the crop turns the photo and its frame; the framing guides fade, lingering 300 ms after the finger.
+  (`Core::asked_frame`, `painted_frame`), then dissolves 240 ms; in the crop Miroir
+  turns the photo over under its frame, like a print on the table (at once with animations off), a quarter turn turns both; the framing guides fade, lingering 300 ms after the finger.
 - One ring travels between swatches; a slider dragged past an end stretches like rubber and springs back; a flicked wheel runs
   on; tabs take a sliding finger; a held switch's thumb stretches.
 - Grid tiles arriving in sight fade in; a pocket pressed gives a hair; Home's head ground follows the scroll.
